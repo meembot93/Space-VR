@@ -16,6 +16,9 @@
 // 8. Baikonur, the assembly hall: the N1 lying on its cradle, its thirty engines facing you. The
 //    hall's lights go out row by row.
 import * as THREE from 'three';
+import { redSquare } from '../era3/redsquare.js';
+import { grove } from '../trees.js';
+import { wallArt, hang, coatRack, filingCabinets, rackBank, extinguisher, waterCooler } from '../era3/dressing.js';
 import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, yawTo, bearing, tvSet } from '../era3/base.js';
@@ -23,8 +26,8 @@ import { person, makeFolk, sit } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { Puffs, envMap, clank } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
-import { room, surfMat, quad, desk, chair, table, shelf, deskLamp, picture, wall, floodTower, lattice } from '../era3/sets.js';
-import { riceStadium, kscDressing } from '../era3/places.js';
+import { room, surfMat, quad, desk, chair, table, shelf, deskLamp, picture, wall, floodTower, lattice, rug } from '../era3/sets.js';
+import { riceStadium, kscDressing, capeDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, saturnStack, PAD_Y } from '../era3/saturn.js';
 import { glowSprite, rumble } from '../wow/fx.js';
 import { canvasTex, damp } from '../util.js';
@@ -108,6 +111,10 @@ export default class Saturn extends Chapter3 {
     const n1 = copy(M.n1, envMap('room'), 0.8); n1.scale.multiplyScalar(0.0062); n1.position.set(0.62, 0.77, -1.55); g.add(n1); this.n1Model = n1;
     // outside: a snowy winter evening, snow falling past the window
     outlook(g, { w: 7, d: 6 }, 'e', 'russia', { snow: true, floor: 7, seed: 4, dusk: true, night: true });
+    { const RM = { w: 7, d: 6 }, dk = new Kit();
+      hang(g, wallArt('worldmap', { w: 2.2, h: 1.2, seed: 4, text: 'СТАНЦИИ СЛЕЖЕНИЯ' }), RM, 's', 0.6, 1.85); hang(g, wallArt('clock', { w: 0.42 }), RM, 's', -1.3, 2.4);
+      hang(g, wallArt('photo', { w: 0.6, h: 0.45, seed: 12 }), RM, 's', -2.4, 1.8); hang(g, wallArt('graph', { w: 1.1, h: 0.8, seed: 3 }), RM, 'e', 2.0, 1.8); hang(g, wallArt('poster', { w: 0.9, h: 1.3, seed: 6, text: 'СОЮЗ' }), RM, 'e', -1.9, 1.8);
+      filingCabinets(dk, 2.2, 2.68, Math.PI, 2, { col: 0x5a4a34 }); rug(dk, 0, 0.3, 0, { w: 3.0, d: 3.6, col: 0x7a2a22 }); g.add(dk.mesh(FLAT)); }
     const NS = 260, sp = new Float32Array(NS * 3), r = rng(17);
     for (let i = 0; i < NS; i++) sp.set([3.7 + r() * 5, r() * 4, -2.5 + r() * 5.4], i * 3);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
@@ -128,9 +135,19 @@ export default class Saturn extends Chapter3 {
     lattice(k, 0.5, -60, 2.4, 2.4, 22, { col: 0xd0a030, step: 2.4 }); k.box(26, 1.2, 1.2, 0xd0a030, [8, 22.6, -60]);
     for (let i = 0; i < 8; i++) k.cyl(0.06, 0.06, 1.1, 6, 0xd8c020, [3.5, 0.55, -18 + i * 4.5]);   // the quay's railings
     for (let i = 0; i < 7; i++) k.box(0.06, 0.06, 4.5, 0xd8c020, [3.5, 1.05, -15.75 + i * 4.5]);
-    // far off: the Vehicle Assembly Building in the haze, and the low Launch Control Center
-    k.box(218, 160, 158, 0xd4d4ce, [300, 80, -900]); k.box(90, 22, 50, 0xc8c8c0, [180, 11, -760]);
-    for (let i = 0; i < 20; i++) k.box(0.8, 150, 0.4, 0xb8b8b2, [194 + i * 11, 80, -820.8]);
+    // far off: the Vehicle Assembly Building and the Launch Control Center; the land behind the quay is
+    // the Cape's scrub and palms; the quay itself is a working dock: stacked crates, drums, a forklift,
+    // a flatbed truck, pipe racks, light poles, mooring lines, tyre fenders
+    g.add(kscDressing({ pad: { x: 300, z: -2400 }, seed: 23, site: false, scrub: false, basin: false, crawler: false, vab: { x: 300, z: -900 } }).group);
+    g.add(capeDressing({ at: { x: -90, z: -10 }, r: 60, seaX: 26, road: null, gear: false, seed: 23, keep: [{ x: 0, z: 0, r: 30 }, { x: -12, z: -34, r: 22 }] }));
+    for (let i = 0; i < 14; i++) { const x = -7 - (i % 3) * 1.5, z = 8 + Math.floor(i / 3) * 2.2; k.box(1.3, 1.1, 1.8, [0x8a6a42, 0x7a5a36, 0x9a7a4e][i % 3], [x, 0.55 + (i % 4 === 3 ? 1.1 : 0), z], [0, (i % 5) * 0.06, 0]); }
+    for (let i = 0; i < 9; i++) k.cyl(0.3, 0.3, 0.9, 10, [0x2a5a8a, 0xa83a2a, 0x3a3a3a][i % 3], [-3.5 + (i % 3) * 0.66, 0.45, 12 + Math.floor(i / 3) * 0.66]);
+    k.box(1.2, 0.9, 2.0, 0xd8a020, [-5, 0.75, -9], [0, 0.5, 0]); k.box(1.0, 1.0, 0.1, 0x2a2a2a, [-4.5, 1.6, -9.8], [0, 0.5, 0]); for (const o of [-0.4, 0.4]) k.box(0.1, 0.06, 1.2, 0x8a8e92, [-4.2 + o * 0.9, 0.2, -10.4 + o * 0.5], [0, 0.5, 0]); for (const [a2, b2] of [[-0.5, -0.7], [0.5, -0.7], [-0.5, 0.7], [0.5, 0.7]]) k.cyl(0.28, 0.28, 0.25, 8, 0x141414, [-5 + a2, 0.28, -9 + b2], [0, 0.5, Math.PI / 2]);
+    k.box(2.4, 0.3, 7, 0x4a5a4a, [-9, 1.1, -14]); k.box(2.3, 1.7, 2.0, 0x3a6a8a, [-9, 1.6, -18.4]); k.box(2.2, 0.7, 0.1, 0x1e2c36, [-9, 2.0, -19.42]); for (const zz of [-18.4, -15, -11.6]) for (const sx of [-1, 1]) k.cyl(0.5, 0.5, 0.35, 10, 0x141414, [-9 + sx * 1.1, 0.5, zz], [0, 0, Math.PI / 2]); for (let i = 0; i < 4; i++) k.cyl(0.35, 0.35, 5.6, 10, 0xb8bcc0, [-9.6 + (i % 2) * 1.0, 1.65 + Math.floor(i / 2) * 0.7, -13.6], [Math.PI / 2, 0, 0]);
+    for (let z = -120; z <= 120; z += 30) { k.cyl(0.09, 0.12, 9, 6, 0x5a5e62, [-2.5, 4.5, z + 9]); k.box(1.6, 0.1, 0.1, 0x5a5e62, [-1.8, 9, z + 9]); k.box(0.5, 0.14, 0.3, 0xe8e8e0, [-1.1, 8.9, z + 9]); }
+    for (let z = -130; z <= 130; z += 9) k.add(new THREE.TorusGeometry(0.45, 0.16, 6, 12), 0x141414, [4.85, -0.5, z], [0, Math.PI / 2, 0]);
+    for (const z of [-30, 30]) { k.box(22, 0.5, 0.5, 0x6a6e72, [-18, 3.2, z]); for (let i = 0; i < 5; i++) { k.cyl(0.16, 0.16, 22, 8, [0xb8bcc0, 0xc8a030][i % 2], [-18, 3.6, z - 0.8 + i * 0.4], [0, 0, Math.PI / 2]); } for (const x of [-28, -18, -8]) k.box(0.3, 3.2, 2.4, 0x6a6e72, [x, 1.6, z]); }
+    for (const [x, z, w, d, h] of [[-34, 20, 26, 40, 9], [-30, -78, 20, 30, 7]]) { k.box(w, h, d, 0xc4c8c4, [x, h / 2, z]); k.box(w + 0.8, 0.5, d + 0.8, 0x6a6e72, [x, h + 0.25, z]); for (let i = 0; i < Math.floor(d / 6); i++) { k.box(0.1, h * 0.6, 3.6, 0x4a5a6a, [x + w / 2 + 0.06, h * 0.4, z - d / 2 + 3 + i * 6]); k.box(0.14, 0.2, 3.9, 0xe8e8e0, [x + w / 2 + 0.08, h * 0.72, z - d / 2 + 3 + i * 6]); } }
     g.add(k.mesh(FLAT));
     // the barge (Poseidon), the stage lying on its cradles, and the tug pushing from behind
     const B = new THREE.Group(); g.add(B); this.barge = B;
@@ -170,6 +187,7 @@ export default class Saturn extends Chapter3 {
     const S = sea({ size: 8000, col: 0x22384a, sky: 0x6a6a8a, sun: V(-0.8, 0.05, 0.3) }); S.position.set(4400, -1.2, 0); g.add(S); this.p34Sea = S;
     // the concrete apron and the launch stand: four thick legs, the deck with the round hole where
     // the rocket stood, the flame deflector beneath; rusted stubs where the tower was
+    g.add(capeDressing({ at: { x: 0, z: -24 }, r: 56, seaX: 420, road: null, gear: false, seed: 34, keep: [{ x: 0, z: 0, r: 16 }] }));
     k.box(70, 0.25, 64, 0x9a968c, [0, 0.12, -24]);
     const C = -22, conc = 0xa09a8e;
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(3.4, 7.2, 3.4, conc, [sx * 4.6, 3.6, C + sz * 4.6]);
@@ -220,6 +238,17 @@ export default class Saturn extends Chapter3 {
     k.box(0.9, 0.9, 0.5, 0x3a5a8a, [3.4, 0.45, 2.6]); k.box(0.92, 0.03, 0.52, 0xc8c8c8, [3.4, 0.91, 2.6]);
     k.box(14, 0.5, 0.5, 0xd8b020, [0, 8.2, -2]); k.box(1.2, 0.8, 1.2, 0x3a3a3a, [0.8, 7.7, -2]); k.cyl(0.02, 0.02, 3, 4, 0x2a2a2a, [0.8, 5.8, -2]);
     for (let i = 0; i < 4; i++) k.box(2.4, 0.06, 0.4, 0xffffff, [-4.5 + i * 3, 8.95, 2]);
+    // a clean room is bare, not blank: the wall of air filters, the long viewing window with the gallery
+    // behind it, the gowning airlock's door, gas bottles, benches of parts under covers, signs, a wall phone
+    { const RM = { w: 14, d: 12 };
+      const filt = wallArt('racks', { w: 9, h: 4.2, seed: 9, px: 512 }); filt.material = new THREE.MeshLambertMaterial({ map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#d8dcd8'; c.fillRect(0, 0, w, h); for (let x = 0; x < 9; x++) for (let y = 0; y < 4; y++) { c.fillStyle = '#eef0ee'; c.fillRect(x * w / 9 + 5, y * h / 4 + 5, w / 9 - 10, h / 4 - 10); c.strokeStyle = '#b4bab6'; c.lineWidth = 1; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(x * w / 9 + 5, y * h / 4 + 5 + i * (h / 4 - 10) / 12); c.lineTo((x + 1) * w / 9 - 5, y * h / 4 + 5 + i * (h / 4 - 10) / 12); c.stroke(); } } }) }); hang(g, filt, RM, 's', 0, 4.4);
+      const win = wallArt('sign', { w: 6.4, h: 1.5, text: ' ', bg: '#1c2a34', fg: '#1c2a34', frame: '#a8b0b0' }); hang(g, win, RM, 'e', 1.0, 4.6); hang(g, wallArt('sign', { w: 2.6, h: 0.3, text: 'VISITORS GALLERY', bg: '#e8ece8', fg: '#2a3a4a' }), RM, 'e', 1.0, 5.6);
+      hang(g, wallArt('sign', { w: 3.4, h: 0.5, text: 'CLEAN ROOM  ·  CLASS 100,000', bg: '#1a4a7a', fg: '#f4f4f0' }), RM, 'w', 0, 5.0); hang(g, wallArt('status', { w: 2.2, h: 1.7, seed: 4, text: 'SPACECRAFT 101 CHECKOUT' }), RM, 'w', -3, 2.4); hang(g, wallArt('clock', { w: 0.6, seed: 3 }), RM, 'w', 3.2, 3.2); hang(g, wallArt('sign', { w: 1.3, h: 0.45, text: 'NO SMOKING', bg: '#e8e8e4', fg: '#b02018' }), RM, 'w', 3.2, 2.3);
+      hang(g, wallArt('sign', { w: 1.8, h: 0.4, text: 'GOWNING ROOM', bg: '#e8ece8', fg: '#2a3a4a' }), RM, 's', -5.2, 2.6); hang(g, wallArt('notice', { w: 1.5, h: 1.0, seed: 6 }), RM, 's', 5.0, 1.9);
+      k.box(1.3, 2.3, 0.1, 0xb8c4c8, [5.2, 1.15, 5.93]); k.box(0.5, 0.7, 0.04, 0x2a3a44, [5.2, 1.6, 5.87]); k.box(1.5, 0.1, 0.14, 0x8a9a9a, [5.2, 2.36, 5.9]);
+      for (let i = 0; i < 4; i++) { k.cyl(0.12, 0.12, 1.5, 10, [0x2a6a3a, 0x2a6a3a, 0x8a8e92, 0xb02a20][i], [-6.6, 0.75, 3.2 + i * 0.32]); k.cyl(0.04, 0.06, 0.12, 6, 0x8a8e92, [-6.6, 1.56, 3.2 + i * 0.32]); } k.box(0.08, 0.06, 1.4, 0x8a8e92, [-6.5, 1.0, 3.7]);
+      for (const [x, z] of [[-5.6, 4.9], [-2.6, 5.2], [2.6, 5.2]]) { k.box(2.2, 0.06, 0.9, 0xd8dcd8, [x, 0.92, z]); for (const [a2, b2] of [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]]) k.cyl(0.03, 0.03, 0.9, 5, 0x8a8e92, [x + a2, 0.45, z + b2]); k.box(0.7, 0.4, 0.5, 0xc8ccd0, [x - 0.5, 1.15, z]); k.cyl(0.18, 0.18, 0.3, 10, 0xd8a020, [x + 0.5, 1.1, z]); k.box(0.4, 0.05, 0.3, 0xf0f0e8, [x + 0.1, 0.97, z - 0.2]); }
+      k.box(0.25, 0.35, 0.1, 0x2a2a2a, [-6.9, 1.5, 1.5]); extinguisher(k, -6.9, 1.2, -1.5); extinguisher(k, 6.9, 1.2, 4.6); }
     g.add(k.mesh(FLAT));
     const banner = quad(5, 0.7, new THREE.MeshLambertMaterial({ map: canvasTex(640, 90, (c, w, h) => { c.fillStyle = '#1a3a6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0f0e8'; c.font = 'bold 46px sans-serif'; c.textAlign = 'center'; c.fillText('APOLLO  ·  BLOCK II', w / 2, 62); }) })); banner.position.set(0, 6.6, -5.98); g.add(banner);
     // the capsule (its service module down in the well) and the new hatch, facing you
@@ -249,15 +278,18 @@ export default class Saturn extends Chapter3 {
   // ---------- 5. The Kremlin wall, April 1967: Komarov ----------
   buildKremlin() {
     const g = new THREE.Group(), k = new Kit();
-    const sq = quad(260, 160, surfMat('brick', '#4a4a4e'), 3); sq.rotation.x = -Math.PI / 2; sq.position.z = 40; g.add(sq);
-    const W = wall([-70, -9], [70, -9], 11, { kind: 'brick', col: '#8a3a2a', t: 3 }); W.material = W.material.clone(); W.material.color.setHex(0xc86a58); g.add(W);
-    for (let x = -69; x <= 69; x += 2.6) { k.box(1.5, 1.6, 0.9, 0x8a3428, [x, 11.8, -8.2]); for (const s of [-1, 1]) k.box(0.5, 0.8, 0.9, 0x8a3428, [x + s * 0.5, 13.0, -8.2], [0, 0, -s * 0.3]); }
-    // the tower down the wall, with its glowing red star
-    const tx = -46;
-    k.box(13, 34, 13, 0x8a3428, [tx, 17, -12]); k.box(10, 10, 10, 0x8a3428, [tx, 39, -12]); k.box(8, 7, 8, 0xd8d0c0, [tx, 47.5, -12]); k.box(8.2, 1.5, 8.2, 0x2a2a2a, [tx, 47.5, -7.9 - 0.01]);
-    k.cyl(0.1, 4.6, 16, 8, 0x2a5a3a, [tx, 59, -12]); k.ball(4.2, 0, 0x8a8a7a, [tx, 46, -5.8], 0, [0.6, 0.6, 0.05]);
+    // Red Square itself (the same set as Gagarin's welcome), turned so the wall runs behind the grave: the
+    // Mausoleum to your right, the Saviour Tower down the wall, GUM across the square behind you
+    const RS = redSquare({ stands: false, wallSkip: [-62, 62] }); RS.group.rotation.y = -Math.PI / 2; RS.group.position.set(0, 0, 25); g.add(RS.group);
+    if (!RS.built) { const sq = quad(260, 160, surfMat('brick', '#4a4a4e'), 3); sq.rotation.x = -Math.PI / 2; sq.position.z = 40; g.add(sq); }
+    const W = wall([-62, -9], [62, -9], 11, { kind: 'brick', col: '#8a3a2a', t: 3 }); W.material = W.material.clone(); W.material.color.setHex(0xc86a58); g.add(W);
+    for (let x = -61; x <= 61; x += 2.6) { k.box(1.5, 1.6, 0.9, 0x8a3428, [x, 11.8, -8.2]); for (const s of [-1, 1]) k.box(0.5, 0.8, 0.9, 0x8a3428, [x + s * 0.5, 13.0, -8.2], [0, 0, -s * 0.3]); }
+    // blue spruces along the wall, and the lamps
+    { const sp = []; for (let i = 0; i < 12; i++) { const x = -52 + i * 9.4; if (Math.abs(x) < 6) continue; sp.push({ x, y: 0, z: -5.6, s: 0.9 + (i % 3) * 0.1, yaw: i }); } g.add(grove('conifer', sp, { seed: 14, detail: 'mid', variants: 3, height: 8 }).group);
+      for (const x of [-14, 14, -34, 34]) { k.cyl(0.08, 0.12, 5, 6, 0x2a2a2a, [x, 2.5, -3.5]); k.ball(0.28, 1, 0xfff0c0, [x, 5.2, -3.5]); } }
+    const tx = -50;
     g.add(k.mesh(FLAT));
-    const star = glowSprite(0xff3020, 5, 0.9); star.position.set(tx, 68.5, -12); g.add(star);
+    const star = glowSprite(0xff3020, 5, 0.9); star.position.set(tx, 61.5, -9); g.add(star);
     const star2 = glowSprite(0xff8060, 2, 1); star2.position.copy(star.position); g.add(star2);
     // the plaque in the wall, the heaped flowers and wreaths, his portrait on an easel
     const pl = quad(0.7, 0.52, new THREE.MeshLambertMaterial({ map: canvasTex(280, 208, (c, w, h) => { c.fillStyle = '#141414'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8b860'; c.textAlign = 'center'; c.font = 'bold 26px serif'; c.fillText('КОМАРОВ', w / 2, 70); c.font = '19px serif'; c.fillText('ВЛАДИМИР МИХАЙЛОВИЧ', w / 2, 104); c.font = '20px serif'; c.fillText('1927 — 1967', w / 2, 150); }) }));
@@ -286,6 +318,7 @@ export default class Saturn extends Chapter3 {
   buildVAB() {
     const g = new THREE.Group(), k = new Kit(), N = noise2(39);
     g.add(groundPlane({ size: 5000, seg: 160, h: (x, z) => (Math.abs(x) < 30 && z > -112 ? 0 : (N(x / 60, z / 60) - 0.5) * 0.6 * clamp01((Math.abs(x) - 30) / 20)), color: (x, z, c) => { const m = N(x / 4, z / 4); const ax = Math.abs(x); if (z > -112 && ax > 6 && ax < 20) c.setRGB(0.5 + m * 0.08, 0.47 + m * 0.07, 0.41 + m * 0.06); else if (z > -112 && ax < 30) c.setRGB(0.4 + m * 0.08, 0.44 + m * 0.08, 0.3); else c.setRGB(0.36 + m * 0.1, 0.4 + m * 0.1, 0.26); } }));
+    g.add(capeDressing({ at: { x: 0, z: -190 }, r: 210, seaX: 3000, road: null, gear: false, seed: 39, keep: [{ x: 0, z: 30, r: 80 }, { x: 40, z: 60, r: 50 }, { x: 0, z: 160, r: 70 }, { x: 0, z: 300, r: 70 }] }));
     // the building: walls round a dark high bay, the south face with its doorway shaped like an
     // upside-down T (wide at the bottom for the platform, tall and narrow above for the rocket)
     const Z = VAB_Z, D = 158, Wd = 218, H = 160, LW = 28, LH = 26, UW = 14, UH = 148, face = 0xd6d6d0;
@@ -346,6 +379,10 @@ export default class Saturn extends Chapter3 {
     const S = sea({ size: 9000, col: 0x3a5a6a, sky: 0xd8b8a0, sun: V(0.9, 0.08, -0.2) }); S.position.y = -0.7; g.add(S); this.prSea = S;
     // the CBS trailer: a small room with a long window toward the pad
     const R = room(6, 4, 2.7, { floor: surfMat('lino', '#7a7268'), wall: { n: surfMat('panelwood', '#8a6a4a'), s: surfMat('panelwood', '#8a6a4a'), e: surfMat('panelwood', '#8a6a4a'), w: surfMat('panelwood', '#8a6a4a') }, ceil: surfMat('acoustic'), windows: [{ side: 'n', at: 0.2, y: 0.95, w: 4.8, h: 1.35 }], doors: [{ side: 'e', at: 1.0, w: 0.9, h: 2.05 }], skirt: 0x2a2018, outside: surfMat('plaster', '#d8d8d0'), thick: 0.14 });
+    { const RM = { w: 6, d: 4 }, rg = R.group;
+      hang(rg, wallArt('sign', { w: 1.6, h: 0.4, text: 'CBS NEWS', bg: '#1a1a1a', fg: '#f0f0e8' }), RM, 's', 0, 2.3); hang(rg, wallArt('clock', { w: 0.4, seed: 2 }), RM, 's', 1.6, 2.3); hang(rg, wallArt('status', { w: 1.3, h: 1.0, seed: 5, text: 'RUNDOWN' }), RM, 's', -1.7, 1.7);
+      hang(rg, wallArt('worldmap', { w: 1.6, h: 0.95, seed: 8, text: 'APOLLO 4 FLIGHT PATH' }), RM, 'w', 0, 1.7); hang(rg, wallArt('poster', { w: 0.7, h: 1.05, seed: 3, text: 'SATURN V' }), RM, 's', 1.7, 1.45); hang(rg, wallArt('photo', { w: 0.6, h: 0.45, seed: 4 }), RM, 'e', -1.2, 1.8);
+      const fr = rackBank(k, 0.2, 1.72, Math.PI, 3, { h: 1.25, seed: 6 }); if (fr) rg.add(fr); }
     g.add(R.group); const rk = new Kit();
     rk.box(6.4, 0.3, 4.4, 0xd8d8d0, [0, 2.85, 0]); rk.box(6.4, 0.5, 4.4, 0x6a6a68, [0, -0.25, 0]);
     desk(rk, 0.2, -1.55, Math.PI, { w: 3.2, d: 0.7 });
