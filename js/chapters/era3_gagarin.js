@@ -27,7 +27,7 @@ import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breat
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, curtains, shadeHex, rot } from '../era3/sets.js';
 import { wallArt, hang, coatRack } from '../era3/dressing.js';
-import { vbOffice } from '../era3/places.js';
+import { vbOffice, baikonurDressing } from '../era3/places.js';
 import { redSquare, SPASS } from '../era3/redsquare.js';
 import { glowSprite, glowPoints, shimmer, whoosh, awe, rumble } from '../wow/fx.js';
 import { loadProps } from '../props.js';
@@ -100,6 +100,38 @@ export default class Gagarin extends Chapter3 {
     { const fk = new Kit(); for (let i = 0; i < 22; i++) { const x = -9 + i * 1.0; fk.box(0.09, 1.0, 0.09, 0x5a4630, [x, 0.5, 4.2]); if (i < 21) for (const y of [0.35, 0.8]) fk.box(1.0, 0.09, 0.03, 0x6a5238, [x + 0.5, y, 4.2]); }
       for (let i = 0; i < 9; i++) { const x = 14 + i * 34, z = 2 - i * 60; fk.cyl(0.09, 0.12, 7.5, 6, 0x3a2e22, [x, 3.75, z]); fk.box(1.5, 0.1, 0.1, 0x3a2e22, [x, 7.1, z], [0, 0.5, 0]); }
       g.add(fk.mesh(FLAT)); }
+    // (v95) the yard and the lane: the steppe's tufts, a rutted lane past the gate, the kitchen garden, a well, a
+    // woodpile and chopping block, a washing line, a water butt, an outhouse, a haystack, a handcart, more
+    // cottages down the lane with lamplight in their windows
+    { const vk = new Kit(), r = rng(163);
+      vk.box(5.2, 0.05, 150, 0x5a4e3c, [-2, 0.03, 10.5], [0, Math.PI / 2 + 0.06, 0]); for (const o of [-0.8, 0.8]) vk.box(0.45, 0.03, 150, 0x463c2e, [-2, 0.06, 10.5 + o], [0, Math.PI / 2 + 0.06, 0]);
+      for (let i = 0; i < 9; i++) vk.ball(1, 1, 0x2e3a4a, [-40 + i * 11 + r() * 5, 0.045, 10.5 + (r() - 0.5) * 2.4 + (40 - i * 11) * 0.06], null, [0.9 + r() * 1.2, 0.02, 0.5 + r() * 0.5]);   // puddles
+      for (let i = 0; i < 900; i++) { const a = r() * 6.283, d = 6 + Math.pow(r(), 0.8) * 200, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(z - 10.5 + x * 0.06) < 3.4 || (Math.abs(x) < 5 && z < -3.5 && z > -10.5) || (x > -15 && x < -8.5 && z > -4 && z < 3)) continue; const s2 = 0.16 + r() * 0.3 + (d > 60 ? 0.3 : 0); vk.add(new THREE.IcosahedronGeometry(s2, 0), [0x5e5a38, 0x545232, 0x66603c, 0x4c4e34][i % 4], [x, s2 * 0.2, z], [0, r() * 6, 0], [1 + r(), 0.5 + r() * 0.6, 1 + r()]); }
+      // kitchen garden: dug rows, cabbages, a scarecrow of sticks; its low wattle fence
+      for (let i = 0; i < 6; i++) { vk.box(5.6, 0.16, 0.5, 0x3a2e22, [-11.8, 0.08, -3.2 + i * 1.1]); for (let j = 0; j < 7; j++) if (r() < 0.8) vk.ball(0.16, 1, 0x4a6a3a, [-14.3 + j * 0.8, 0.26, -3.2 + i * 1.1], null, [1, 0.8, 1]); }
+      for (let i = 0; i < 15; i++) { vk.box(0.06, 0.7, 0.06, 0x4a3a26, [-15.2 + i * 0.5, 0.35, -4.1]); vk.box(0.06, 0.7, 0.06, 0x4a3a26, [-15.2 + i * 0.5, 0.35, 3.1]); } for (const z of [-4.1, 3.1]) for (const y of [0.25, 0.55]) vk.box(7.2, 0.05, 0.04, 0x5a4630, [-11.7, y, z]);
+      // the well with its roof and windlass; the woodpile; chopping block with the axe in it
+      vk.cyl(0.62, 0.62, 0.8, 10, 0x6a5a48, [-5.6, 0.4, 0.9]); vk.cyl(0.5, 0.5, 0.82, 10, 0x14181c, [-5.6, 0.41, 0.9]); for (const sx of [-0.6, 0.6]) vk.box(0.09, 2.0, 0.09, 0x4a3a26, [-5.6 + sx, 1.0, 0.9]); vk.cyl(0.07, 0.07, 1.3, 6, 0x5a4630, [-5.6, 1.5, 0.9], [0, 0, Math.PI / 2]); for (const sz of [-1, 1]) vk.box(1.7, 0.05, 0.75, 0x3a3028, [-5.6, 2.15, 0.9 + sz * 0.3], [sz * 0.7, 0, 0]); vk.cyl(0.14, 0.12, 0.26, 8, 0x6a6a66, [-4.8, 0.13, 1.4]);
+      for (let row = 0; row < 5; row++) for (let i = 0; i < 12 - row; i++) vk.cyl(0.09, 0.09, 0.5, 6, [0x6a5238, 0x7a6244, 0x5a4630][(i + row) % 3], [5.0 + i * 0.19 + row * 0.095, 0.1 + row * 0.165, -4.2], [Math.PI / 2, 0, 0]);
+      vk.cyl(0.26, 0.3, 0.5, 9, 0x5a4630, [6.6, 0.25, -2.7]); vk.box(0.04, 0.6, 0.04, 0x4a3a26, [6.6, 0.75, -2.7], [0, 0, 0.5]); vk.box(0.16, 0.1, 0.03, 0x8a8e90, [6.48, 0.54, -2.7], [0, 0, 0.5]);
+      // washing line between two posts, with shirts and a sheet; a water butt under the eaves; the outhouse
+      for (const x of [-9.5, -5.0]) vk.box(0.08, 2.0, 0.08, 0x4a3a26, [x, 1.0, -8.6]); vk.box(4.5, 0.015, 0.015, 0xb8b0a0, [-7.25, 1.9, -8.6]); for (const [x, w, col] of [[-8.9, 0.5, 0xd8d4c8], [-8.2, 0.5, 0x9ab0c0], [-7.1, 1.3, 0xe4e0d4], [-5.8, 0.45, 0xc8b8a0]]) vk.box(w, 0.75, 0.02, col, [x, 1.5, -8.6], [0.06, 0, 0]);
+      vk.cyl(0.36, 0.32, 0.9, 10, 0x5a4630, [-3.9, 0.45, -4.2]); for (const y of [0.2, 0.7]) vk.cyl(0.375, 0.375, 0.04, 10, 0x3a3a38, [-3.9, y, -4.2]);
+      vk.box(1.1, 2.1, 1.1, 0x5e4a34, [9.6, 1.05, -11.2]); vk.box(1.3, 0.06, 1.4, 0x3a3028, [9.6, 2.2, -11.2], [0.2, 0, 0]); vk.box(0.7, 1.7, 0.04, 0x4a3a26, [9.6, 0.95, -10.63]);
+      // a haystack on its pole, a handcart, a sawhorse; the yard gate standing open on the lane
+      vk.ball(1, 2, 0x7a6a3a, [12.5, 0.9, 1.5], null, [1.9, 1.9, 1.9]); vk.cyl(0.05, 0.05, 3.6, 5, 0x4a3a26, [12.5, 1.9, 1.5]);
+      vk.box(1.5, 0.3, 0.9, 0x5a4630, [-1.2, 0.62, 6.6], [0.08, 0.4, 0]); for (const sx of [-1, 1]) vk.cyl(0.36, 0.36, 0.05, 12, 0x3a2e22, [-1.2 + sx * 0.5 * Math.cos(0.4), 0.36, 6.6 - sx * 0.5 * Math.sin(0.4) + sx * 0.0], [0, 0.4, Math.PI / 2]);
+      vk.box(1.3, 1.0, 0.06, 0x5a4630, [3.6, 0.5, 4.75], [0, 1.0, 0]);
+      // more cottages along the lane: dark shapes with one or two lit windows each, chimneys, fences
+      for (const [x, z, yaw, lit] of [[-24, 22, 0.1, 1], [-46, 21, -0.08, 0], [20, 20, 0.06, 1], [44, 19, 0.0, 1], [-70, 24, 0.12, 1], [68, 17, -0.1, 0]]) {
+        const c = Math.cos(yaw), s2 = Math.sin(yaw), at = (lx, y, lz) => [x + lx * c + lz * s2, y, z - lx * s2 + lz * c];
+        vk.box(7.5, 2.7, 5.2, 0x4e3c28, at(0, 1.35, 0), [0, yaw, 0]); for (const sz of [-1, 1]) vk.box(8.1, 0.12, 3.5, 0x3a322c, at(0, 3.5, sz * 1.42), [sz * 0.62, yaw, 0]); vk.box(0.6, 1.6, 0.6, 0x6a4a3a, at(1.6, 4.3, 0.4), [0, yaw, 0]);
+        for (const lx of [-2.1, 0.2]) { vk.box(1.15, 1.15, 0.08, 0xe8e0c8, at(lx, 1.5, -2.62), [0, yaw, 0]); vk.box(0.95, 0.95, 0.1, lit && lx < 0 ? 0xf0b868 : 0x1e2630, at(lx, 1.5, -2.63), [0, yaw, 0]); }
+        vk.box(0.9, 1.9, 0.08, 0x3a2a1c, at(2.5, 0.95, -2.62), [0, yaw, 0]);
+        for (let i = 0; i < 12; i++) vk.box(0.08, 0.95, 0.08, 0x4a3a26, at(-5.5 + i, 0.47, -5.6), [0, yaw, 0]); for (const y of [0.35, 0.8]) vk.box(11, 0.07, 0.03, 0x5a4630, at(0, y, -5.6), [0, yaw, 0]);
+        if (lit) { const gl = glowSprite(0xffc890, 1.8, 0.35); gl.position.set(...at(-2.1, 1.5, -2.9)); g.add(gl); }
+      }
+      g.add(vk.mesh(FLAT)); }
     this.nightG = g;
     this.korolev = person(g, 'korolev', V(2.2, 0.2, cz + Dp / 2 + 0.7), 0);
     this.people.push(this.korolev);
@@ -256,6 +288,8 @@ export default class Gagarin extends Chapter3 {
     k.box(1.6, 2.4, 1.6, 0x6a6e70, [7, DECK + 1.2, 0]);               // the lift cage
     // the bus at the bottom, people waving
     bus(k, 12, 22, -0.4, { col: 0x3a6a9a });
+    // everything round the pad, so the view from the top deck is a working launch site and not bare steppe
+    g.add(baikonurDressing({ rail: -Math.PI / 2, seed: 16 }));
     g.add(k.mesh(FLAT));
     this.rocket = copy(M.r7_vostok, envMap('day'), 0.9); this.rocket.position.y = 1.8; g.add(this.rocket);
     // the hatch, opened in the nose cover beside the walkway
