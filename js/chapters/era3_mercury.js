@@ -155,7 +155,22 @@ export default class Mercury extends Chapter3 {
     this.scopeTex = canvasTex(256, 256, (c, w, h) => drawScope(c, w, h, 0));
     this.scopeImg = new THREE.Mesh(new THREE.CircleGeometry(0.058, 32), new THREE.MeshBasicMaterial({ map: this.scopeTex, transparent: true, opacity: 0, toneMapped: false }));
     C.overlay('periscope', this.scopeImg);
-    this.scopeIt = this.touchable('scope', () => this.C.spot('periscope'), { hint: 'Look through the periscope: touch its round screen in the middle of the panel (TRIGGER)', deskHint: 'Click the round periscope screen', r: 0.12 });
+    this.scopeIt = this.touchable('scope', () => this.C.spot('periscope'), { hint: 'Look through the periscope: touch its round screen in the middle of the panel (TRIGGER)', deskHint: 'Click the round periscope screen', r: 0.22 });
+    // ...and what you see when you put your eye to it: a big round view straight down, the real Earth below
+    // (drawn by a second camera under the capsule), with the periscope's cross-hairs and its dark eyepiece ring
+    { const rt = this.scopeRT = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: true }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+      this.scopeCam = new THREE.PerspectiveCamera(58, 1, 1, 20000);
+      const V2 = this.scopeView = new THREE.Group(), R = 0.3;
+      const pic = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false })); V2.add(pic);
+      const over = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(512, 512, (c, w, h) => {
+        c.clearRect(0, 0, w, h); const gr = c.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,240,200,0.75)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, h * 0.06); c.lineTo(w / 2, h * 0.94); c.moveTo(w * 0.06, h / 2); c.lineTo(w * 0.94, h / 2); c.stroke();
+        for (const rr of [0.12, 0.26, 0.4]) { c.beginPath(); c.arc(w / 2, h / 2, w * rr, 0, 7); c.stroke(); }
+        c.lineWidth = 1.5; for (let i = -8; i <= 8; i++) { if (!i) continue; c.beginPath(); c.moveTo(w / 2 + i * w * 0.05, h / 2 - 7); c.lineTo(w / 2 + i * w * 0.05, h / 2 + 7); c.moveTo(w / 2 - 7, h / 2 + i * h * 0.05); c.lineTo(w / 2 + 7, h / 2 + i * h * 0.05); c.stroke(); }
+        c.fillStyle = 'rgba(255,240,200,0.8)'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('N', w / 2, h * 0.05 + 8); c.fillText('ALT 116 MI', w * 0.5, h * 0.9); }) })); over.position.z = 0.002; V2.add(over);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.2, 48), new THREE.MeshBasicMaterial({ color: 0x0a0b0c })); ring.position.z = 0.001; V2.add(ring);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 0.008, 0.014, 8, 48), new THREE.MeshStandardMaterial({ color: 0x5a5e60, roughness: 0.5, metalness: 0.6 })); rim.position.z = 0.004; V2.add(rim);
+      V2.visible = false; g.add(V2); }
     this.clock = panelLamp(0.1, 0.035, { text: '00:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // the Earth through the window: placed so the horizon runs across it
     const wd = C.dirOf('front');
@@ -219,9 +234,16 @@ export default class Mercury extends Chapter3 {
     }
     // the mission clock
     if (this.missionClock != null) { this.missionClock += dt * (s.space ? 12 : 1) * this.F; const T = this.missionClock, hh = Math.floor(T / 3600), mm = Math.floor(T / 60) % 60, ss = Math.floor(T % 60); this.clock.userData.set(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, '#200800', true); }
-    // the periscope picture
-    this.scopeK = damp(this.scopeK || 0, s.scope ? 1 : 0, 2, dt); this.scopeImg.material.opacity = this.scopeK;
-    if (s.scope) { this.scopeAcc = (this.scopeAcc || 0) + dt; if (this.scopeAcc > 0.2) { this.scopeAcc = 0; const c = this.scopeTex.image.getContext('2d'); drawScope(c, 256, 256, t); this.scopeTex.needsUpdate = true; } }
+    // the periscope: the big round view swings up in front of your eyes, drawn fresh by the camera under the capsule
+    this.scopeK = damp(this.scopeK || 0, s.scope ? 1 : 0, 3, dt); this.scopeImg.material.opacity = this.scopeK;
+    { const V2 = this.scopeView, G = this.G;
+      if (s.scope && !V2.visible) { G.camera.getWorldPosition(_a); V2.position.copy(_a).add(V(0, -0.04, -0.62)); V2.parent.worldToLocal(V2.position); }
+      V2.visible = this.scopeK > 0.02; V2.scale.setScalar(Math.max(0.001, ease(this.scopeK)));
+      if (V2.visible && SP.on && (this.scopeN = (this.scopeN || 0) + 1) % 2 === 0) {
+        const R = G.renderer, cam = this.scopeCam, xr = R.xr.enabled, tgt = R.getRenderTarget(), grp = C.group.parent;
+        SP.earth.getWorldPosition(_b); cam.position.set(0, 1.6, 0); cam.up.set(0, 0, -1); cam.lookAt(_b); cam.updateMatrixWorld(true);
+        grp.visible = false; R.xr.enabled = false; R.setRenderTarget(this.scopeRT); R.clear(); R.render(G.scene, cam); R.setRenderTarget(tgt); R.xr.enabled = xr; grp.visible = true;
+      } }
     C.lights(true, s.shaking ? 0.85 + 0.15 * Math.sin(t * 29) : 1);
   }
 
@@ -258,6 +280,28 @@ export default class Mercury extends Chapter3 {
     // the TV, up on a bracket over the end of the counter
     const tv = this.tv = tvSet((c, w, h, t) => drawKennedy(c, w, h, t, this.s.kennedy), { w: 0.62, legs: false });
     tv.g.position.set(3.4, 1.95, -3.1); tv.g.rotation.y = -0.35; g.add(tv.g);
+    // what's on it: the President himself, filmed in a little studio out of sight under the floor (the real
+    // Kennedy at the rostrum of the House, the flag behind him), shown as a grey 1961 picture with scan lines
+    { const st = this.studio = new THREE.Group(); st.position.set(0, -60, 0); g.add(st);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.6), new THREE.MeshLambertMaterial({ map: canvasTex(512, 320, (c, w, h) => {
+        c.fillStyle = '#5a4634'; c.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#4e3c2c' : '#66503c'; c.fillRect(i * w / 8, 0, w / 8 - 3, h); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.strokeRect(i * w / 8 + 8, 14, w / 8 - 19, h - 28); }
+        const fx = w * 0.56, fy = h * 0.06, fw = w * 0.36, fh = h * 0.62; for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#e8e4dc' : '#a02a26'; c.fillRect(fx + i * fw / 13, fy, fw / 13 + 1, fh); } c.fillStyle = '#1e2c5a'; c.fillRect(fx, fy, fw, fh * 0.42); c.fillStyle = '#e8e4dc'; for (let a = 0; a < 6; a++) for (let b = 0; b < 8; b++) c.fillRect(fx + 8 + b * (fw - 16) / 8, fy + 8 + a * (fh * 0.42 - 16) / 6, 3, 3); }) }));
+      back.position.set(0, 1.8, -1.3); st.add(back);
+      const lk = new Kit(); lk.box(0.9, 1.12, 0.5, 0x4a3422, [0, 0.56, 0.42]); lk.box(1.0, 0.05, 0.6, 0x3a2818, [0, 1.14, 0.42]); lk.box(2.6, 1.0, 0.3, 0x5a4230, [0, 0.5, -0.5]);
+      for (const x of [-0.16, 0, 0.16]) { lk.cyl(0.008, 0.008, 0.32, 5, 0x2a2a2a, [x, 1.3, 0.5], [0.35, 0, 0]); lk.cyl(0.022, 0.022, 0.08, 8, 0x8a8a88, [x, 1.46, 0.56], [1.2, 0, 0]); }
+      st.add(lk.mesh(FLAT));
+      this.jfkTV = person(st, 'kennedy', V(0, 0, 0), 0); this.people.push(this.jfkTV);
+      const L = new THREE.PointLight(0xfff4e0, 5, 9, 1.2); L.position.set(1.2, 2.4, 2.6); st.add(L); const L2 = new THREE.PointLight(0xdfe8ff, 2, 8, 1.2); L2.position.set(-1.6, 1.8, 2.0); st.add(L2);
+      const rt = this.tvRT = new THREE.WebGLRenderTarget(384, 288); const cam = this.tvCam = new THREE.PerspectiveCamera(24, 4 / 3, 0.2, 20); st.add(cam); cam.position.set(0.25, 1.52, 3.1); cam.lookAt(st.localToWorld(V(0, 1.42, 0)));
+      tv.pic.mesh.material = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, t: { value: 0 }, on: { value: 0 } }, toneMapped: false,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform sampler2D map; uniform float t, on; varying vec2 vUv;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          void main(){ vec2 u = vUv; u.x += 0.004 * sin(u.y * 40.0 + t * 7.0) * step(0.97, h(vec2(floor(t * 9.0), 1.0)));
+            vec3 c = texture2D(map, u).rgb; float g = dot(c, vec3(0.3, 0.59, 0.11)); g = pow(g, 0.8) * 1.5 + 0.03;
+            g *= 0.86 + 0.14 * sin(u.y * 288.0 * 3.1416); g += (h(u * 300.0 + t) - 0.5) * 0.12; g += 0.05 * smoothstep(0.0, 0.06, 0.06 - abs(fract(u.y - t * 0.07) - 0.5));
+            float v = smoothstep(0.85, 0.35, length(u - 0.5)); g *= mix(0.35, 1.0, v);
+            vec3 snow = vec3(h(u * 200.0 + t * 3.0) * 0.5); gl_FragColor = vec4(mix(snow, vec3(g * 0.96, g, g * 1.04), on), 1.0); }` }); }
     const br = new Kit(); br.box(0.9, 0.05, 0.6, 0x3a3a3a, [3.4, 1.93, -3.1]); br.box(0.05, 0.6, 0.05, 0x3a3a3a, [3.4, 1.65, -3.4]); g.add(br.mesh(FLAT));
     // the people: customers on the stools and in a booth, the cook, the waitress with the coffee pot
     this.diners = [];
@@ -270,7 +314,10 @@ export default class Mercury extends Chapter3 {
     this.addScene('diner', { group: g, bounds: 1.0, indoors: true, place: { lat: 39.5, year: 1961, sunLon: 64 }, amb: 0.06, fogFar: 400,
       sky: () => { this.G.sky.set(250, 25); this.dim(0.7, 0.8); this.lamp.position.set(-0.6, 2.6, -1.4); this.lamp.intensity = 2.0; this.lamp.distance = 10; this.lamp2.position.set(0, 2.6, 2.0); this.lamp2.intensity = 1.0; this.lamp2.distance = 8; },
       update: (dt, t) => {
-        this.tv.pic.update(dt, t);
+        // film the President for the TV picture (every third frame is plenty for an old set)
+        { const G = this.G, U = this.tv.pic.mesh.material.uniforms; U.t.value = t; U.on.value = damp(U.on.value, 1, 1.5, dt);
+          const J = this.jfkTV; J.pose = this.s.kennedy === 1 ? 'talk' : 'idle'; J.look = this.studio.localToWorld(V(0.25, 1.52, 3.1));
+          if ((this.tvN = (this.tvN || 0) + 1) % 3 === 0) { const R = G.renderer, xr = R.xr.enabled, tgt = R.getRenderTarget(); this.tvCam.updateMatrixWorld(true); R.xr.enabled = false; R.setRenderTarget(this.tvRT); R.clear(); R.render(G.scene, this.tvCam); R.setRenderTarget(tgt); R.xr.enabled = xr; } }
         const q = this.s.quiet;
         this.cook.pose = q ? 'idle' : 'work'; this.cook.look = q ? V(3.4, 2.2, -3.0) : null;
         this.waitress.pose = q ? 'idle' : 'hold'; this.waitress.look = V(3.4, 2.2, -3.0);
@@ -319,9 +366,9 @@ export default class Mercury extends Chapter3 {
     const kx = 1.3, kz = -2.6;
     this.kj = person(g, 'katherine_johnson', V(kx, 0, kz - 0.62), 0); sit(this.kj); this.kj.pose = 'write'; this.kj.look = V(kx, 0.78, kz);
     this.sheetTex = canvasTex(512, 384, (c, w, h) => drawSheet(c, w, h, 0, 0));
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: this.sheetTex })); sheet.rotation.x = -Math.PI / 2; sheet.position.set(kx - 0.25, 0.77, kz); g.add(sheet); this.sheet = sheet;
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: this.sheetTex })); sheet.rotation.x = -Math.PI / 2; sheet.rotation.z = Math.PI; sheet.position.set(kx + 0.04, 0.77, kz - 0.1); g.add(sheet); this.sheet = sheet;   // the right way up for her, under her pencil
     this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.035), new THREE.MeshLambertMaterial({ map: canvasTex(96, 48, (c, w, h) => { c.fillStyle = '#fffbe8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a7a5a'; c.strokeRect(1, 1, w - 2, h - 2); c.fillStyle = '#1a2a6a'; c.font = 'italic bold 30px Georgia, serif'; c.textAlign = 'center'; c.fillText('9', w / 2, 36); }) }));
-    this.card.rotation.x = -Math.PI / 2; this.cardFrom = V(kx + 0.05, 0.776, kz + 0.25); this.cardTo = V(kx - 0.25 + 0.153, 0.776, kz + 0.083); this.card.position.copy(this.cardFrom); g.add(this.card);
+    this.card.rotation.x = -Math.PI / 2; this.card.rotation.z = Math.PI; this.cardFrom = V(kx - 0.36, 0.776, kz + 0.16); this.cardTo = V(kx + 0.04 - 0.153, 0.776, kz - 0.1 - 0.083); this.card.position.copy(this.cardFrom); g.add(this.card);
     this.cardIt = this.touchable('card', () => this.card.getWorldPosition(_a), { hint: 'Slide the last figure into its box on her sheet: touch the little card (TRIGGER)', deskHint: 'Click the little card with the last figure', r: 0.12 });
     // the others at their desks
     this.computers = [];
@@ -524,12 +571,10 @@ export default class Mercury extends Chapter3 {
     await D.wait(fast ? 1 : 5);
     s.shaking = 0; s.rumble = 0; s.space = 1; s.dawn = 1; whoosh(G, 1.5, 0.15);
     await l5;
-    if (!D.kids) {
-      await D.say('ch17_06');
-      await this.ask(D, 'scope', { hint: this.scopeIt.hint, deskHint: this.scopeIt.deskHint, after: 1, timeout: 18 });
-      s.scope = 1; G.audio.chime?.(null, 0.2);
-      await D.wait(fast ? 0.3 : 4);
-    }
+    // the periscope: Adults reach for it (or it comes up by itself after a while); in Kids mode it just comes up
+    if (!D.kids) { await D.say('ch17_06'); await this.ask(D, 'scope', { hint: this.scopeIt.hint, deskHint: this.scopeIt.deskHint, after: 1, timeout: 12 }); }
+    s.scope = 1; G.audio.chime?.(null, 0.2); D.hint('Through the periscope: the Earth, 187 kilometers below', 6);
+    await D.wait(fast ? 0.3 : 8);
     s.scope = 0;
     // back down into the ocean: Freedom 7 under its parachute
     await this.go(D, 'splash', yawTo(350), 0.6, { x: 0, z: 0 });

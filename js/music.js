@@ -34,7 +34,7 @@ const MOMENTS = {
   //  Kids and Adults hear different lines.) Laika is lost: a quiet lament; then the chapter's own theme
   ch15: [{ line: ['ch15_08', 'ch15_09'], at: 0.35, file: 'music_ch15_laika.mp3', vol: 0.6 }, { line: 'ch15_16' }],
   ch16: { line: 'ch16_13', hold: true },
-  ch17: { line: 'ch17_17' },
+  ch17: [{ line: 'ch17_05', at: 0.02, file: 'music_ch17_shepard.mp3', vol: 0.5 }, { line: 'ch17_15', at: 0.55, file: 'music_ch17_glenn.mp3', vol: 0.55 }, { line: 'ch17_17' }, { line: 'ch17_22', at: 0.72, file: 'music_ch17_parade.mp3', vol: 0.55 }],
   ch18: { line: 'ch18_11' },
   ch19: { line: 'ch19_12' },
   ch20: { line: 'ch20_11', hold: true },
