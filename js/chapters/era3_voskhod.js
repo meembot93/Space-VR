@@ -21,6 +21,7 @@ import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture } from '../era3/sets.js';
 import { glowSprite, glowPoints, whoosh } from '../wow/fx.js';
 import { canvasTex, lerp, damp } from '../util.js';
+import { walkToward } from '../people.js';
 import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
 
@@ -39,7 +40,7 @@ export default class Voskhod extends Chapter3 {
   constructor(G) {
     super(G, 18);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, wolves: 0, drawing: 0 });
+    Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, wolves: 0, rescue: 0, drawing: 0 });
     this.buildMill(); this.buildJump(); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildEasel();
     Object.assign(G.narration.radio, { ch18_04: 'ussr', ch18_06: 'ussr', ch18_12: 'ussr', ch18_15: 'ussr' });
   }
@@ -236,6 +237,9 @@ export default class Voskhod extends Chapter3 {
     g.add(groundPlane({ size: 3000, seg: 120, h: (x, z) => (N(x / 40, z / 40) - 0.5) * 2 * clamp01((Math.hypot(x, z) - 8) / 30), color: (x, z, c) => { const m = N(x / 4, z / 4); c.setRGB(0.86 + m * 0.08, 0.88 + m * 0.08, 0.92 + m * 0.06); } }));
     const r = rng(41), spots = [];
     for (let i = 0; i < 220; i++) { const a = r() * 6.28, d = 7 + r() * 70; spots.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, s: 0.7 + r() * 0.6, yaw: r() * 6 }); }
+    // (a clear lane through the trees, ahead and to the right, for the rescuers to ski in along)
+    const lane = (p) => { const ax = 17, az = -30, bx = 2.6, bz = -4.6, t = clamp01(((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)); return Math.hypot(p.x - (ax + (bx - ax) * t), p.z - (az + (bz - az) * t)); };
+    for (let i = spots.length - 1; i >= 0; i--) if (lane(spots[i]) < 3.4) spots.splice(i, 1);
     g.add(grove('conifer', spots, { type: 'spruce', snow: true, detail: 'low', variants: 4, height: 13 }).group);
     // the capsule in the snow, its scorched skin, the parachute draped over the branches
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 18), new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#4a3a2e'; c.fillRect(0, 0, w, h); const rr = rng(2); for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(${20 + rr() * 60},${15 + rr() * 40},${10 + rr() * 30},0.6)`; c.fillRect(rr() * w, rr() * h, 4, 2 + rr() * 8); } }), roughness: 0.9 }));
@@ -260,9 +264,17 @@ export default class Voskhod extends Chapter3 {
     { const U = this.eyes.userData; this.eyeSpots.forEach((p, i) => { for (const s of [-1, 1]) { const j = i * 2 + (s > 0); U.pos.set([p.x + s * 0.08, p.y, p.z], j * 3); U.size[j] = 1.8; } }); U.commit(); }
     this.wolf = animal(g, 'wolf', V(9, 0, -14), -2.5, { scale: 1.0 }); this.wolf.mode = 'idle';
     this.people.push(this.wolf);
+    // the rescuers: two men on skis coming out of the trees with lanterns (s.rescue)
+    this.skiers = [['soviet_worker', V(16.4, 0, -29), V(2.4, 0, -4.9)], ['soviet_officer', V(18, 0, -31.5), V(3.5, 0, -6.2)]].map(([w, from, to]) => {
+      const P = person(g, w, from, -1.6); P.g.visible = false; P.from = from; P.to = to;
+      const sk = new Kit(); for (const sx of [-1, 1]) { sk.box(0.09, 0.02, 1.9, 0x8a5a2a, [sx * 0.13, 0.02, 0.15]); sk.box(0.09, 0.02, 0.2, 0x8a5a2a, [sx * 0.13, 0.06, 1.17], [-0.5, 0, 0]); }
+      P.g.add(sk.mesh(FLAT));
+      P.lantern = glowSprite(0xffc070, 1.1, 0); g.add(P.lantern);
+      return P; });
+    this.people.push(...this.skiers);
     this.addScene('forest', { group: g, bounds: 1.5, place: { lat: 59.6, year: 1965, sunLon: 358 }, amb: 0.25, fogFar: 260,
       sky: () => { this.G.sky.set(340, -30); this.G.sky.setMoon(120, 30, 1, 0.3); this.lamp.position.copy(FIRE).setY(1.0); this.lamp.color.setHex(0xff9a50); this.lamp.intensity = 2.6 + Math.sin(this.G.t * 13) * 0.3 + Math.sin(this.G.t * 7.3) * 0.2; this.lamp.distance = 14; },
-      exit: () => { this.lamp.color.setHex(0xfff0dc); },
+      exit: () => { this.lamp.color.setHex(0xfff0dc); this.lamp2.intensity = 0; this.lamp2.color.setHex(0xfff0dc); },
       update: (dt, t) => {
         const U = this.flames.userData;
         for (let i = 0; i < 40; i++) { const ph = (t * 1.3 + i * 0.137) % 1; U.pos.set([FIRE.x + Math.sin(i * 7.1 + t * 2) * 0.15 * (1 - ph), 0.15 + ph * 0.9, FIRE.z + Math.cos(i * 5.3 + t * 2) * 0.15 * (1 - ph)], i * 3); const k = (1 - ph); U.col.set([k, k * 0.5, k * 0.12], i * 3); U.size[i] = 1.6 * (1 - ph * 0.7); }
@@ -271,7 +283,16 @@ export default class Voskhod extends Chapter3 {
         const E = this.eyes.userData, on = this.s.wolves ? 1 : 0;
         this.eyeSpots.forEach((p, i) => { const blink = Math.sin(t * 0.7 + i * 2.1) > -0.85 ? 1 : 0, k = on * blink * (0.5 + 0.5 * Math.sin(t * 0.3 + i)); for (const s of [0, 1]) E.col.set([k * 0.9, k * 0.8, k * 0.3], (i * 2 + s) * 3); });
         E.commit();
-        this.wolf.g.visible = !!this.s.wolves;
+        this.wolf.g.visible = !!this.s.wolves && !this.s.rescue;
+        // the rescue: the skiers come in to the fire; the two cosmonauts stand up and wave them in
+        if (this.s.rescue) {
+          let there = true;
+          this.skiers.forEach((P) => { P.g.visible = true; P.pose = 'walk'; const done = walkToward(P, P.to.x, P.to.z, dt * this.F, { speed: 2.2, stop: 0.2 }); if (done) { P.pose = 'wave'; P.look = FIRE.clone().setY(1.5); P.g.rotation.y = Math.atan2(FIRE.x - P.g.position.x, FIRE.z - P.g.position.z); } else there = false;
+            P.lantern.position.copy(P.g.position).add(V(0.3, 1.0, 0)); P.lantern.material.opacity = 0.75 + Math.sin(t * 9) * 0.05; });
+          { const L = this.skiers[0].lantern.position; this.lamp2.position.copy(L); this.lamp2.color.setHex(0xffc070); this.lamp2.intensity = 2.2; this.lamp2.distance = 9; }
+          if (this.s.rescue === 1) { this.s.rescue = 2; for (const P of [this.leo2, this.bel]) { sit(P, false); P.g.position.y = 0; P.g.position.z -= 0.6; P.pose = 'wave'; P.look = V(10, 1.6, -17); P.g.rotation.y = Math.atan2(10 - P.g.position.x, -17 - P.g.position.z); } }
+          if (there && this.s.rescue === 2) { this.s.rescue = 3; for (const P of [this.leo2, this.bel]) P.pose = 'cheer'; }
+        }
         if (this.s.wolves && Math.random() < dt * 0.08) howl(this.G, this.root.localToWorld(V((Math.random() - 0.5) * 60, 2, -30 - Math.random() * 20)), 0.08, 380 + Math.random() * 80);
       } });
   }
@@ -363,8 +384,11 @@ export default class Voskhod extends Chapter3 {
     s.guide = [3, 2.4, -2.5];
     await D.say('ch18_18');
     s.wolves = 1; howl(G, this.root.localToWorld(V(-20, 2, -30)), 0.1);
-    await D.say('ch18_19');
-    await D.wait(fast ? 0.3 : 3);
+    const l19 = D.sayAsync('ch18_19');
+    await D.cue('until rescuers'); s.rescue = 1; s.guide = [-3, 2.4, -3.5];
+    await l19;
+    await D.until(() => s.rescue === 3, fast ? 2 : 16);
+    await D.wait(fast ? 0.3 : 2.5);
     // 6. The drawing
     await this.go(D, 'easel', 0, 1.0, { x: -0.3, z: 0.9 });
     s.guide = [-1.6, 2.0, -0.6]; s.drawing = 1;
