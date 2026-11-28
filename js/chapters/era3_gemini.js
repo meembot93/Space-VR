@@ -13,6 +13,7 @@
 //    outside: you stay still), Armstrong stops the spin. Inside: "Remember his calm."
 import * as THREE from 'three';
 import { dressMCC } from '../era3/dressing.js';
+import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -42,7 +43,7 @@ export default class Gemini extends Chapter3 {
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { kennedy: 0, riceDusk: 0, gun: 0, inside: 0, abort: 0, chase: 0, nudge: 0, sign: 0, docked: 1, spin: 0, undock: 0, calm: 0 });
     riceStadium(this, 'stadium');
-    this.buildMCC(); this.buildEVA(); this.buildPad(); this.buildCabin(); this.buildFormation(); this.buildG8();
+    this.buildMCC(); this.buildEVA(); this.buildPad(); this.W = whiteRoom(this, { name: 'white', crew: ['schirra', 'stafford'], craft: 'gemini', sign: 'PAD 19  ·  WHITE ROOM', place: { lat: 28.5, year: 1965, sunLon: 260 }, sunAz: 120 }); this.buildCabin(); this.buildFormation(); this.buildG8();
     Object.assign(G.narration.radio, { ch19_07: 'nasa', ch19_13: 'nasa', ch19_17: 'nasa' });
   }
 
@@ -255,6 +256,11 @@ export default class Gemini extends Chapter3 {
     await D.say('ch19_07');
     s.inside = 1;
     await D.wait(fast ? 0.3 : 3);
+    // 3b. Pad 19's white room: Wally Schirra and Tom Stafford climb in through Gemini's two hatches
+    this.W.reset();
+    await this.go(D, 'white', yawTo(this.W.YAW), 1.0, this.W.YOU);
+    s.guide = [-1.2, 2.0, -1.2];
+    await this.W.play(D);
     // 4. Gemini 6: the shutdown
     await this.go(D, 'pad', yawTo(bearing(TITAN_AT.x, TITAN_AT.z)), 1.2, { x: 0, z: 0 });
     s.guide = [-7, 3.5, -10];

@@ -33,12 +33,12 @@ const MOMENTS = {
   // (a list = more than one moment in a chapter, in story order; `line` can be a list of ids when
   //  Kids and Adults hear different lines.) Laika is lost: a quiet lament; then the chapter's own theme
   ch15: [{ line: ['ch15_08', 'ch15_09'], at: 0.35, file: 'music_ch15_laika.mp3', vol: 0.6 }, { line: 'ch15_16' }],
-  ch16: { line: 'ch16_13', hold: true },
+  ch16: [{ line: 'ch16_12', at: 0.05, file: 'music_ch16_launch.mp3', vol: 0.5 }, { line: 'ch16_13', hold: true }],
   ch17: [{ line: 'ch17_05', at: 0.02, file: 'music_ch17_shepard.mp3', vol: 0.5 }, { line: 'ch17_15', at: 0.55, file: 'music_ch17_glenn.mp3', vol: 0.55 }, { line: 'ch17_17' }, { line: 'ch17_22', at: 0.72, file: 'music_ch17_parade.mp3', vol: 0.55 }],
   ch18: { line: 'ch18_11' },
-  ch19: { line: 'ch19_12' },
+  ch19: [{ line: 'ch19_10', at: 0.02, file: 'music_ch19_launch.mp3', vol: 0.5 }, { line: 'ch19_12' }],
   ch20: { line: 'ch20_11', hold: true },
-  ch21: { line: 'ch21_10', hold: true },
+  ch21: [{ line: 'ch21_03', at: 0.8, file: 'music_ch21_launch.mp3', vol: 0.5 }, { line: 'ch21_10', hold: true }],
   ch22: { line: 'ch22_09' },
   ch23: { line: 'ch23_07', hold: true },
   ch24: { line: 'ch24_04' },
@@ -47,12 +47,12 @@ const MOMENTS = {
   ch27: { line: 'ch27_06', hold: true },
   ch28: { line: 'ch28_05' },
   ch29: { line: 'ch29_05', hold: true },
-  ch30: { line: 'ch30_06' },
+  ch30: [{ line: 'ch30_04', at: 0.25, file: 'music_ch30_launch.mp3', vol: 0.5 }, { line: 'ch30_06' }],
   ch31: { line: 'ch31_10', hold: true },
   ch32: { line: 'ch32_07' },
   ch33: { line: 'ch33_03', hold: true },
   ch34: { line: 'ch34_15', hold: true },
-  ch35: { line: 'ch35_08', hold: true },
+  ch35: [{ line: 'ch35_04', at: 0.45, file: 'music_ch35_launch.mp3', vol: 0.5 }, { line: 'ch35_08', hold: true }],
 };
 const SCORE_SECS = 50; // how long the generated score plays at a moment (when there's no music file)
 
