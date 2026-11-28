@@ -12,6 +12,7 @@
 // 7. Gemini 8 docked to the Agena, then the stuck thruster: the ships tumbling (you watch from
 //    outside: you stay still), Armstrong stops the spin. Inside: "Remember his calm."
 import * as THREE from 'three';
+import { dressMCC } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -20,7 +21,7 @@ import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, staticBurst, breath, beep, tune, JINGLE, hiss, bang, masterAlarm } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun } from '../era3/worlds.js';
 import { surfMat, quad, chair, lattice, floodTower } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, capeDressing } from '../era3/places.js';
 import { holdProp } from '../people.js';
 import { glowSprite, glowPoints, whoosh } from '../wow/fx.js';
 import { canvasTex, lerp, damp } from '../util.js';
@@ -48,7 +49,7 @@ export default class Gemini extends Chapter3 {
   // ---------- 2. Mission Control, Houston ----------
   buildMCC() {
     const g = new THREE.Group();
-    const mc = copy(M.mission_control, envMap('room'), 0.6); g.add(mc);
+    const mc = copy(M.mission_control, envMap('room'), 0.6); g.add(mc); dressMCC(g, { seed: 1, mission: 'GEMINI' });
     // the controllers at their consoles (headsets on), and Gene Kranz in his white vest
     this.ctl = [];
     const seats = [[-4.5, 3.8], [-1.5, 3.8], [1.5, 3.8], [4.5, 3.8], [-3.0, 1.8], [0.0, 1.8], [3.0, 1.8]];   // in the console rows' chairs
@@ -107,6 +108,7 @@ export default class Gemini extends Chapter3 {
     lattice(k, TITAN_AT.x - 6, TITAN_AT.z, 2.2, 2.2, 30, { step: 3, col: 0xb84a2a });
     for (const [x, z] of [[-40, -30], [40, -30], [0, 40]]) floodTower(k, TITAN_AT.x + x, TITAN_AT.z + z, Math.atan2(-x, -z), 20);
     g.add(k.mesh(FLAT));
+    g.add(capeDressing({ at: TITAN_AT, r: 46, seaX: 560, road: null, seed: 19 }));
     this.puffs = new Puffs(800); g.add(this.puffs.mesh);
     this.titan = new Rocket(g, { parts: [{ M: M.titan2_glv, y: 2.5 }], engines: [{ x: -0.7, z: 0, y: 0.2, len: 6, width: 1.0, kind: 'hyper' }, { x: 0.7, z: 0, y: 0.2, len: 6, width: 1.0, kind: 'hyper' }], size: 0.7, hold: 99, accel: 8, env: envMap('day'), trench: 0, glowEnd: 30, trailEnd: 30 });
     this.titan.place(TITAN_AT.x, 3.5, TITAN_AT.z);

@@ -23,6 +23,8 @@ import { glowSprite, glowPoints, whoosh } from '../wow/fx.js';
 import { canvasTex, lerp, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
+import { outlook } from '../era3/outlook.js';
+import { wallArt, hang, coatRack, filingCabinets, extinguisher } from '../era3/dressing.js';
 
 const M = await loadAll(['craft/voskhod2', 'craft/vostok', 'props/helmet_berkut', 'craft/r7_vostok']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -68,6 +70,18 @@ export default class Voskhod extends Chapter3 {
     for (let i = 0; i < 4; i++) k.box(1.2, 0.08, 0.08, 0xe8d8a0, [-6 + i * 4, 4.9, 0]);
     g.add(k.mesh(FLAT));
     this.shMesh = new THREE.InstancedMesh(shK.geometry(), FLAT, this.shuttles.length); g.add(this.shMesh);
+    outlook(g, { w: 18, d: 12 }, 'e', 'mill', { seed: 2 }); outlook(g, { w: 18, d: 12 }, 'w', 'mill', { seed: 5 });
+    { const RM = { w: 18, d: 12 }, dk = new Kit();
+      hang(g, wallArt('notice', { w: 2.2, h: 1.3, seed: 5 }), RM, 's', 3.4, 1.8);
+      hang(g, wallArt('clock', { w: 0.7 }), RM, 's', 0, 3.6);
+      hang(g, wallArt('graph', { w: 1.8, h: 1.2, seed: 9 }), RM, 's', -3.6, 1.9);
+      hang(g, wallArt('sign', { w: 1.6, h: 1.0, seed: 12, text: 'СЛАВА ТРУДУ!', bg: '#a02020', fg: '#f0e0a0' }), RM, 's', -6.6, 2.1);
+      hang(g, wallArt('notice', { w: 1.6, h: 1.1, seed: 15 }), RM, 'n', -6.8, 1.8); hang(g, wallArt('sign', { w: 1.5, h: 0.9, seed: 3, text: 'НЕ КУРИТЬ', bg: '#e8e4d8', fg: '#a02020' }), RM, 'n', 6.9, 2.0);
+      extinguisher(dk, 6.2, 1.2, 5.86); extinguisher(dk, -8.86, 1.2, 0);
+      // crates of bobbins and bolts of finished cloth along the back wall
+      for (let i = 0; i < 5; i++) { const x = -7.6 + i * 1.3; dk.box(1.1, 0.7, 0.8, 0x7a5a3a, [x, 0.35, 5.3]); for (let b = 0; b < 8; b++) dk.cyl(0.07, 0.07, 0.22, 6, [0xe8e0d0, 0xc84a3a, 0x5a7aa0, 0xe8c050][(b + i) % 4], [x - 0.36 + (b % 4) * 0.24, 0.8, 5.12 + Math.floor(b / 4) * 0.34]); }
+      for (let i = 0; i < 7; i++) dk.cyl(0.16, 0.16, 1.3, 10, [0x8a9ab0, 0xd8d0c0, 0xb86a5a, 0x6a8a6a][i % 4], [3.2 + (i % 4) * 0.36 + (i > 3 ? 0.18 : 0), 0.17 + (i > 3 ? 0.3 : 0), 5.2], [Math.PI / 2, 0, 0]);
+      g.add(dk.mesh(FLAT)); }
     // the banner over the far wall
     const banner = quad(7, 0.7, new THREE.MeshLambertMaterial({ map: canvasTex(700, 70, (c, w, h) => { c.fillStyle = '#a02020'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0e0a0'; c.font = 'bold 36px sans-serif'; c.textAlign = 'center'; c.fillText('КРАСНЫЙ ПЕРЕКОП — ЯРОСЛАВЛЬ', w / 2, 48); }) }));
     banner.position.set(0, 4.0, -5.97); g.add(banner);
@@ -158,10 +172,17 @@ export default class Voskhod extends Chapter3 {
     shelf(k, -3.2, -1.2, Math.PI / 2, { w: 1.8, h: 2.1 }); shelf(k, -3.2, 1.2, Math.PI / 2, { w: 1.8, h: 2.1, seed: 5 });
     for (let i = 0; i < 3; i++) { k.box(0.24, 0.1, 0.2, [0x1a1a1a, 0xe8e4dc, 0x8a2a20][i], [-0.75 + i * 0.27, 0.81, -1.95]); k.box(0.2, 0.04, 0.05, 0x1a1a1a, [-0.75 + i * 0.27, 0.89, -1.95]); }   // the telephones
     k.box(0.4, 0.02, 0.3, 0xf0ece0, [0.4, 0.77, -1.6]);
-    // the snowy view
     g.add(k.mesh(FLAT));
-    const snow = quad(30, 12, new THREE.MeshBasicMaterial({ map: canvasTex(512, 200, (c, w, h) => { c.fillStyle = '#c8d0d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8ecf0'; c.fillRect(0, h * 0.55, w, h); const r = rng(3); for (let i = 0; i < 40; i++) { c.fillStyle = '#3a4a3a'; const x = r() * w, s = 10 + r() * 20; c.beginPath(); c.moveTo(x, h * 0.55 - s * 2.4); c.lineTo(x - s / 2, h * 0.58); c.lineTo(x + s / 2, h * 0.58); c.fill(); } }) }));
-    snow.position.set(9, 2, 0.2); snow.rotation.y = -Math.PI / 2; g.add(snow);
+    outlook(g, { w: 7, d: 6 }, 'e', 'russia', { snow: true, floor: 7, seed: 4, dusk: true });
+    { const RM = { w: 7, d: 6 }, dk = new Kit();
+      hang(g, wallArt('worldmap', { w: 2.2, h: 1.2, seed: 4, text: 'НАЗЕМНЫЕ ИЗМЕРИТЕЛЬНЫЕ ПУНКТЫ' }), RM, 's', 0.6, 1.85);
+      hang(g, wallArt('clock', { w: 0.42 }), RM, 's', -1.3, 2.4);
+      hang(g, wallArt('calendar', { w: 0.42, h: 0.6, seed: 2, text: 'ОКТЯБРЬ 1964' }), RM, 's', -1.3, 1.6);
+      hang(g, wallArt('poster', { w: 0.9, h: 1.3, seed: 6, text: 'ВОСХОД' }), RM, 'e', -1.9, 1.8);
+      hang(g, wallArt('graph', { w: 1.1, h: 0.8, seed: 3 }), RM, 'e', 2.0, 1.8);
+      hang(g, wallArt('photo', { w: 0.7, h: 0.5, seed: 8 }), RM, 'w', -2.55, 1.9);
+      coatRack(dk, 3.1, 2.55, { coats: [0x2a2a2e, 0x4a4438] }); filingCabinets(dk, 2.2, 2.68, Math.PI, 2, { col: 0x5a4a34 });
+      rug(dk, 0, 0.3, 0, { w: 3.0, d: 3.6, col: 0x7a2a22 }); g.add(dk.mesh(FLAT)); }
     // little models of his rockets on the desk and the shelf
     const r7 = copy(M.r7_vostok, envMap('room'), 0.8); r7.scale.multiplyScalar(0.012); r7.position.set(0.75, 0.76, -1.85); g.add(r7);
     const vs = copy(M.vostok, envMap('room'), 0.8); vs.scale.multiplyScalar(0.06); vs.position.set(-3.1, 1.12, 1.4); vs.rotation.y = 1; g.add(vs);
@@ -286,6 +307,15 @@ export default class Voskhod extends Chapter3 {
     table(k, 1.4, -1.2, 0, { w: 0.9, d: 0.6 }); for (let i = 0; i < 12; i++) k.cyl(0.006, 0.006, 0.17, 5, [0xc83a2a, 0xe8a030, 0x3a6ac8, 0x2a8a4a, 0x1a1a1a, 0xe8d040][i % 6], [1.2 + (i % 6) * 0.06, 0.765, -1.25 + Math.floor(i / 6) * 0.1], [0, 0, Math.PI / 2]);
     chair(k, 0.6, -0.4, Math.PI * 0.85, {});
     g.add(k.mesh(FLAT));
+    outlook(g, { w: 5, d: 5 }, 'w', 'russia', { floor: 9, seed: 9 });
+    { const RM = { w: 5, d: 5 }, dk = new Kit();
+      // Leonov's own paintings on the walls, a bookshelf, a rug, a jar of brushes
+      [['n', -1.7, 1.9, 0.7, 0.5, '#c06030'], ['n', 1.75, 2.05, 0.6, 0.45, '#3060c0'], ['e', -1.3, 1.7, 0.9, 0.65, null], ['s', 1.2, 1.7, 1.0, 0.7, '#8040a0'], ['s', -0.9, 1.85, 0.6, 0.45, '#30a080'], ['w', 1.75, 1.7, 0.5, 0.65, '#c0a030']].forEach(([side, at, y, w, h, hue]) => {
+        const P = picture(w, h, (c, W, H) => { drawSunrise(c, W, H, 1); if (hue) { c.globalCompositeOperation = 'hue'; c.fillStyle = hue; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; } }, { frame: 0x6a4a2a, px: 256 }); hang(g, P, RM, side, at, y, 0.1); });
+      shelf(dk, 2.3, 1.3, -Math.PI / 2, { w: 1.4, h: 1.9, seed: 11 }); rug(dk, 0, 0.2, 0, { w: 2.6, d: 2.0, col: 0x3a4a6a });
+      dk.cyl(0.05, 0.045, 0.14, 8, 0x8ab0c0, [1.75, 0.82, -1.05]); for (let i = 0; i < 6; i++) dk.cyl(0.005, 0.005, 0.26, 4, 0x8a6a3a, [1.75 + Math.cos(i) * 0.02, 0.93, -1.05 + Math.sin(i) * 0.02], [Math.cos(i) * 0.2, 0, Math.sin(i) * 0.2]);
+      for (let i = 0; i < 3; i++) dk.box(0.7 - i * 0.1, 0.9 - i * 0.12, 0.03, [0xe8e4d8, 0xd8d0c0, 0xc8c0a8][i], [-2.2 + i * 0.06, 0.48 - i * 0.05, 1.8 - i * 0.12], [0, Math.PI / 2, 0.14]);   // canvases stacked against the wall
+      g.add(dk.mesh(FLAT)); }
     this.drawTex = canvasTex(1024, 768, (c, w, h) => drawSunrise(c, w, h, 0));
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.72), new THREE.MeshLambertMaterial({ map: this.drawTex })); pic.position.set(0, 1.25, -0.82); pic.rotation.x = -0.12; g.add(pic);
     this.addScene('easel', { group: g, bounds: 0.8, indoors: true, place: { lat: 55.8, year: 1966, sunLon: 120 }, amb: 0.05, fogFar: 200,

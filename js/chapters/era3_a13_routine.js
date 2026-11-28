@@ -8,9 +8,12 @@
 //    watching it. "This is the crew of Apollo 13, wishing everybody there a nice evening."
 // 4. Outside, the docked ships coast on toward the Moon, quiet.
 import * as THREE from 'three';
+import { kscDressing } from '../era3/places.js';
+import { outlook } from '../era3/outlook.js';
+import { dressHome } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { yawTo } from '../era3/base.js';
-import { person, sit } from '../era3/folk.js';
+import { person, sit, Crowd } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, flameMesh, cabinRumble, click } from '../era3/fx.js';
@@ -113,6 +116,10 @@ export default class A13Routine extends Apollo13 {
     const T = copy(M.launch_tower, envMap('day'), 0.9); T.position.set(PAD.x, 6, PAD.z); g.add(T);
     this.rocket = new Rocket(g, { ...saturnRocket(M), env: envMap('day'), az: 72 }); this.rocket.place(PAD.x, 6 + PAD_Y, PAD.z);
     this.puffs = new Puffs(700, { floor: 6 }); g.add(this.puffs.mesh);
+    g.add(kscDressing({ pad: PAD, seed: 7 }).group);
+    // the grandstand is full: the world's press on the benches
+    { const spots = []; const rr = rng(77); for (let r = 0; r < 4; r++) for (let x = -8.6; x <= 4.6; x += 0.78) { if (rr() < 0.12) continue; spots.push({ x: x + (rr() - 0.5) * 0.15, y: 0.34 + r * 0.4 - 0.46, z: 2.25 + r * 0.7, yaw: Math.PI + (rr() - 0.5) * 0.3 }); }
+      this.standCrowd = new Crowd(spots, { seed: 3011, sit: true, near: 24, who: ['reporter', 'man_suit', 'woman_office', 'man_casual', 'woman_dress', 'eng_white_shirt'] }); g.add(this.standCrowd.group); this.standCrowd.look = V(PAD.x, 60, PAD.z); }
     // reporters and photographers along the rail
     this.press = [['reporter', -4.2, -0.9, Math.PI + 0.1], ['man_suit', -2.6, 0.2, Math.PI - 0.1], ['woman_dress', 2.4, 0.1, Math.PI + 0.2], ['tech_white', 3.8, -1.0, Math.PI], ['man_suit', -5.6, 0.8, Math.PI + 0.3]].map(([w, x, z, yaw]) => { const P = person(g, w, V(x, 0, z), yaw); return P; });
     this.people.push(...this.press);
@@ -122,6 +129,7 @@ export default class A13Routine extends Apollo13 {
         const s = this.s;
         S.userData.update?.(t);
         this.rocket.update(dt, t, this.F); this.puffs.update(this.G, dt * this.F, [2, 0], this.rocket.flash || 0);
+        this.standCrowd?.update(t, dt, this.rocket.rising ? 'cheer' : 'idle');
         const T0 = this.rocket.T; if ((this.cAcc = (this.cAcc || 0) + dt) > 0.1) { this.cAcc = 0; this.drawClock(this.clockTex.image.getContext('2d'), 512, 128, T0 < 0 ? 10 : Math.max(-60, 8.9 - T0)); this.clockTex.needsUpdate = true; }
         const up = this.rocket.rising;
         this.press.forEach((P, i) => { P.look = this.rocket.pos.clone(); P.pose = up ? (i % 2 ? 'point' : 'gasp') : 'idle'; });
@@ -184,6 +192,8 @@ export default class A13Routine extends Apollo13 {
   buildHome() {
     const R = room(5.5, 4.6, 2.6, { floor: surfMat('carpet', '#7a6a48'), wall: surfMat('wallpaper', '#b8a888'), ceil: surfMat('plaster', '#ece4d4'), windows: [{ side: 'e', at: 0.6, y: 0.9, w: 1.3, h: 1.2 }], doors: [{ side: 'w', at: 1.2, w: 0.9, h: 2.1 }], skirt: 0x3a2a1e, outside: surfMat('brick'), thick: 0.2 });
     const g = R.group, k = new Kit();
+    dressHome(g, { w: 5.5, d: 4.6 }, { seed: 9, skip: ['w'], month: 'APRIL 1970' });
+    outlook(g, { w: 5.5, d: 4.6 }, 'e', 'suburb', { night: true, seed: 21 });
     rug(k, 0, 0.4, 0, { w: 2.6, d: 1.8, col: 0x6a4a2a, border: 0xd8a040 });
     sofa(k, 0, 1.5, Math.PI, { col: 0x5a7a4a, w: 2.0 }); armchair(k, 1.9, 0.6, Math.PI + 0.7, { col: 0xb8783a });
     lampStand(k, -1.6, 1.8, { h: 1.5, shade: 0xf0d090 }); curtains(k, R.windows[0], { col: 0xd89040 });

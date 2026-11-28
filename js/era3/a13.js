@@ -8,6 +8,7 @@
 //  - Mission Control in April 1970 (mcc13), the cold, dark lifeboat (coldCabin), the far side of the
 //    Moon from close by (orbitGround), the Command Module alone (cmOnly), parachutes (chute).
 import * as THREE from 'three';
+import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRack, waterCooler } from './dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
 import { person, sit } from './folk.js';
@@ -149,7 +150,7 @@ export class ProblemBoard {
 // screen(c, w, h, t) draws the big front screen. Returns { g, kranz, lieb, capcom, ctl, scr }.
 export function mcc13(ch, M, name, { screen = null, place = { lat: 29.6, year: 1970, sunLon: 25 } } = {}) {
   const g = new THREE.Group();
-  g.add(copy(M.mission_control, envMap('room'), 0.6));
+  g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 5, mission: 'APOLLO 13' });
   const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [3.0, 1.8, 'eng_white_shirt'], [-1.5, 1.8, 'eng_blue_shirt']];
   const ctl = seats.map(([x, z, who]) => { const P = person(g, who, V(x, 0, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
   const lieb = person(g, 'sy_liebergot', V(-3.0, 0, 1.8), Math.PI); sit(lieb); lieb.look = V(-1, 3, -9);
@@ -329,6 +330,23 @@ export function simHall(ch, name, { year = 1970 } = {}) {
   // the instructors' consoles, facing the simulator
   for (let i = 0; i < 4; i++) { const z = -4.2 + i * 2.4; k.box(0.9, 0.8, 2.0, 0x5a6066, [6.6, 0.4, z]); k.box(0.12, 0.6, 2.0, 0x4a5056, [7.0, 1.05, z], [0, 0, -0.4]); k.box(0.5, 0.06, 0.5, 0x3a3a3a, [5.7, 0.46, z]); k.cyl(0.04, 0.04, 0.42, 6, 0x2a2a2a, [5.7, 0.22, z]); }
   g.add(k.mesh(FLAT));
+  // the hall's walls: tape-drive racks down the west side, schedule and status boards, training charts,
+  // safety signs, lockers and a workbench at the back, doors, a crane rail overhead
+  { const RM = { w: 22, d: 16 }, dk = new Kit();
+    for (const z of [-4.5, 0.6]) { const fr = rackBank(dk, -10.55, z, Math.PI / 2, 7, { h: 2.1, seed: 3 + z }); if (fr) g.add(fr); }
+    hang(g, wallArt('sign', { w: 3.4, h: 0.5, text: 'BUILDING 5  ·  MISSION SIMULATION AND TRAINING', bg: '#1a2a5a', fg: '#f4f0e8' }), RM, 'w', 0, 5.2);
+    hang(g, wallArt('status', { w: 3.0, h: 2.2, seed: 4, text: 'SIMULATOR SCHEDULE' }), RM, 'w', 5.4, 2.4); hang(g, wallArt('clock', { w: 0.7, seed: 2 }), RM, 'w', 5.4, 4.2);
+    hang(g, wallArt('poster', { w: 1.6, h: 2.4, seed: 5, text: 'SATURN V' }), RM, 's', -8, 2.6); hang(g, wallArt('graph', { w: 2.6, h: 1.6, seed: 6, px: 512 }), RM, 's', -4.6, 2.5); hang(g, wallArt('worldmap', { w: 3.2, h: 1.8, seed: 7, px: 512, text: 'TRANSLUNAR FLIGHT PLAN' }), RM, 's', 0, 2.6);
+    hang(g, wallArt('notice', { w: 2.2, h: 1.4, seed: 8 }), RM, 's', 4.2, 2.2); hang(g, wallArt('sign', { w: 1.6, h: 0.5, text: 'SAFETY FIRST', bg: '#e8c830', fg: '#1a1a1a' }), RM, 's', 4.2, 3.4); hang(g, wallArt('photo', { w: 1.2, h: 0.9, seed: 9 }), RM, 's', 7.4, 2.4);
+    hang(g, wallArt('blackboard', { w: 3.0, h: 1.5, seed: 3 }), RM, 'n', -7.5, 2.2); hang(g, wallArt('status', { w: 2.4, h: 1.8, seed: 10, text: 'CREW TRAINING HOURS' }), RM, 'n', 7.6, 2.4);
+    hang(g, wallArt('graph', { w: 2.2, h: 1.4, seed: 11 }), RM, 'e', -6.5, 3.6); hang(g, wallArt('sign', { w: 2.6, h: 0.4, text: 'SIMULATION COMPUTER COMPLEX', bg: '#2a3a3a', fg: '#e8e4d0' }), RM, 'e', -1.6, 3.2); hang(g, wallArt('clock', { w: 0.6, seed: 5 }), RM, 'e', 5.5, 3.6);
+    for (let i = 0; i < 8; i++) { dk.box(0.45, 1.9, 0.5, i % 2 ? 0x6a7a84 : 0x72828c, [-9.5 + i * 0.47, 0.95, 7.7]); dk.box(0.3, 0.12, 0.02, 0x4a5a64, [-9.5 + i * 0.47, 1.6, 7.44]); }
+    dk.box(3.2, 0.08, 0.8, 0x8a6a48, [7.5, 0.9, 7.5]); for (const x of [6, 9]) dk.box(0.08, 0.9, 0.7, 0x5a5e62, [x, 0.45, 7.5]); for (let i = 0; i < 5; i++) dk.box(0.3 + (i % 2) * 0.2, 0.15 + (i % 3) * 0.08, 0.3, [0x3a3a3c, 0xb02a20, 0x8a8e92, 0xd8c060, 0x2a4a7a][i], [6.3 + i * 0.6, 1.02 + (i % 3) * 0.04, 7.5]);
+    filingCabinets(dk, 3.6, 7.65, Math.PI, 4); waterCooler(dk, -5.2, 7.6); coatRack(dk, 1.6, 7.6, {}); extinguisher(dk, -10.9, 1.3, 4.6); extinguisher(dk, 10.9, 1.3, 6.4);
+    for (const x of [-2.2, 9.6]) { dk.box(1.9, 2.3, 0.1, 0x5a6268, [x, 1.15, 7.94]); dk.box(2.1, 0.12, 0.14, 0x8a8e92, [x, 2.36, 7.92]); dk.box(0.04, 2.3, 0.12, 0x3a3e42, [x, 1.15, 7.9]); const ex = wallArt('sign', { w: 0.6, h: 0.22, text: 'EXIT', bg: '#b02018', fg: '#fff4e0', lit: true, glow: 1 }); hang(g, ex, RM, 's', -x, 2.65); }
+    for (const z of [-5, 3]) dk.box(21.6, 0.4, 0.3, 0xd8b030, [0, 7.0, z]); dk.box(0.5, 0.5, 8.6, 0xd8b030, [-4, 6.6, -1]); dk.box(0.8, 0.7, 0.8, 0x4a4e52, [-4, 6.1, 0.5]); dk.cyl(0.015, 0.015, 1.6, 4, 0x2a2a2a, [-4, 5.0, 0.5]); dk.box(0.16, 0.22, 0.1, 0x2a2a2a, [-4, 4.15, 0.5]);
+    for (const [x, z] of [[-6.5, 4.5], [-8, 5.6], [8.6, 3.4]]) { dk.box(0.8, 0.9, 0.5, 0xb02a20, [x, 0.55, z]); for (const o of [-0.3, 0.3]) dk.cyl(0.06, 0.06, 0.05, 8, 0x1a1a1a, [x + o, 0.06, z], [Math.PI / 2, 0, 0]); }
+    g.add(dk.mesh(FLAT)); }
   const glowM = new THREE.MeshBasicMaterial({ color: 0xfff0d0 });
   const inside = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), glowM); inside.position.set(-0.9, 2.5, -1.63); g.add(inside);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const s = picture(0.5, 0.36, (c, w, h) => drawData(c, w, h, 0, { title: ['SIM', 'CMP', 'EECOM', 'GNC'][i], seed: i * 3 + j }), { frame: 0x2a2a2a, px: 256, basic: true });

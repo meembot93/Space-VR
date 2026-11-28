@@ -17,6 +17,8 @@
 // 9. A flashback to Rice Stadium (Kennedy describes the fiery return), then the capsule plunging
 //    through the air in its fireball, and splashdown in the dark Pacific. The telegram.
 import * as THREE from 'three';
+import { dressMCC } from '../era3/dressing.js';
+import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -76,6 +78,7 @@ export default class Apollo8 extends Chapter3 {
     for (let i = 0; i < 5; i++) { k.box(0.3, 0.05, 0.24, [0x2a4a8a, 0xe8e4d8, 0x8a2a2a][i % 3], [-0.4 + (i % 2) * 0.02, 0.785 + i * 0.05, 1.6 + (i % 2) * 0.03], [0, i * 0.1, 0]); }   // a stack of binders
     k.cyl(0.04, 0.035, 0.1, 8, 0xe8e8e0, [0.45, 0.81, -0.6]); k.cyl(0.04, 0.035, 0.1, 8, 0xe8e8e0, [-0.4, 0.81, 1.1]);
     g.add(k.mesh(FLAT));
+    outlook(g, { w: 9, d: 7 }, 'e', 'campus', { floor: 4, seed: 3 });   // the Manned Spacecraft Center outside
     // the board: Earth, the Moon, and the figure-of-eight path drawing itself in chalk
     const bTex = canvasTex(920, 300, (c, w, h) => drawBoard(c, w, h, 0));
     const board = quad(4.5, 1.47, new THREE.MeshLambertMaterial({ map: bTex })); board.position.set(0, 1.75, -3.405); g.add(board); this.bTex = bTex;
@@ -201,7 +204,7 @@ export default class Apollo8 extends Chapter3 {
   // ---------- 5, 8. Mission Control at Christmas ----------
   buildMCC() {
     const g = new THREE.Group();
-    g.add(copy(M.mission_control, envMap('room'), 0.6));
+    g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 2, mission: 'APOLLO 8' });
     this.ctl = [];
     const seats = [[-4.5, 3.8], [1.5, 3.8], [4.5, 3.8], [-3.0, 1.8], [0.0, 1.8], [3.0, 1.8]];
     seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 820 + i }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
@@ -293,8 +296,7 @@ export default class Apollo8 extends Chapter3 {
     for (const P of this.family.slice(3)) P.g.position.y = 0.35 - 0.44 * (1.25 / 1.74);
     this.people.push(...this.family);
     // snow falling outside the window
-    const view = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(512, 220, (c, w, h) => { c.fillStyle = '#1a2234'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8ccd8'; c.fillRect(0, h * 0.6, w, h); const rr = rng(4); for (let i = 0; i < 5; i++) { const x = 20 + i * 110; c.fillStyle = '#2a2a3a'; c.fillRect(x, h * 0.38, 70, h * 0.22); c.fillStyle = '#f8d890'; c.fillRect(x + 10, h * 0.44, 10, 10); c.fillRect(x + 45, h * 0.44, 10, 10); for (let j = 0; j < 8; j++) { c.fillStyle = ['#ff4040', '#40ff60', '#4080ff', '#ffd040'][j % 4]; c.fillRect(x + j * 9, h * 0.37, 3, 3); } } }) }));
-    view.position.set(1.6, 1.4, -6.5); g.add(view);
+    outlook(g, { w: 6, d: 5 }, 'n', 'suburb', { snow: true, night: true, seed: 8, at: 1.6 });
     this.addScene('home', { group: g, bounds: 0.8, indoors: true, place: { lat: 41.5, year: 1968, sunLon: 273 }, amb: 0.05, fogFar: 300,
       sky: () => { this.G.sky.set(300, -30); this.lamp.position.set(1.4, 1.7, 2.0); this.lamp.intensity = 1.0; this.lamp.distance = 6; this.lamp2.position.set(0, 0.9, -1.6); this.lamp2.color.setHex(0xb8c8ff); this.lamp2.intensity = 0.8 + 0.2 * Math.sin(this.t * 7); this.lamp2.distance = 4; },
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },

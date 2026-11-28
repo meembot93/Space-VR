@@ -18,7 +18,7 @@ import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, roar, bang, clank, applause, beep } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, picture, floodTower } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, kscDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, PAD_Y } from '../era3/saturn.js';
 import { holdProp } from '../people.js';
 import { glowSprite, rumble } from '../wow/fx.js';
@@ -87,6 +87,7 @@ export default class A11Liftoff extends Chapter3 {
     banner.position.set(0, 5.95, 11.9); banner.rotation.y = Math.PI; g.add(banner);
     // outside the windows: the Cape, five kilometres of flat scrub, and Pad 39A
     const O = this.lccOut = this.outdoors(g, PAD_LCC);
+    g.add(kscDressing({ pad: PAD_LCC, you: { x: 0, z: -40 }, seed: 13, site: false, vab: { x: -160, z: 420 } }).group);
     // the people: rows of engineers at the consoles (one crowd, few draw calls), and the named few
     const spots = [];
     tiers.forEach((z, j) => { for (let x = -15; x <= 15; x += 1.1) { if (Math.abs(x) < 1.2 || (j === 0 && Math.abs(x - 3) < 1.5)) continue; spots.push({ x: x + (Math.random() - 0.5) * 0.2, y: j * 0.25, z: z + 0.7, yaw: Math.PI }); } });

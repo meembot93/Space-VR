@@ -12,6 +12,7 @@
 // 8. The white room: Guenter Wendt gives Neil a key to the Moon; Neil gives him a ticket for a
 //    space taxi. The hatch closes.
 import * as THREE from 'three';
+import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -83,11 +84,7 @@ export default class A11Morning extends Chapter3 {
       c.fillStyle = '#333'; c.font = '20px serif'; for (let d = 1; d <= 31; d++) { const x = ((d + 1) % 7) * w / 7 + w / 14, y = h * 0.3 + Math.floor((d + 1) / 7) * h * 0.13; c.fillText(String(d), x, y); if (d === 16) { c.strokeStyle = '#c02020'; c.lineWidth = 4; c.beginPath(); c.arc(x, y - 7, 17, 0, 7); c.stroke(); } } });
     cal.position.set(2.17, 1.6, -1.2); cal.rotation.y = -Math.PI / 2; g.add(cal);
     // outside the window: night, with the floodlit pad far off
-    const night = quad(3, 2, new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(512, 340, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#05081a'); gr.addColorStop(0.62, '#0e1430'); gr.addColorStop(0.64, '#07080c'); gr.addColorStop(1, '#040406'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-      const r = rng(4); c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { c.globalAlpha = 0.3 + r() * 0.7; c.fillRect(r() * w, r() * h * 0.58, 1.5, 1.5); } c.globalAlpha = 1;
-      const x = w * 0.62; const gl = c.createRadialGradient(x, h * 0.6, 2, x, h * 0.6, 60); gl.addColorStop(0, 'rgba(255,240,200,0.9)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = gl; c.fillRect(x - 60, h * 0.6 - 60, 120, 120);
-      c.fillStyle = '#fff6e0'; c.fillRect(x - 1.5, h * 0.5, 3, h * 0.12); }) }));
-    night.position.set(-2.9, 1.5, 0.4); night.rotation.y = Math.PI / 2; g.add(night);
+    outlook(g, { w: 4.4, d: 4.0 }, 'w', 'campus', { night: true, floor: 7, seed: 5, pad: 30, palms: true });
     // the door, swinging open into a lit hallway
     const hinge = new THREE.Group(); hinge.position.set(1.3 - 0.45, 0, 2.0); g.add(hinge); this.qDoor = hinge;
     const dk = new Kit(); dk.box(0.88, 2.03, 0.05, 0x7a5a3a, [0.44, 1.02, 0]); dk.ball(0.035, 1, 0xc8b070, [0.8, 1.0, -0.05]); hinge.add(dk.mesh(FLAT));

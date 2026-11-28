@@ -16,6 +16,7 @@
 // 8. Baikonur, the assembly hall: the N1 lying on its cradle, its thirty engines facing you. The
 //    hall's lights go out row by row.
 import * as THREE from 'three';
+import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit } from '../era3/folk.js';
@@ -23,7 +24,7 @@ import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { Puffs, envMap, clank } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, deskLamp, picture, wall, floodTower, lattice } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, kscDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, saturnStack, PAD_Y } from '../era3/saturn.js';
 import { glowSprite, rumble } from '../wow/fx.js';
 import { canvasTex, damp } from '../util.js';
@@ -106,8 +107,7 @@ export default class Saturn extends Chapter3 {
     const r7 = copy(M.r7_vostok, envMap('room'), 0.8); r7.scale.multiplyScalar(0.012); r7.position.set(-0.85, 0.76, -1.5); g.add(r7);
     const n1 = copy(M.n1, envMap('room'), 0.8); n1.scale.multiplyScalar(0.0062); n1.position.set(0.62, 0.77, -1.55); g.add(n1); this.n1Model = n1;
     // outside: a snowy winter evening, snow falling past the window
-    const snowView = quad(30, 12, new THREE.MeshBasicMaterial({ fog: false, side: THREE.DoubleSide, map: canvasTex(512, 200, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a5670'); gr.addColorStop(0.55, '#8a92a4'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#c8ccd8'; c.fillRect(0, h * 0.55, w, h); c.fillStyle = '#5a5a64'; for (let i = 0; i < 6; i++) c.fillRect(30 + i * 85, h * 0.36, 50, h * 0.2); const r = rng(3); for (let i = 0; i < 40; i++) { c.fillStyle = '#1a2420'; const x = r() * w, s = 10 + r() * 20; c.beginPath(); c.moveTo(x, h * 0.55 - s * 2.4); c.lineTo(x - s / 2, h * 0.58); c.lineTo(x + s / 2, h * 0.58); c.fill(); } for (let i = 0; i < 7; i++) { c.fillStyle = '#f8d890'; c.fillRect(40 + i * 66 + r() * 20, h * 0.5 + r() * 8, 4, 4); } }) }));
-    snowView.position.set(9, 2, 0.2); snowView.rotation.y = -Math.PI / 2; g.add(snowView);
+    outlook(g, { w: 7, d: 6 }, 'e', 'russia', { snow: true, floor: 7, seed: 4, dusk: true, night: true });
     const NS = 260, sp = new Float32Array(NS * 3), r = rng(17);
     for (let i = 0; i < NS; i++) sp.set([3.7 + r() * 5, r() * 4, -2.5 + r() * 5.4], i * 3);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
@@ -355,6 +355,7 @@ export default class Saturn extends Chapter3 {
     const tv = tvSet((c, w, h) => drawSaturn(c, w, h, this.s.tvT || 0), { w: 0.5, legs: false }); tv.g.position.set(-1.8, 0.76, -1.6); tv.g.rotation.y = 0.35; g.add(tv.g); this.prTV = tv;
     const sign = quad(1.1, 0.3, new THREE.MeshLambertMaterial({ map: canvasTex(330, 90, (c, w, h) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0f0e8'; c.font = 'bold 60px sans-serif'; c.textAlign = 'center'; c.fillText('CBS NEWS', w / 2, 66); }) })); sign.position.set(-1.6, 2.35, -1.97); g.add(sign);
     // outside: the bleachers, the press, the countdown clock
+    g.add(kscDressing({ pad: PAD39, you: { x: 0, z: -34 }, seed: 11, site: false }).group);
     const ok = new Kit();
     for (let i = 0; i < 4; i++) ok.box(14, 0.4 + i * 0.4, 0.8, 0x8a8a84, [-14, 0.2 + i * 0.2, -12 - i * 0.8]);
     ok.box(4, 0.3, 0.3, 0x2a2a2a, [12, 6.2, -26]); for (const s of [-1, 1]) ok.box(0.3, 6, 0.3, 0x2a2a2a, [12 + s * 1.8, 3, -26]); ok.box(7, 2.4, 0.4, 0x1a1a1a, [12, 7.6, -26]);
