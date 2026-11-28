@@ -27,6 +27,7 @@ import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breat
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, shadeHex, rot } from '../era3/sets.js';
 import { vbOffice } from '../era3/places.js';
+import { redSquare, SPASS } from '../era3/redsquare.js';
 import { glowSprite, glowPoints, shimmer, whoosh, awe, rumble } from '../wow/fx.js';
 import { loadProps } from '../props.js';
 import { holdProp } from '../people.js';
@@ -287,36 +288,19 @@ export default class Gagarin extends Chapter3 {
   // ---------- 8. Red Square ----------
   buildSquare() {
     const g = new THREE.Group(), k = new Kit();
-    const cob = quad(220, 160, surfMat('concrete', '#7a7670'), 1.2); cob.rotation.x = -Math.PI / 2; g.add(cob);
-    // the Kremlin wall on the west side, swallowtail battlements, the Spasskaya tower
-    const wallM = surfMat('brick', '#8a2a20');
-    const kw = new THREE.Mesh(new THREE.BoxGeometry(4, 16, 200), wallM); kw.position.set(-34, 8, -20); g.add(kw);
-    for (let i = 0; i < 70; i++) { const z = -118 + i * 2.85; k.box(3.6, 1.6, 1.4, 0x8a2a20, [-34, 16.8, z]); k.box(3.6, 0.6, 0.6, 0x8a2a20, [-34, 17.9, z - 0.4], [0, 0, 0]); }
-    const tx = -32, tz = -70;
-    k.box(14, 30, 14, 0x9a3024, [tx, 15, tz]); k.box(11, 12, 11, 0x9a3024, [tx, 36, tz]); k.box(11.4, 1, 11.4, 0xe8e4d8, [tx, 30.5, tz]);
-    for (const [dx, dz, ry] of [[0, 5.6, 0], [5.6, 0, Math.PI / 2]]) k.cyl(2.6, 2.6, 0.3, 24, 0xe8e0c8, [tx + dx, 37, tz + dz], [Math.PI / 2, ry, 0]);   // clock faces
-    k.add(new THREE.ConeGeometry(5.6, 18, 8), 0x3a6a4a, [tx, 51, tz]); k.add(new THREE.OctahedronGeometry(1.4, 0), 0xc03020, [tx, 61, tz]);
-    // GUM on the east side: a long arcaded front
-    k.box(10, 20, 200, 0xd8ccb0, [44, 10, -20]); for (let i = 0; i < 30; i++) { k.box(0.6, 18, 0.6, 0xe8e0d0, [38.7, 9, -110 + i * 6.6]); k.box(0.3, 3, 2.6, 0x3a3a40, [38.9, 6 + (i % 3) * 5, -107 + i * 6.6]); }
-    // St Basil's at the far end: onion domes in bright colours
-    const bx = 8, bz = -112;
-    for (const [dx, dz, h, r, col, col2] of [[0, 0, 30, 5, 0xc8b0a0, 0xd8a030], [-8, 6, 18, 3, 0xb83a2a, 0x2a8a4a], [8, 6, 18, 3, 0xb83a2a, 0x2a6aba], [-8, -6, 18, 3, 0xc8a060, 0xd84a2a], [8, -6, 18, 3, 0xc8a060, 0xe8c040], [0, 10, 16, 3, 0xb83a2a, 0x4aaa6a]]) {
-      k.cyl(r, r * 1.1, h, 12, col, [bx + dx, h / 2, bz + dz]);
-      const prof = []; for (let i = 0; i <= 10; i++) { const y = i / 10; prof.push(new THREE.Vector2(r * 1.25 * Math.sin(Math.PI * Math.min(1, y * 1.15)) * (1 - y * 0.6) + 0.05, y * r * 2.2)); }
-      k.add(new THREE.LatheGeometry(prof, segs(14)), col2, [bx + dx, h, bz + dz]);
-      k.cyl(0.08, 0.08, 3, 4, 0xd8b040, [bx + dx, h + r * 2.2 + 1.2, bz + dz]);
-    }
+    // the square itself: the Kremlin wall and the Saviour Tower, the Mausoleum, GUM, St Basil's (js/era3/redsquare.js)
+    const RS = redSquare(); g.add(RS.group);
     // red banners with Gagarin's name, flags
     g.add(k.mesh(FLAT));
-    for (const [x, z, ry] of [[37, -10, -Math.PI / 2], [37, 30, -Math.PI / 2], [-31.8, 10, Math.PI / 2]]) {
+    for (const [x, z, ry] of [[38.2, -5, -Math.PI / 2], [38.2, 35, -Math.PI / 2], [-31.6, -40, Math.PI / 2]]) {
       const b = picture(8, 4, (c, w, h) => { c.fillStyle = '#c0281e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe080'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.fillText('СЛАВА', w / 2, h * 0.42); c.fillText('ГАГАРИНУ!', w / 2, h * 0.75); }, { frame: 0x8a1a14 });
       b.position.set(x, 11, z); b.rotation.y = ry; g.add(b);
     }
     // the crowd: thousands filling the square, cheering, waving
     const spots = [];
     const r = rng(3);
-    for (let i = 0; i < 900; i++) { const x = -28 + r() * 62, z = -90 + r() * 110; if (Math.hypot(x, z) < 3.5) continue; spots.push({ x, y: 0, z, yaw: Math.PI + (r() - 0.5) * 1.6 }); }
-    this.crowd2 = new Crowd(spots, { seed: 13, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd2.group); this.crowd2.look = V(-32, 20, -70);
+    for (let i = 0; i < 900; i++) { const x = -28 + r() * 62, z = -90 + r() * 110; if (Math.hypot(x, z) < 3.5 || !RS.free(x, z)) continue; spots.push({ x, y: 0, z, yaw: Math.PI + (r() - 0.5) * 1.6 }); }
+    this.crowd2 = new Crowd(spots, { seed: 13, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd2.group); this.crowd2.look = V(SPASS.x, 20, SPASS.z);
     // flags waving above the crowd (little red rectangles on sticks)
     const fk = new Kit(); for (let i = 0; i < 60; i++) { const x = -20 + r() * 50, z = -70 + r() * 80; fk.cyl(0.015, 0.015, 1.2, 4, 0x6a4a2a, [x, 2.2, z]); fk.box(0.5, 0.32, 0.01, 0xd02a1e, [x + 0.25, 2.65, z], [0, r() * 3, 0]); }
     g.add(fk.mesh(FLAT));
