@@ -37,7 +37,7 @@ import { rng, noise2 } from '../shapes.js';
 import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
 import { grove } from '../trees.js';
 
-const M = await loadAll(['craft/mercury_redstone', 'craft/mercury_atlas', 'craft/mercury']);
+const M = await loadAll(['craft/mercury_redstone', 'craft/mercury_atlas', 'craft/mercury', 'craft/parade_car', 'craft/sedan_60s', 'craft/sedan_60s_b', 'craft/police_motorcycle']);
 const PROPS = await loadProps(['film_camera_tripod']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
@@ -443,16 +443,13 @@ export default class Mercury extends Chapter3 {
     this.streetCrowd = new Crowd(crowdSpots, { seed: 23 }); g.add(this.streetCrowd.group);
     // the open car with Glenn sitting up on the back, waving
     const car = this.car = new THREE.Group(); g.add(car);
-    const ck = new Kit();
-    ck.box(2.0, 0.6, 5.4, 0x1a2a4a, [0, 0.62, 0]); ck.box(1.9, 0.35, 1.6, 0x1a2a4a, [0, 1.05, 1.6]); ck.box(1.9, 0.08, 2.6, 0x6a4a3a, [0, 0.95, -0.7]);
-    ck.box(1.8, 0.5, 0.25, 0x6a4a3a, [0, 1.15, -0.2]); ck.box(1.8, 0.5, 0.25, 0x6a4a3a, [0, 1.15, -1.5]);
-    ck.box(1.7, 0.4, 0.05, 0xa8c0d0, [0, 1.3, 0.75], [-0.3, 0, 0]);
-    for (const [x, z] of [[-0.95, 1.7], [0.95, 1.7], [-0.95, -1.7], [0.95, -1.7]]) ck.cyl(0.36, 0.36, 0.26, 14, 0x1a1a1a, [x, 0.36, z], [0, 0, Math.PI / 2]);
-    ck.box(2.04, 0.08, 5.44, 0xc8c8c8, [0, 0.36, 0]);
-    car.add(ck.mesh(FLAT));
-    this.glennP = person(car, 'glenn', V(0.3, 1.0, -1.6), 0); sit(this.glennP); this.glennP.pose = 'wave';
-    this.annie = makeFolk({ kind: 'dress', coat: 0x5a6a8a, hair: 0x6a4a2a, seed: 420 }); this.annie.g.position.set(-0.4, 0.95, -1.5); sit(this.annie); car.add(this.annie.g); this.annie.pose = 'wave';
-    this.driver = makeFolk({ kind: 'suit', hat: 'fedora', seed: 421 }); this.driver.g.position.set(-0.45, 0.55, 0.5); sit(this.driver); car.add(this.driver.g);
+    // (v94: real cars, built in tools/blender/parade.py: the open parade car, and two follow cars close behind.
+    //  M.police_motorcycle is loaded too, for outriders once they have riders.)
+    car.add(copy(M.parade_car, envMap('day')));
+    this.followCars = [[M.sedan_60s, 0.25, -8.6], [M.sedan_60s_b, -0.3, -16.4]].map(([m, x, z]) => { const c = copy(m, envMap('day')); c.position.set(x, 0, z); car.add(c); return c; });
+    this.glennP = person(car, 'glenn', V(0.3, 1.0, -1.42), 0); sit(this.glennP); this.glennP.pose = 'wave';
+    this.annie = makeFolk({ kind: 'dress', coat: 0x5a6a8a, hair: 0x6a4a2a, seed: 420 }); this.annie.g.position.set(-0.4, 0.95, -1.4); sit(this.annie); car.add(this.annie.g); this.annie.pose = 'wave';
+    this.driver = makeFolk({ kind: 'suit', hat: 'fedora', seed: 421 }); this.driver.g.position.set(0.42, 0.52, -0.3); sit(this.driver); car.add(this.driver.g);
     car.position.set(-2.2, 0, -90);
     this.people.push(this.glennP, this.annie, this.driver);
     // the ticker tape: thousands of little paper strips fluttering down
