@@ -30,7 +30,7 @@ import { earthSpace, groundPlane, sea, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, furn, desk, chair, table, shelf, floodTower, lattice } from '../era3/sets.js';
 import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
 import { loadProps } from '../props.js';
-import { holdProp } from '../people.js';
+import { holdProp, walkToward } from '../people.js';
 import { canvasTex, lerp, damp } from '../util.js';
 import { riceStadium, capeDressing } from '../era3/places.js';
 import { rng, noise2 } from '../shapes.js';
@@ -51,8 +51,8 @@ export default class Mercury extends Chapter3 {
   constructor(G) {
     super(G, 17);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { flashes: 0, flight: 'shepard', space: 0, scope: 0, quiet: 0, slid: 0, matched: 0, fire: 0, dawn: 0, flies: 0, heat: 0, car: 0, tape: 0, kennedy: 0 });
-    this.buildPress(); this.buildPad(); this.buildCabin(); this.buildDiner(); this.buildLangley(); this.buildBlockhouse(); this.buildSplash(); this.buildParade(); this.buildStadium();
+    Object.assign(this.s, { flashes: 0, flight: 'shepard', space: 0, scope: 0, quiet: 0, slid: 0, matched: 0, fire: 0, dawn: 0, flies: 0, heat: 0, car: 0, tape: 0, kennedy: 0, board: 0 });
+    this.buildPress(); this.buildPad(); this.buildGantry(); this.buildCabin(); this.buildDiner(); this.buildLangley(); this.buildBlockhouse(); this.buildSplash(); this.buildParade(); this.buildStadium();
     // the voices on the radio and the TV
     Object.assign(G.narration.radio, { ch17_04: 'nasa', ch17_08: 'tv', ch17_18: 'nasa', ch17_21: 'nasa' });
   }
@@ -145,6 +145,82 @@ export default class Mercury extends Chapter3 {
       update: (dt, t) => { this.padT = (this.padT || 0) + dt; this.padSea.userData.update?.(t); this.redstone.update(dt, t, this.F); this.puffs.update(this.G, dt * this.F, [2, 0, 1], this.redstone.flash || 0); } });
   }
 
+  // ---------- 2a. The top of the gantry: the lift comes up, Wendt takes the hatch off, the astronaut gets in ----------
+  // (Shepard on the Redstone at dawn; then again for Glenn on the Atlas: s.board runs the little play)
+  buildGantry() {
+    const g = new THREE.Group(), k = new Kit(), DROP = 21;
+    // far below: the Cape, the pad apron, the sea
+    { const low = new THREE.Group(); low.position.y = -DROP; g.add(low); const N = noise2(72);
+      low.add(groundPlane({ size: 4000, seg: 100, h: (x, z) => (x > 500 ? -2 : 0), color: (x, z, c) => { const m = N(x / 14, z / 14); c.setRGB(0.5 + m * 0.14, 0.5 + m * 0.1, 0.36 + m * 0.06); } }));
+      const S = sea({ size: 8000, col: 0x1a2a3a, sky: 0x6a7a9a, sun: V(0.9, 0.05, 0.1) }); S.position.set(4500, -1.2, 0); low.add(S); this.gSea = S;
+      const lk = new Kit(); lk.box(60, 0.3, 50, 0xa8a49c, [0, 0.15, 0]); lk.box(600, 0.06, 6, 0x4a4a48, [0, 0.03, 60]); for (const [x, z] of [[-40, -40], [40, -40], [0, 40]]) floodTower(lk, x, z, Math.atan2(-x, -z), 20); low.add(lk.mesh(FLAT));
+      low.add(capeDressing({ at: V(0, 0, 0), r: 48, seaX: 470, road: 60, seed: 9 })); }
+    // the rocket under the capsule (Redstone: white with its black roll bands; Atlas: bare steel, wider)
+    const band = (r, col, tex) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, DROP, 40, 1, true), new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: 0.45, metalness: col === 0xffffff ? 0.1 : 0.7 })); m.position.y = -DROP / 2 - 0.2; g.add(m); return m; };
+    this.gRed = band(0.89, 0xffffff, canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#eceae4'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181a'; c.fillRect(0, 0, w / 4, h * 0.3); c.fillRect(w / 2, 0, w / 4, h * 0.3); c.fillRect(0, 0, w, 14); c.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < h; y += 46) c.fillRect(0, y, w, 2); c.fillStyle = '#16181a'; c.font = 'bold 44px sans-serif'; c.save(); c.translate(w * 0.86, h * 0.36); 'UNITED STATES'.split('').forEach((ch, i) => c.fillText(ch, 0, i * 44)); c.restore(); }));
+    this.gAtl = band(1.52, 0xc8ccd0, canvasTex(256, 512, (c, w, h) => { c.fillStyle = '#d8dce0'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 24) { c.fillStyle = y % 48 ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.18)'; c.fillRect(0, y, w, 3); } for (let x = 0; x < w; x += 32) { c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x, 0, 2, h); } }));
+    { const ad = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.52, 1.1, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.4, metalness: 0.7 })); ad.position.y = -0.75; g.add(ad); this.gAtlTop = ad; }
+    const BASE = -0.2;   // the capsule's heat-shield end
+    const cap = copy(M.mercury, envMap('day'), 0.9); cap.position.y = BASE; g.add(cap); this.gCap = cap;
+    // the deck round the capsule, its railings, the green "white room" frame and canvas, the work lights
+    const deck = 0x6a7068;
+    k.box(4.6, 0.1, 5.0, deck, [3.3, -0.05, 0]); for (const sz of [-1, 1]) k.box(2.0, 0.1, 1.5, deck, [0, -0.05, sz * 1.75]); k.box(1.0, 0.1, 5.0, deck, [-1.5, -0.05, 0]);
+    for (let i = 0; i < 9; i++) k.box(0.02, 0.012, 5.0, 0x4a4e48, [1.2 + i * 0.55, 0.005, 0]);      // the grating's bars
+    const rail = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.1)), yaw = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) k.box(0.05, 1.05, 0.05, 0xd8c040, [lerp(x0, x1, i / n), 0.525, lerp(z0, z1, i / n)]); for (const y of [0.55, 1.05]) k.box(0.04, 0.04, Math.hypot(x1 - x0, z1 - z0), 0xd8c040, [(x0 + x1) / 2, y, (z0 + z1) / 2], [0, yaw, 0]); };
+    rail(-2.0, -2.5, 5.6, -2.5); rail(-2.0, 2.5, 5.6, 2.5); rail(-2.0, -2.5, -2.0, 2.5); rail(5.6, -2.5, 5.6, -0.3); rail(5.6, 1.9, 5.6, 2.5);
+    for (const [x, z] of [[-2, -2.5], [-2, 2.5], [5.6, -2.5], [5.6, 2.5], [1.8, -2.5], [1.8, 2.5]]) k.box(0.16, 3.6, 0.16, 0x4a6a4a, [x, 1.8, z]);
+    for (const z of [-2.5, 2.5]) k.box(7.6, 0.16, 0.16, 0x4a6a4a, [1.8, 3.6, z]); for (const x of [-2, 1.8, 5.6]) k.box(0.16, 0.16, 5.0, 0x4a6a4a, [x, 3.6, 0]);
+    k.box(3.8, 2.4, 0.04, 0x7a8a6a, [-0.1, 2.3, -2.52]); k.box(0.04, 2.4, 5.0, 0x7a8a6a, [-2.02, 2.3, 0]);         // canvas wind-breaks
+    k.box(3.9, 0.05, 5.1, 0x5a6a52, [-0.1, 3.7, 0]);
+    for (const [x, z] of [[0.9, -2.3], [0.9, 2.3]]) { k.box(0.24, 0.16, 0.2, 0x2a2a2a, [x, 3.35, z]); const sp = glowSprite(0xfff0c8, 0.9, 0.7); sp.position.set(x, 3.25, z * 0.96); g.add(sp); }
+    k.box(0.5, 0.9, 0.4, 0x8a8e88, [-1.5, 0.45, -2.0]); k.box(0.6, 0.5, 0.4, 0xb03020, [-1.55, 0.25, 1.9]); k.cyl(0.03, 0.03, 4.4, 6, 0x1a1a1a, [1.0, 0.03, -1.9], [0, 0.3, Math.PI / 2]);     // a tool chest, a fire box, a cable
+    k.box(1.3, 0.16, 0.9, 0x8a8e88, [1.35, 0.08, 0]);                                                            // the step at the hatch
+    // the lift shaft at the deck's outer edge, and the cage that comes up it
+    lattice(k, 6.6, 0.8, 2.0, 2.2, DROP + 4.2, { step: 3, y0: -DROP, col: 0xb84a2a });
+    g.add(k.mesh(FLAT));
+    { const ck = new Kit(); ck.box(1.7, 0.08, 1.9, 0x5a5e58, [0, 0.0, 0]); ck.box(1.7, 0.06, 1.9, 0x5a5e58, [0, 2.3, 0]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ck.box(0.06, 2.3, 0.06, 0x8a8e88, [sx * 0.82, 1.15, sz * 0.92]); for (const sz of [-1, 1]) for (const y of [0.5, 1.0]) ck.box(1.7, 0.04, 0.04, 0x8a8e88, [0, y, sz * 0.92]); for (const y of [0.5, 1.0]) ck.box(0.04, 0.04, 1.9, 0x8a8e88, [0.82, y, 0]);
+      this.cage = ck.mesh(FLAT); this.cage.position.set(6.6, -8, 0.8); g.add(this.cage); }
+    // the hatch: a bolted plate on the cone, with the dark cabin behind it
+    const HH = BASE + 0.82, HR = 0.95 - 0.82 * 0.36 + 0.03, TILT = 0.345;
+    { const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#0a0b0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.45, 4, w * 0.5, h * 0.5, w * 0.6); gl.addColorStop(0, '#4a4636'); gl.addColorStop(1, '#0a0b0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#2e3230'; c.fillRect(w * 0.2, h * 0.55, w * 0.6, h * 0.4); c.fillStyle = '#60ff80'; c.fillRect(w * 0.3, h * 0.3, 5, 5); c.fillStyle = '#ffb040'; c.fillRect(w * 0.42, h * 0.3, 5, 5); }) }));
+      hole.rotation.order = 'YXZ'; hole.rotation.y = Math.PI / 2; hole.rotation.x = -TILT; hole.position.set(HR, HH, 0); g.add(hole);
+      const pk = new Kit(); pk.box(0.66, 0.76, 0.03, 0x3a3e42, [0, 0, 0]); pk.box(0.2, 0.26, 0.012, 0x8ab0c0, [0, 0.14, 0.018]); for (let i = 0; i < 18; i++) { const u = i / 18 * 4, sx = u < 1 ? u - 0.5 : u < 2 ? 0.5 : u < 3 ? 2.5 - u : -0.5, sy = u < 1 ? 0.5 : u < 2 ? 1.5 - u : u < 3 ? -0.5 : u - 3.5; pk.cyl(0.012, 0.012, 0.016, 6, 0xa8acb0, [sx * 0.6, sy * 0.7, 0.02], [Math.PI / 2, 0, 0]); }
+      const plate = this.plate = new THREE.Group(); plate.add(pk.mesh(FLAT)); plate.rotation.order = 'YXZ'; g.add(plate);
+      this.plateOn = { p: V(HR + 0.02, HH, 0), ry: Math.PI / 2, rx: -TILT }; this.plateOff = { p: V(1.25, 0.42, -1.55), ry: 0.5, rx: -0.2 }; this.plateK = 0; }
+    this.HATCH = { y: HH, r: HR };
+    // the people: Wendt the pad leader at the hatch, one of his crew, and the astronaut in the lift
+    this.wendtG = person(g, 'wendt', V(1.6, 0, -1.05), -1.0);
+    this.padTech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0xf0f0ea, seed: 345 }); this.padTech.g.position.set(3.9, 0, -1.9); this.padTech.g.rotation.y = 0.5; g.add(this.padTech.g);
+    this.alanG = person(g, 'shepard', V(6.6, -8, 0.8), -Math.PI / 2); this.johnG = person(g, 'glenn', V(6.6, -8, 0.8), -Math.PI / 2); this.johnG.g.visible = false;
+    for (const P of [this.alanG, this.johnG]) { const bk = new Kit(); bk.box(0.3, 0.22, 0.13, 0xb8bcc0, [0, -0.2, 0]); bk.box(0.16, 0.03, 0.03, 0x3a3a3a, [0, -0.07, 0]); bk.cyl(0.02, 0.02, 0.3, 6, 0x2a2a2a, [0.08, -0.02, 0], [0, 0, 0.5]); const o = bk.mesh(FLAT); holdProp(P, o, 'Left', [0, 0, 0]); P.aircon = o; }   // the portable air conditioner he carries
+    this.people.push(this.wendtG, this.padTech, this.alanG, this.johnG);
+    this.addScene('gantry', { group: g, bounds: 0.9, place: { lat: 28.5, year: 1961, sunLon: 45 }, amb: 0.45, fogFar: 4000, mist: 0.02,
+      sky: () => { const gl = this.s.flight === 'glenn'; this.G.sky.set(gl ? 115 : 78, gl ? 22 : 3); this.lamp.position.set(0.9, 3.2, 0); this.lamp.intensity = gl ? 0.6 : 1.8; this.lamp.distance = 9; this.key.position.set(60, 30, 40); this.key.target.position.set(0, 0, 0); this.key.intensity = gl ? 1.4 : 0.8; },
+      update: (dt, t) => this.gantryUpdate(dt, t) });
+  }
+  gantryUpdate(dt, t) {
+    const s = this.s, gl = s.flight === 'glenn', A = gl ? this.johnG : this.alanG, W = this.wendtG, b = s.board || 0;
+    this.gSea.userData.update?.(t);
+    this.gRed.visible = !gl; this.gAtl.visible = this.gAtlTop.visible = gl; this.alanG.g.visible = !gl && b < 6; this.johnG.g.visible = gl && b < 6;
+    // 1: the lift comes up   2: he walks over, Wendt lifts the hatch away   3: up the step and in   4-5: the hatch goes back on
+    if (b <= 1) { const y = this.liftY = b === 1 ? Math.min(0, (this.liftY ?? -8) + dt * (this.fast ? 20 : 1.9)) : -8; this.cage.position.y = y; A.g.position.set(6.6, y + 0.04, 0.8); A.g.rotation.order = 'XYZ'; A.g.rotation.set(0, -Math.PI / 2, 0); A.pose = 'idle'; A.aircon.visible = true; if (b === 1 && y >= 0) s.board = 2; }
+    const off = b >= 2 && b < 4; this.plateK = clamp(this.plateK + (off ? dt / 3 : -dt / 2.4), 0, 1);
+    { const k1 = ease(this.plateK), a = this.plateOn, o = this.plateOff, P = this.plate; P.position.lerpVectors(a.p, o.p, k1); P.position.x += Math.sin(k1 * Math.PI) * 0.45; P.position.y += Math.sin(k1 * Math.PI) * 0.15; P.rotation.y = lerp(a.ry, o.ry, k1); P.rotation.x = lerp(a.rx, o.rx, k1); }
+    const busy = (off && this.plateK < 1) || (b >= 4 && this.plateK > 0) || b === 5;
+    W.pose = busy ? 'work' : b === 2 || b === 3 ? 'talk' : 'idle'; W.look = busy ? V(this.plate.position.x, this.plate.position.y + 0.2, this.plate.position.z) : A.g.visible ? A.g.getWorldPosition(_b).setY(1.6) : null;
+    W.g.rotation.y = damp(W.g.rotation.y, busy ? Math.atan2(this.plate.position.x - W.g.position.x, this.plate.position.z - W.g.position.z) : -1.0, 3, dt);
+    this.padTech.look = A.g.visible ? A.g.getWorldPosition(_a).setY(1.6) : V(0.6, 0.6, 0);
+    if (b === 2) { if (walkToward(A, 2.3, 0.15, dt, { speed: 0.85, stop: 0.1 }) && this.plateK >= 1) { s.board = 3; this.climbT = 0; } }
+    if (b === 3) {
+      const c = this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.4 : 4.4)), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.3 * e, HY = this.HATCH.y;
+      A.aircon.visible = c < 0.2; A.pose = c < 0.25 ? 'walk' : 'hold'; A.g.rotation.order = 'YXZ'; A.g.rotation.y = -Math.PI / 2; A.g.rotation.x = ph;
+      const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY + 0.05, e);
+      A.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, lerp(0.15, 0, up));
+      if (c >= 1) s.board = 4;
+    }
+    if (b === 4 && this.plateK <= 0) s.board = 5;
+  }
+
   // ---------- 3 and 7. Inside the Mercury capsule (Freedom 7, then Friendship 7) ----------
   buildCabin() {
     const g = new THREE.Group();
@@ -160,7 +236,7 @@ export default class Mercury extends Chapter3 {
     // (drawn by a second camera under the capsule), with the periscope's cross-hairs and its dark eyepiece ring
     { const rt = this.scopeRT = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: true }); rt.texture.colorSpace = THREE.SRGBColorSpace;
       this.scopeCam = new THREE.PerspectiveCamera(58, 1, 1, 20000);
-      const V2 = this.scopeView = new THREE.Group(), R = 0.3;
+      const V2 = this.scopeView = new THREE.Group(), R = 0.2;
       const pic = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false })); V2.add(pic);
       const over = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(512, 512, (c, w, h) => {
         c.clearRect(0, 0, w, h); const gr = c.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.5); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.85)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
@@ -168,8 +244,10 @@ export default class Mercury extends Chapter3 {
         for (const rr of [0.12, 0.26, 0.4]) { c.beginPath(); c.arc(w / 2, h / 2, w * rr, 0, 7); c.stroke(); }
         c.lineWidth = 1.5; for (let i = -8; i <= 8; i++) { if (!i) continue; c.beginPath(); c.moveTo(w / 2 + i * w * 0.05, h / 2 - 7); c.lineTo(w / 2 + i * w * 0.05, h / 2 + 7); c.moveTo(w / 2 - 7, h / 2 + i * h * 0.05); c.lineTo(w / 2 + 7, h / 2 + i * h * 0.05); c.stroke(); }
         c.fillStyle = 'rgba(255,240,200,0.8)'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('N', w / 2, h * 0.05 + 8); c.fillText('ALT 116 MI', w * 0.5, h * 0.9); }) })); over.position.z = 0.002; V2.add(over);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.2, 48), new THREE.MeshBasicMaterial({ color: 0x0a0b0c })); ring.position.z = 0.001; V2.add(ring);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.16, 48), new THREE.MeshBasicMaterial({ color: 0x0a0b0c })); ring.position.z = 0.001; V2.add(ring);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 0.008, 0.014, 8, 48), new THREE.MeshStandardMaterial({ color: 0x5a5e60, roughness: 0.5, metalness: 0.6 })); rim.position.z = 0.004; V2.add(rim);
+      V2.traverse((o) => { if (o.material) { o.material.depthTest = false; o.material.transparent = true; o.renderOrder = 5000 + o.position.z * 1000; } });   // it is right at your eye: nothing in the cabin gets in front of it
+      this.scopeImg.material.map = rt.texture; this.scopeImg.material.needsUpdate = true;
       V2.visible = false; g.add(V2); }
     this.clock = panelLamp(0.1, 0.035, { text: '00:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // the Earth through the window: placed so the horizon runs across it
@@ -237,12 +315,15 @@ export default class Mercury extends Chapter3 {
     // the periscope: the big round view swings up in front of your eyes, drawn fresh by the camera under the capsule
     this.scopeK = damp(this.scopeK || 0, s.scope ? 1 : 0, 3, dt); this.scopeImg.material.opacity = this.scopeK;
     { const V2 = this.scopeView, G = this.G;
-      if (s.scope && !V2.visible) { G.camera.getWorldPosition(_a); V2.position.copy(_a).add(V(0, -0.04, -0.62)); V2.parent.worldToLocal(V2.position); }
+      if (s.scope && !V2.visible) { G.camera.getWorldPosition(_a); V2.position.copy(_a).add(V(0, -0.03, -0.4)); V2.parent.worldToLocal(V2.position); }
       V2.visible = this.scopeK > 0.02; V2.scale.setScalar(Math.max(0.001, ease(this.scopeK)));
       if (V2.visible && SP.on && (this.scopeN = (this.scopeN || 0) + 1) % 2 === 0) {
-        const R = G.renderer, cam = this.scopeCam, xr = R.xr.enabled, tgt = R.getRenderTarget(), grp = C.group.parent;
+        const R = G.renderer, cam = this.scopeCam, xr = R.xr.enabled, tgt = R.getRenderTarget(), grp = C.group;
         SP.earth.getWorldPosition(_b); cam.position.set(0, 1.6, 0); cam.up.set(0, 0, -1); cam.lookAt(_b); cam.updateMatrixWorld(true);
+        const keep = this.scopeSun || (this.scopeSun = new THREE.Vector3()); keep.copy(SP.sunDir);
+        SP.sunDir.copy(cam.position).sub(_b).normalize().add(V(0.8, 0, 0.6)).normalize(); SP.atmoU.sun.value.copy(SP.sunDir);   // mid-morning light on the ground straight below
         grp.visible = false; R.xr.enabled = false; R.setRenderTarget(this.scopeRT); R.clear(); R.render(G.scene, cam); R.setRenderTarget(tgt); R.xr.enabled = xr; grp.visible = true;
+        SP.sunDir.copy(keep); SP.atmoU.sun.value.copy(keep);
       } }
     C.lights(true, s.shaking ? 0.85 + 0.15 * Math.sin(t * 29) : 1);
   }
@@ -278,7 +359,7 @@ export default class Mercury extends Chapter3 {
     const menu = quad(4.6, 0.6, new THREE.MeshLambertMaterial({ map: canvasTex(1000, 130, (c, w, h) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0ece0'; c.font = 'bold 32px sans-serif'; const items = ['COFFEE 10¢', 'PIE 25¢', 'BURGER 35¢', 'MALTED 25¢', 'BLUE PLATE 65¢'], ws = items.map((t) => c.measureText(t).width), gap = (w - ws.reduce((a, b) => a + b, 0)) / items.length; let x = gap / 2; items.forEach((t, i) => { c.fillText(t, x, 76); x += ws[i] + gap; }); }) }));
     menu.position.set(-1.4, 2.25, -3.49); g.add(menu);
     // the TV, up on a bracket over the end of the counter
-    const tv = this.tv = tvSet((c, w, h, t) => drawKennedy(c, w, h, t, this.s.kennedy), { w: 0.62, legs: false });
+    const tv = this.tv = tvSet((c, w, h, t) => drawKennedy(c, w, h, t, this.s.kennedy), { w: 0.86, legs: false });
     tv.g.position.set(3.4, 1.95, -3.1); tv.g.rotation.y = -0.35; g.add(tv.g);
     // what's on it: the President himself, filmed in a little studio out of sight under the floor (the real
     // Kennedy at the rostrum of the House, the flag behind him), shown as a grey 1961 picture with scan lines
@@ -292,7 +373,7 @@ export default class Mercury extends Chapter3 {
       st.add(lk.mesh(FLAT));
       this.jfkTV = person(st, 'kennedy', V(0, 0, 0), 0); this.people.push(this.jfkTV);
       const L = new THREE.PointLight(0xfff4e0, 5, 9, 1.2); L.position.set(1.2, 2.4, 2.6); st.add(L); const L2 = new THREE.PointLight(0xdfe8ff, 2, 8, 1.2); L2.position.set(-1.6, 1.8, 2.0); st.add(L2);
-      const rt = this.tvRT = new THREE.WebGLRenderTarget(384, 288); const cam = this.tvCam = new THREE.PerspectiveCamera(24, 4 / 3, 0.2, 20); st.add(cam); cam.position.set(0.25, 1.52, 3.1); cam.lookAt(st.localToWorld(V(0, 1.42, 0)));
+      const rt = this.tvRT = new THREE.WebGLRenderTarget(384, 288); const cam = this.tvCam = new THREE.PerspectiveCamera(24, 4 / 3, 0.2, 20); st.add(cam); cam.position.set(0.22, 1.5, 2.25); cam.lookAt(st.localToWorld(V(0.02, 1.43, 0)));
       tv.pic.mesh.material = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, t: { value: 0 }, on: { value: 0 } }, toneMapped: false,
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `uniform sampler2D map; uniform float t, on; varying vec2 vUv;
@@ -316,7 +397,7 @@ export default class Mercury extends Chapter3 {
       update: (dt, t) => {
         // film the President for the TV picture (every third frame is plenty for an old set)
         { const G = this.G, U = this.tv.pic.mesh.material.uniforms; U.t.value = t; U.on.value = damp(U.on.value, 1, 1.5, dt);
-          const J = this.jfkTV; J.pose = this.s.kennedy === 1 ? 'talk' : 'idle'; J.look = this.studio.localToWorld(V(0.25, 1.52, 3.1));
+          const J = this.jfkTV; J.pose = this.s.kennedy === 1 ? 'talk' : 'idle'; J.look = this.studio.localToWorld(V(0.22, 1.5, 2.25));
           if ((this.tvN = (this.tvN || 0) + 1) % 3 === 0) { const R = G.renderer, xr = R.xr.enabled, tgt = R.getRenderTarget(); this.tvCam.updateMatrixWorld(true); R.xr.enabled = false; R.setRenderTarget(this.tvRT); R.clear(); R.render(G.scene, this.tvCam); R.setRenderTarget(tgt); R.xr.enabled = xr; } }
         const q = this.s.quiet;
         this.cook.pose = q ? 'idle' : 'work'; this.cook.look = q ? V(3.4, 2.2, -3.0) : null;
@@ -539,6 +620,13 @@ export default class Mercury extends Chapter3 {
   ]; }
 
   // ---------- The story ----------
+  // the boarding play on the gantry, from the lift arriving to the last bolts going on
+  async boardPlay(D) {
+    const G = this.G, s = this.s, fast = this.fast;
+    await D.until(() => s.board >= 5, fast ? 3 : 30);
+    for (let i = 0; i < 5; i++) { clank(G, null, 0.28); await D.wait(fast ? 0.05 : 0.42); }
+    s.board = 6; await D.wait(fast ? 0.1 : 0.8);
+  }
   async run(D) {
     const G = this.G, s = this.s, fast = this.fast;
     // 1. The press conference
@@ -546,7 +634,12 @@ export default class Mercury extends Chapter3 {
     s.guide = [-3.4, 2.6, -1.4]; s.flashes = 1;
     await D.say('ch17_01');
     s.flashes = 0; this.seven[1].look = V(0, 1.6, 1.6);
+    // 2a. Dawn at the top of the gantry: Shepard rides the lift up, Wendt takes the hatch off for him, and in he goes
+    s.flight = 'shepard'; s.board = 0; this.liftY = -8;
+    await this.go(D, 'gantry', yawTo(bearing(1.0 - 3.6, 0.1 - 1.7)), 1.0, { x: 3.6, z: 1.7 });
+    s.guide = [0.6, 2.9, 1.9]; s.board = 1;
     await D.say('ch17_02');
+    await this.boardPlay(D);
     // 2. Freedom 7 at dawn
     await this.go(D, 'pad', yawTo(bearing(REDSTONE_AT.x, REDSTONE_AT.z) - 6), 1.0, { x: 0, z: 2.5 });
     s.guide = [7, 3.2, -9];
@@ -581,7 +674,7 @@ export default class Mercury extends Chapter3 {
     s.guide = [3, 2.4, -6];
     await D.until(() => this.spT > 3, fast ? 2 : 14);
     // 4. The diner
-    await this.go(D, 'diner', 0, 1.0, { x: 0.6, z: 0.6 });
+    await this.go(D, 'diner', yawTo(bearing(3.4 - 1.5, -3.1 - 0.1)), 1.0, { x: 1.5, z: 0.1 });   // near the end of the counter, looking up at the TV
     s.guide = [-3.0, 2.2, -0.2];
     await D.say('ch17_07');
     s.kennedy = 1; s.quiet = 1;
@@ -604,6 +697,11 @@ export default class Mercury extends Chapter3 {
     const l14 = D.sayAsync('ch17_14');
     await D.wait(fast ? 0.3 : 1.2); s.matched = 2;
     await l14;
+    // 5a. The gantry again, for Glenn: up in the lift, in through the hatch, and the hatch bolted on
+    s.flight = 'glenn'; s.board = 0; this.liftY = -8;
+    await this.go(D, 'gantry', yawTo(bearing(1.0 - 3.6, 0.1 - 1.7)), 1.0, { x: 3.6, z: 1.7 });
+    s.guide = [0.6, 2.9, 1.9]; s.board = 1;
+    await this.boardPlay(D);
     // 6. The blockhouse: the Atlas
     await this.go(D, 'blockhouse', yawTo(bearing(ATLAS_AT.x, ATLAS_AT.z)), 1.0, { x: 0.3, z: -0.9 });
     s.guide = [3.4, 2.2, 0.4];
@@ -615,12 +713,20 @@ export default class Mercury extends Chapter3 {
     this.carpenter.pose = 'talk';
     await D.say('ch17_16');
     this.carpenter.pose = 'idle';
-    await D.until(() => this.atlas.T > 14, fast ? 3 : 20);
-    // 7. Friendship 7: night, then the sunrise and the fireflies
-    s.flight = 'glenn'; s.space = 1; s.dawn = 0; this.dawnK = 0; this.cabT = 0;
-    await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
+    await D.until(() => this.atlas.T > 10, fast ? 3 : 16);
+    // 7. Friendship 7. First the ride up, from his seat: the Atlas shaking and roaring, the sky going from blue
+    // to black, then the engines cut and the whole bright Earth is there (the launch music carries all of it)
+    s.flight = 'glenn'; s.space = 0; s.dawn = 1; this.dawnK = 1; this.cabT = 0; this.missionClock = 40;
+    await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.4, 1.6, -1.6)).toArray();
-    this.missionClock = 4 * 3600 + 120;
+    s.shaking = 1; s.rumble = 0.006; cabinRumble(G, 11, 0.85); this.shake(0.012, 4);
+    await D.wait(fast ? 0.3 : 7);
+    s.rumble = 0.003; await D.wait(fast ? 0.2 : 3);
+    s.shaking = 0; s.rumble = 0; s.space = 1; whoosh(G, 1.5, 0.15); bang(G, null, 0.25);
+    D.hint('Five minutes after liftoff: orbit. The first American to circle the Earth', 7);
+    await D.wait(fast ? 0.5 : 13);
+    // ...then hours later, round on the night side: the sunrise and the fireflies
+    await G.ui.fadeOut?.(fast ? 0.05 : 1.2); s.dawn = 0; this.dawnK = 0; this.missionClock = 4 * 3600 + 120; await D.wait(fast ? 0.05 : 0.6); await G.ui.fadeIn?.(fast ? 0.05 : 1.2);
     const l17 = D.sayAsync('ch17_17');   // the music begins here
     s.dawn = 1;
     await l17;
