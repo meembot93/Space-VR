@@ -191,7 +191,7 @@ function glass(wn, axisY) {
   const g = new THREE.Mesh(wn.round ? new THREE.CircleGeometry(0.5, 24) : new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x88aacc, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
   g.scale.set(wn.w * 1.05, wn.h * 1.05, 1);
   const p = winDir(wn); g.position.copy(p).multiplyScalar(0.985); g.position.y += axisY;
-  if (wn.cut) { g.position.copy(p).multiplyScalar(0.99); g.position.y += axisY; g.lookAt(new THREE.Vector3(0, axisY, wn.cz ?? 0)); return g; }   // on a ball: square to its middle
+  if (wn.cut) { const c = new THREE.Vector3(0, 0, wn.cz ?? 0), v = p.clone().sub(c), R = v.length(); g.position.copy(c).addScaledVector(v, Math.sqrt(Math.max(0.01, R * R - wn.w * wn.w * 0.3025)) / R - 0.012); g.position.y += axisY; g.lookAt(new THREE.Vector3(0, axisY, wn.cz ?? 0)); return g; }   // (set in by the ball's curve, so the rim stands proud of the wall)   // on a ball: square to its middle
   g.lookAt(new THREE.Vector3(0, axisY, wn.z)); return g;
 }
 
