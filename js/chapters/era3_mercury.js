@@ -539,9 +539,9 @@ export default class Mercury extends Chapter3 {
         const k = this.spK, C = this.spChute;
         if (k < 1) { cap.position.set(AT.x + (1 - k) * 5, lerp(46, -0.5, k), AT.z - (1 - k) * 3); cap.rotation.set(Math.sin(t * 0.8) * 0.07, 0.5, Math.cos(t * 0.6) * 0.07); }
         else {
-          if (this.spT == null) { this.spT = 0; wave(this.G, AT, 0.6); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; this.spDrips.emit(AT.x + Math.cos(a) * 0.9, 0, AT.z + Math.sin(a) * 0.9, Math.cos(a) * v, 4 + Math.random() * 6, Math.sin(a) * v, 0.2, 0.5, 1.6, 0xe8f4ff, 0.8, 0.2); } }
+          if (this.spT == null) { this.spT = 0; wave(this.G, AT, 0.6); this.spSea.userData.splash?.(AT.x, AT.z, 1.2); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; this.spDrips.emit(AT.x + Math.cos(a) * 0.9, 0, AT.z + Math.sin(a) * 0.9, Math.cos(a) * v, 4 + Math.random() * 6, Math.sin(a) * v, 0.2, 0.5, 1.6, 0xe8f4ff, 0.8, 0.2); } }
           this.spT += dt;
-          cap.position.set(AT.x, -0.75 + Math.sin(t * 1.2) * 0.14, AT.z); cap.rotation.set(0.22 + Math.sin(t * 0.9) * 0.1, 0.5, Math.sin(t * 1.1) * 0.13);
+          { const U = this.spSea.userData, wy = U.height ? U.height(AT.x, AT.z) : -0.3 + Math.sin(t * 1.2) * 0.14; this.spBob = damp(this.spBob ?? wy, wy, 4, dt); U.wake?.(AT.x, AT.z, 2.4, 1); cap.position.set(AT.x, this.spBob - 0.45 - Math.max(0, 0.9 - this.spT * 1.4), AT.z); } cap.rotation.set(0.22 + Math.sin(t * 0.9) * 0.1, 0.5, Math.sin(t * 1.1) * 0.13);
         }
         // the parachute: full above the capsule, then it settles onto the water beside it
         const T = this.spT || 0, d = clamp01(T / 4);
@@ -578,10 +578,15 @@ export default class Mercury extends Chapter3 {
     this.glennP = person(car, 'glenn', V(0.3, 1.0, -1.42), 0); sit(this.glennP); this.glennP.pose = 'wave';
     this.annie = makeFolk({ kind: 'dress', coat: 0x5a6a8a, hair: 0x6a4a2a, seed: 420 }); this.annie.g.position.set(-0.4, 0.95, -1.4); sit(this.annie); car.add(this.annie.g); this.annie.pose = 'wave';
     this.driver = makeFolk({ kind: 'suit', hat: 'fedora', seed: 421 }); this.driver.g.position.set(0.42, 0.52, -0.3); sit(this.driver); car.add(this.driver.g);
-    car.position.set(-2.2, 0, -90);
+    car.position.set(-2.2, 0, -62);
     this.people.push(this.glennP, this.annie, this.driver);
+    // the rest of the motorcade: people in the two follow cars, and four police outriders on motorcycles ahead
+    this.motorcade = [];
+    this.followCars.forEach((c, i) => { for (const [x, z, o] of [[0.42, 0.1, { kind: 'suit', hat: 'fedora' }], [-0.42, 0.1, { kind: i ? 'dress' : 'suit', coat: i ? 0x8a4a5a : 0x3a3a44 }], [0.4, -0.85, { kind: 'jacket', coat: 0x5a5244 }]]) { const P = makeFolk({ ...o, seed: 430 + i * 5 + this.motorcade.length }); P.g.position.set(c.position.x + x, 0.38, c.position.z + z); sit(P); car.add(P.g); if (z < 0) P.pose = 'wave'; this.motorcade.push(P); } });
+    this.bikes = [[-1.5, 6.5], [1.5, 6.5], [-1.5, 11], [1.5, 11]].map(([x, z], i) => { const b = copy(M.police_motorcycle, envMap('day')); b.position.set(x + 0.2, 0, z); car.add(b); const P = makeFolk({ kind: 'jacket', coat: 0x1a2236, hat: 'cap', seed: 450 + i }); P.g.position.set(x + 0.2, 0.36, z - 0.25); sit(P); P.pose = 'hold'; car.add(P.g); this.motorcade.push(P); return b; });
+    this.people.push(...this.motorcade);
     // the ticker tape: thousands of little paper strips fluttering down
-    const N = 2200; this.tapeN = N;
+    const N = 3600; this.tapeN = N;
     this.tape = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.14, 0.07), new THREE.MeshBasicMaterial({ color: 0xe8e4d8, side: THREE.DoubleSide }), N); this.tape.frustumCulled = false; g.add(this.tape);
     this.tapeP = Array.from({ length: N }, () => ({ p: V((r() - 0.5) * 19, 1 + r() * 40, 14 - r() * 80), v: 0.5 + r() * 0.7, ph: r() * 6.28, sp: 1 + r() * 3, rest: r() < 0.35 }));
     for (let i = 0; i < N; i++) this.tape.setColorAt(i, new THREE.Color().setHSL(0.12, 0.2 + r() * 0.3, 0.82 + r() * 0.15));
@@ -590,7 +595,7 @@ export default class Mercury extends Chapter3 {
       update: (dt, t) => {
         const s = this.s;
         this.streetCrowd.update(t, dt, s.car ? 'cheer' : 'wave');
-        if (s.car) { this.car.position.z = Math.min(2, this.car.position.z + dt * 3.2 * this.F); }
+        if (s.car) { this.car.position.z = Math.min(46, this.car.position.z + dt * 3.2 * this.F); this.bikes.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.3 + i) * 0.03; }); }
         this.glennP.look = this.G.camera.getWorldPosition(_b);
         const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1);
         this.tapeP.forEach((p, i) => {
@@ -749,7 +754,7 @@ export default class Mercury extends Chapter3 {
     await this.go(D, 'parade', yawTo(345), 0.8, { x: 4.2, z: 6 });
     s.car = 1; s.guide = [6.5, 3.6, -2]; applause(G, null, 8, 0.4);
     await l22;
-    await D.until(() => this.car.position.z > -1, fast ? 2 : 22);
+    await D.until(() => this.car.position.z > 14, fast ? 2 : 34);      // the whole motorcade goes by
     await D.wait(fast ? 0.3 : 2);
     // 9. Rice Stadium, in the look of old film
     s.film = 1;
