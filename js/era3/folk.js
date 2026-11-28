@@ -93,7 +93,7 @@ function bakePoses(name, seated) {
     const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner); inner.add(m.scene);
     const rig = findRig(m.scene); let skin = null; m.scene.traverse((o) => { if (o.isSkinnedMesh && !skin) skin = o; });
     if (!rig || !skin) return null;
-    const P = { g: root, inner, rig, phase: 0, pointAt: new THREE.Vector3(), H: 1 }, geo = {}, v = new THREE.Vector3();
+    const P = { g: root, inner, rig, phase: (name.length * 1.3 + name.charCodeAt(0) * 0.37) % 6, pointAt: new THREE.Vector3(), H: 1 }, geo = {}, v = new THREE.Vector3();
     const inv = new THREE.Matrix4();
     for (const pose of CROWD_POSES) {
       P.pose = pose; animatePerson(P, 0.9, 1); inner.position.y = 0;
@@ -183,14 +183,14 @@ export class Crowd {
       if (!w.full && this.kinds[w.kind].card0) {
         // a card, turned toward you; its front or its back, whichever way that person is facing
         const face = this.look ? Math.atan2(this.look.x - S.x, this.look.z - S.z) : S.yaw, toYou = Math.atan2(cx - S.x, cz - S.z);
-        const hop2 = mood === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.08 * this.k : 0;
+        const hop2 = mood === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.03 * this.k : 0;
         const im = this.kinds[w.kind][Math.cos(face - toYou) > 0 ? 'card0' : 'card1'];
         q.setFromEuler(e.set(0, toYou, 0)); s.setScalar(w.h);
         im.setMatrixAt(im.count++, m.compose(p.set(S.x, S.y + hop2, S.z), q, s));
         continue;
       }
       const pose = mood === 'cheer' && this.k > 0.4 ? (i % 5 === 3 ? 'wave' : 'cheer') : (mood === 'wave' || mood === 'fan') && this.k > 0.2 && i % 2 === 0 ? 'wave' : 'idle';
-      const hop = pose === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.1 * this.k * (this.sit ? 0.5 : 1) : 0;
+      const hop = pose === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.035 * this.k * (this.sit ? 0.5 : 1) : 0;
       let yaw = S.yaw + Math.sin(ph * 0.4) * 0.12;
       if (this.look) yaw = Math.atan2(this.look.x - S.x, this.look.z - S.z) + Math.sin(ph * 0.4) * 0.05;
       q.setFromEuler(e.set(0, yaw, pose === 'cheer' ? Math.sin(ph * 6) * 0.05 : Math.sin(ph * 0.6) * 0.02)); s.setScalar(w.h);
