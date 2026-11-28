@@ -174,7 +174,7 @@ export default class Voskhod extends Chapter3 {
     g.add(k.mesh(FLAT));
     outlook(g, { w: 7, d: 6 }, 'e', 'russia', { snow: true, floor: 7, seed: 4, dusk: true });
     { const RM = { w: 7, d: 6 }, dk = new Kit();
-      hang(g, wallArt('worldmap', { w: 2.2, h: 1.2, seed: 4, text: 'НАЗЕМНЫЕ ИЗМЕРИТЕЛЬНЫЕ ПУНКТЫ' }), RM, 's', 0.6, 1.85);
+      hang(g, wallArt('worldmap', { w: 2.2, h: 1.2, seed: 4, text: 'СТАНЦИИ СЛЕЖЕНИЯ' }), RM, 's', 0.6, 1.85);
       hang(g, wallArt('clock', { w: 0.42 }), RM, 's', -1.3, 2.4);
       hang(g, wallArt('calendar', { w: 0.42, h: 0.6, seed: 2, text: 'ОКТЯБРЬ 1964' }), RM, 's', -1.3, 1.6);
       hang(g, wallArt('poster', { w: 0.9, h: 1.3, seed: 6, text: 'ВОСХОД' }), RM, 'e', -1.9, 1.8);

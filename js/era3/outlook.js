@@ -121,7 +121,7 @@ export function outlook(g, room, side, kind = 'russia', opts = {}) {
   const lampPost = (x, z, h = 6) => { k.cyl(0.07, 0.1, h, 6, 0x4a4e4a, [x, Y + h / 2, z]); k.box(0.9, 0.08, 0.08, 0x4a4e4a, [x + 0.4, Y + h, z]); const b = k.box(0.4, 0.12, 0.22, o.night ? 0xfff0c0 : 0xd8d8d0, [x + 0.8, Y + h - 0.08, z]); return b; };
 
   if (kind === 'russia') {
-    ground(snow ? null : 'grass', snow ? 0xe6eaee : '#5a8040', 420, 300, 0, -150.6, 0, 0.5);
+    ground(snow ? null : 'grass', snow ? 0xe6eaee : '#3e6a2c', 420, 300, 0, -150.6, 0, 0.5);
     ground(snow ? null : 'asphalt', snow ? 0xcfd4d8 : '#6a6a68', 420, 7, 0, -26, 0.03, 0.5);                  // the street
     ground(null, snow ? 0xd8dce0 : 0x9a968c, 2.2, 22, 6, -11.5, 0.04);                                         // a path to it
     for (let i = 0; i < 5; i++) building(by, k, front('flats', o.night), -150 + i * 74 + r() * 8, -52 - (i % 2) * 22, 60, 15.5, 12, 0, snow ? 0xe8ecf0 : 0x5e5a56);

@@ -118,7 +118,7 @@ export default class A13Routine extends Apollo13 {
     this.puffs = new Puffs(700, { floor: 6 }); g.add(this.puffs.mesh);
     g.add(kscDressing({ pad: PAD, seed: 7 }).group);
     // the grandstand is full: the world's press on the benches
-    { const spots = []; const rr = rng(77); for (let r = 0; r < 4; r++) for (let x = -8.6; x <= 4.6; x += 0.78) { if (rr() < 0.12) continue; spots.push({ x: x + (rr() - 0.5) * 0.15, y: 0.34 + r * 0.4 - 0.46, z: 2.25 + r * 0.7, yaw: Math.PI + (rr() - 0.5) * 0.3 }); }
+    { const spots = []; const rr = rng(77); for (let r = 0; r < 4; r++) for (let x = -8.6; x <= 4.6; x += 0.78) { if (rr() < 0.12) continue; spots.push({ x: x + (rr() - 0.5) * 0.15, y: 0.34 + r * 0.4 - 0.76, z: 2.3 + r * 0.7, yaw: Math.PI + (rr() - 0.5) * 0.3 }); }
       this.standCrowd = new Crowd(spots, { seed: 3011, sit: true, near: 24, who: ['reporter', 'man_suit', 'woman_office', 'man_casual', 'woman_dress', 'eng_white_shirt'] }); g.add(this.standCrowd.group); this.standCrowd.look = V(PAD.x, 60, PAD.z); }
     // reporters and photographers along the rail
     this.press = [['reporter', -4.2, -0.9, Math.PI + 0.1], ['man_suit', -2.6, 0.2, Math.PI - 0.1], ['woman_dress', 2.4, 0.1, Math.PI + 0.2], ['tech_white', 3.8, -1.0, Math.PI], ['man_suit', -5.6, 0.8, Math.PI + 0.3]].map(([w, x, z, yaw]) => { const P = person(g, w, V(x, 0, z), yaw); return P; });
