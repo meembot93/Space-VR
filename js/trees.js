@@ -27,6 +27,7 @@
 //   palm({ seed: 6, height: 9, dates: true })                             date palm, Egypt and Babylon
 //   olive({ seed: 8, height: 4.5 })                                       gnarled, silvery, Greece
 //   bush({ seed: 1, height: 1.2 })                                        a leafy shrub
+//   birch({ seed: 3, height: 11, autumn: true })                          silver birch, white paper bark (autumn = gold)
 //
 //   Many trees cheaply (2 draw calls, a few variants copied, each turned and sized):
 //   const g = grove(conifer, spots, { detail: 'low', variants: 4, snow: true });   spots: [{ x, y, z, s, yaw }]
@@ -120,6 +121,8 @@ const LEAF = {
   broad: { len: [0.13, 0.19], wid: 0.5, n: 60, cols: [[62, 104, 36], [84, 124, 44], [52, 88, 30], [100, 134, 56], [74, 112, 40]], twig: [70, 54, 38] },
   apple: { len: [0.13, 0.18], wid: 0.55, n: 56, cols: [[66, 108, 48], [86, 126, 58], [56, 92, 42], [98, 136, 70], [74, 116, 52]], twig: [86, 64, 46], serr: true },
   olive: { len: [0.15, 0.21], wid: 0.17, n: 90, cols: [[96, 112, 78], [126, 140, 108], [80, 96, 64], [150, 160, 132], [110, 124, 92]], twig: [96, 86, 70] },
+  birchGold: { len: [0.08, 0.12], wid: 0.8, n: 85, cols: [[226, 176, 44], [240, 196, 60], [206, 150, 36], [232, 206, 90], [196, 134, 40], [170, 170, 60]], twig: [70, 56, 44], delta: true },
+  birch: { len: [0.08, 0.12], wid: 0.8, n: 85, cols: [[84, 132, 48], [104, 150, 58], [70, 114, 42], [124, 160, 72]], twig: [70, 56, 44], delta: true },
   poplar: { len: [0.09, 0.13], wid: 0.85, n: 80, cols: [[78, 124, 42], [98, 142, 52], [64, 106, 36], [118, 152, 66]], twig: [90, 80, 60], delta: true },
   needle: { needle: true, cols: [[34, 64, 38], [44, 78, 44], [28, 54, 34], [52, 86, 48]], twig: [80, 58, 40] },
   pine: { pine: true, cols: [[48, 78, 44], [60, 92, 50], [40, 66, 38], [70, 100, 58]], twig: [110, 72, 48] },
@@ -282,6 +285,7 @@ const BARK = {
   olive: { base: [112, 104, 90], dark: [56, 50, 42], light: [150, 144, 128], fis: 22, wob: 10, w: [2, 7] },
   cypress: { base: [106, 74, 54], dark: [56, 38, 28], light: [138, 102, 78], fis: 34, wob: 2, w: [1, 4] },
   palm: { base: [112, 96, 74], dark: [58, 48, 36], light: [146, 128, 100], palm: true },
+  birch: { base: [228, 224, 214], dark: [34, 32, 30], light: [246, 244, 238], fis: 3, wob: 2, w: [1, 2], birch: true },
 };
 function barkTex(style) {
   if (texCache['bark_' + style]) return texCache['bark_' + style];
@@ -310,6 +314,11 @@ function barkTex(style) {
     for (let i = 0; i < st.fis; i++) {
       const x = r() * W, w = st.w[0] + r() * (st.w[1] - st.w[0]);
       wiggle(x + w * 0.7, w * 0.5, st.light, 0.5); wiggle(x, w, st.dark, 0.9);
+    }
+    if (st.birch) {   // paper bark: dark horizontal lenticels, a few black scars, peeling curls
+      for (let i = 0; i < 150; i++) { g.strokeStyle = rgb(st.dark, 1, 0.5 + r() * 0.4); g.lineWidth = 1 + r() * 2.5; const x = r() * W, y = r() * H, L = 8 + r() * 34; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y + (r() - 0.5) * 3); g.stroke(); }
+      for (let i = 0; i < 9; i++) { g.fillStyle = rgb(st.dark, 1, 0.9); const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x - 16 - r() * 14, y); g.quadraticCurveTo(x, y - 12 - r() * 10, x + 16 + r() * 14, y); g.quadraticCurveTo(x, y + 7, x - 16, y); g.fill(); }
+      for (let i = 0; i < 40; i++) { g.fillStyle = rgb([200, 190, 172], 1, 0.35); g.fillRect(r() * W, r() * H, 10 + r() * 30, 2 + r() * 4); }
     }
     if (st.plates) for (let i = 0; i < 60; i++) { g.strokeStyle = rgb(st.dark, 1, 0.8); g.lineWidth = 2; const x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + r() * 30, y + (r() - 0.5) * 8); g.stroke(); }
     if (st.flakes) for (let i = 0; i < 90; i++) { g.fillStyle = rgb(r() < 0.5 ? st.light : st.dark, 1, 0.35); g.fillRect(r() * W, r() * H, 6 + r() * 14, 4 + r() * 10); }
@@ -626,6 +635,22 @@ function buildBare(o) {
   const r = rng(o.seed * 137 + 5), T = broadleaf(oakParams(o, true), { ...o, sway: 0.1, moss: o.snow ? 0 : 0.3 }, r);
   return { bark: T.bark, leaves: T.leaves, barkStyle: 'oak', leafStyle: 'broad', crown: T.crown };
 }
+// Silver birch: a slender white trunk, fine branches that arch and droop at the tips, small leaves
+// (autumn: true = gold; bare: 0..1 thins the leaves)
+function buildBirch(o) {
+  const d = o.detail, k = o.height / 11, r = rng(o.seed * 193 + 7);
+  const P = scaleP({
+    trunk: { len: 8.6, rad: 0.15, sections: pick(d, [5, 7, 11, 16]), sides: pick(d, [5, 7, 10, 14]), gnarl: 0.1, taper: 0.3, flare: 0.25, lobes: 4, bumps: 0.03, lean: 0.1 },
+    levels: [
+      { n: pick(d, [7, 9, 12, 14]), start: 0.3, end: 1, angle: 0.62, angleVar: 0.25, lenRatio: 0.36, shrink: 0.55, radRatio: 0.42, sections: pick(d, [3, 4, 6, 8]), sides: pick(d, [3, 4, 5, 7]), gnarl: 0.25, up: -0.05, taper: 0.8 },
+      { n: pick(d, [3, 4, 5, 6]), start: 0.2, end: 1, angle: 0.7, angleVar: 0.4, lenRatio: 0.6, shrink: 0.3, radRatio: 0.55, sections: pick(d, [2, 3, 4, 5]), sides: pick(d, [3, 3, 4, 5]), gnarl: 0.4, up: -0.12, taper: 0.88 },
+    ],
+    leaf: { per: Math.max(1, Math.round(pick(d, [5, 5, 6, 7]) * (1 - (o.bare || 0)))), perInner: 2, cards: 1, size: pick(d, [1.7, 1.25, 0.95, 0.75]), start: 0.1, upBias: -0.1 },
+    roots: DET[d] >= 2 ? 4 : 0,
+  }, k);
+  const T = broadleaf(P, { ...o, sway: 0.2 }, r);
+  return { bark: T.bark, leaves: T.leaves, barkStyle: 'birch', leafStyle: o.autumn ? 'birchGold' : 'birch', crown: T.crown };
+}
 function buildOlive(o) {
   const d = o.detail, k = o.height / 4.5, r = rng(o.seed * 151 + 3);
   const P = scaleP({
@@ -816,12 +841,12 @@ function trunkPoint(tp, ns, y, H) { const t = Math.min(0.999, Math.max(0, (y + 0
 const DEFAULTS = {
   appleTree: { height: 6, detail: 'hero' }, orchardTree: { height: 4.2, detail: 'mid' }, deciduousTree: { height: 12, detail: 'high' },
   bareTree: { height: 10, detail: 'high' }, conifer: { height: 11, detail: 'high', type: 'spruce' }, cypress: { height: 11, detail: 'high' },
-  poplar: { height: 16, detail: 'high' }, palm: { height: 9, detail: 'high' }, olive: { height: 4.5, detail: 'high' }, bush: { height: 1.2, detail: 'mid' },
+  poplar: { height: 16, detail: 'high' }, palm: { height: 9, detail: 'high' }, birch: { height: 11, detail: 'high' }, olive: { height: 4.5, detail: 'high' }, bush: { height: 1.2, detail: 'mid' },
 };
 const BUILD = {
   appleTree: (o) => fruitTree(o, true), orchardTree: (o) => fruitTree(o, false), deciduousTree: buildDeciduous, bareTree: buildBare,
   conifer: (o) => (o.type === 'pine' ? buildPine(o) : buildSpruce(o)), cypress: (o) => buildColumn(o, false), poplar: (o) => buildColumn(o, true),
-  palm: buildPalm, olive: buildOlive, bush: buildBush,
+  palm: buildPalm, olive: buildOlive, bush: buildBush, birch: buildBirch,
 };
 
 function meshes(bark, leaves, bs, ls) {
@@ -851,7 +876,8 @@ export const poplar = (o = {}) => make('poplar', o);
 export const palm = (o = {}) => make('palm', o);
 export const olive = (o = {}) => make('olive', o);
 export const bush = (o = {}) => make('bush', o);
-const KIND_OF = new Map([[appleTree, 'appleTree'], [orchardTree, 'orchardTree'], [deciduousTree, 'deciduousTree'], [bareTree, 'bareTree'], [conifer, 'conifer'], [cypress, 'cypress'], [poplar, 'poplar'], [palm, 'palm'], [olive, 'olive'], [bush, 'bush']]);
+export const birch = (o = {}) => make('birch', o);
+const KIND_OF = new Map([[appleTree, 'appleTree'], [orchardTree, 'orchardTree'], [deciduousTree, 'deciduousTree'], [bareTree, 'bareTree'], [conifer, 'conifer'], [cypress, 'cypress'], [poplar, 'poplar'], [palm, 'palm'], [olive, 'olive'], [bush, 'bush'], [birch, 'birch']]);
 
 // Many trees of one kind as 2 meshes. kind: one of the builders above (or its name).
 // spots: [{ x, y, z, s (size, x the height), yaw }]. opts: the kind's options (height, snow, ...),
