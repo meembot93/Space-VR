@@ -23,7 +23,9 @@ import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
-import { Puffs, envMap, cabinRumble, bang, staticBurst, flashPop, applause, beep, clank } from '../era3/fx.js';
+import { Puffs, envMap, cabinRumble, bang, staticBurst, flashPop, applause, beep, clank, wave } from '../era3/fx.js';
+import { chute } from '../era3/a13.js';
+import { cut } from '../era3/travellers.js';
 import { earthSpace, groundPlane, sea, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, furn, desk, chair, table, shelf, floodTower, lattice } from '../era3/sets.js';
 import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
@@ -50,7 +52,7 @@ export default class Mercury extends Chapter3 {
     super(G, 17);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { flashes: 0, flight: 'shepard', space: 0, scope: 0, quiet: 0, slid: 0, matched: 0, fire: 0, dawn: 0, flies: 0, heat: 0, car: 0, tape: 0, kennedy: 0 });
-    this.buildPress(); this.buildPad(); this.buildCabin(); this.buildDiner(); this.buildLangley(); this.buildBlockhouse(); this.buildParade(); this.buildStadium();
+    this.buildPress(); this.buildPad(); this.buildCabin(); this.buildDiner(); this.buildLangley(); this.buildBlockhouse(); this.buildSplash(); this.buildParade(); this.buildStadium();
     // the voices on the radio and the TV
     Object.assign(G.narration.radio, { ch17_04: 'nasa', ch17_08: 'tv', ch17_18: 'nasa', ch17_21: 'nasa' });
   }
@@ -388,6 +390,42 @@ export default class Mercury extends Chapter3 {
   }
 
   // ---------- 8. The ticker-tape parade, New York, 1 March 1962 ----------
+  // ---------- 7b. Splashdown: the capsule comes down under its parachute and floats in the Atlantic ----------
+  buildSplash() {
+    const g = new THREE.Group();
+    const S = this.spSea = sea({ size: 6000, col: 0x1a4a7a, sky: 0x8ab8e8, sun: V(0.4, 0.7, -0.4) }); S.position.y = -0.3; g.add(S);
+    const cap = this.spCap = new THREE.Group(); { const m = copy(M.mercury, envMap('day'), 0.9); cut(m, { yMax: 3.06 }); cap.add(m); } g.add(cap);   // (the escape tower is long gone)
+    this.spChute = chute(4.6); g.add(this.spChute);
+    this.spFlash = glowSprite(0xffffff, 12, 0); g.add(this.spFlash);
+    this.spDrips = new Puffs(200, { floor: -0.3 }); g.add(this.spDrips.mesh);
+    // the green dye that marks the spot for the ships, spreading on the water
+    this.spDye = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x58e060, transparent: true, opacity: 0, depthWrite: false })); this.spDye.rotation.x = -Math.PI / 2; g.add(this.spDye);
+    const AT = V(-2.5, 0, -15);
+    this.addScene('splash', { group: g, bounds: 0.6, place: { lat: 21.4, year: 1962, sunLon: 331 }, amb: 0.5, fogFar: 4000, mist: 0.05,
+      height: () => 0.6,
+      enter: () => { this.spK = 0.55; this.spT = null; this.spCap.position.set(AT.x, 60, AT.z); },
+      sky: () => { this.G.sky.set(240, 38); this.key.position.set(-40, 70, 10); this.key.target.position.copy(AT); this.key.intensity = 2.6; },
+      update: (dt, t) => {
+        this.spSea.userData.update?.(t);
+        this.spK = clamp01((this.spK || 0) + dt * this.F / 11);
+        const k = this.spK, C = this.spChute;
+        if (k < 1) { cap.position.set(AT.x + (1 - k) * 5, lerp(46, -0.5, k), AT.z - (1 - k) * 3); cap.rotation.set(Math.sin(t * 0.8) * 0.07, 0.5, Math.cos(t * 0.6) * 0.07); }
+        else {
+          if (this.spT == null) { this.spT = 0; wave(this.G, AT, 0.6); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; this.spDrips.emit(AT.x + Math.cos(a) * 0.9, 0, AT.z + Math.sin(a) * 0.9, Math.cos(a) * v, 4 + Math.random() * 6, Math.sin(a) * v, 0.2, 0.5, 1.6, 0xe8f4ff, 0.8, 0.2); } }
+          this.spT += dt;
+          cap.position.set(AT.x, -0.75 + Math.sin(t * 1.2) * 0.14, AT.z); cap.rotation.set(0.22 + Math.sin(t * 0.9) * 0.1, 0.5, Math.sin(t * 1.1) * 0.13);
+        }
+        // the parachute: full above the capsule, then it settles onto the water beside it
+        const T = this.spT || 0, d = clamp01(T / 4);
+        C.position.set(cap.position.x + d * 7, k < 1 ? cap.position.y + 15.6 : lerp(15, 0.1, ease(d)), cap.position.z - d * 3);
+        C.scale.set(1 + d * 0.3, 1 - d * 0.86, 1 + d * 0.3); C.rotation.set(Math.sin(t * 0.5) * 0.05 * (1 - d), 0, Math.cos(t * 0.4) * 0.05 * (1 - d));
+        C.children[1].visible = d < 0.3;
+        this.spFlash.position.set(AT.x, 1.4, AT.z); this.spFlash.material.opacity = this.spT == null ? 0 : Math.max(0, 0.9 - T * 0.6); this.spFlash.scale.setScalar(8 + T * 6);
+        this.spDye.position.set(AT.x + 0.6, -0.22, AT.z + 0.4); this.spDye.scale.setScalar(1.5 + Math.min(T, 30) * 0.22); this.spDye.material.opacity = clamp01((T - 1.5) / 4) * 0.5;
+        this.spDrips.update(this.G, dt, [0.3, 0, 0], 0);
+      } });
+  }
+
   buildParade() {
     const g = new THREE.Group(), k = new Kit();
     const road = quad(40, 400, surfMat('concrete', '#5a5a58'), 3); road.rotation.x = -Math.PI / 2; road.position.z = -120; g.add(road);
@@ -472,10 +510,18 @@ export default class Mercury extends Chapter3 {
     s.guide = this.C.group.localToWorld(V(-1.0, 1.9, -1.4)).toArray();
     this.missionClock = 0;
     await D.say('ch17_04');
-    beep(G, null, 0.1, 900, 0.3);
-    s.shaking = 1; s.rumble = 0.005; cabinRumble(G, 16, 0.8); this.shake(0.01, 3);
+    // the count, then the liftoff seen from the beach road, then back inside for the ride
+    await this.countdown(D, 10);
+    s.shaking = 1; s.rumble = 0.004; cabinRumble(G, 4, 0.6); await D.wait(fast ? 0.2 : 1.2); s.rumble = 0;
+    await this.go(D, 'pad', yawTo(bearing(REDSTONE_AT.x, REDSTONE_AT.z) - 6), 0.5, { x: 0, z: 2.5 });
+    s.guide = [7, 3.2, -9];
+    this.redstone.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 1.8, secs: 22 });
+    await D.until(() => this.redstone.T > 11, fast ? 4 : 18);
+    await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.0, 1.9, -1.4)).toArray();
+    s.shaking = 1; s.rumble = 0.005; cabinRumble(G, 12, 0.8); this.shake(0.01, 3);
     const l5 = D.sayAsync('ch17_05');
-    await D.wait(fast ? 1 : 7);
+    await D.wait(fast ? 1 : 5);
     s.shaking = 0; s.rumble = 0; s.space = 1; s.dawn = 1; whoosh(G, 1.5, 0.15);
     await l5;
     if (!D.kids) {
@@ -485,6 +531,10 @@ export default class Mercury extends Chapter3 {
       await D.wait(fast ? 0.3 : 4);
     }
     s.scope = 0;
+    // back down into the ocean: Freedom 7 under its parachute
+    await this.go(D, 'splash', yawTo(350), 0.6, { x: 0, z: 0 });
+    s.guide = [3, 2.4, -6];
+    await D.until(() => this.spT > 3, fast ? 2 : 14);
     // 4. The diner
     await this.go(D, 'diner', 0, 1.0, { x: 0.6, z: 0.6 });
     s.guide = [-3.0, 2.2, -0.2];
@@ -513,7 +563,8 @@ export default class Mercury extends Chapter3 {
     await this.go(D, 'blockhouse', yawTo(bearing(ATLAS_AT.x, ATLAS_AT.z)), 1.0, { x: 0.3, z: -0.9 });
     s.guide = [3.4, 2.2, 0.4];
     const l15 = D.sayAsync('ch17_15');
-    await D.wait(fast ? 0.5 : 4);
+    await D.wait(fast ? 0.2 : 1.5);
+    await this.countdown(D, 5);
     this.atlas.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs2, roarVol: 2.0, secs: 28 });
     await l15;
     this.carpenter.pose = 'talk';
@@ -539,8 +590,12 @@ export default class Mercury extends Chapter3 {
     await D.wait(fast ? 0.5 : 4);
     await D.say('ch17_21');
     const l22 = D.sayAsync('ch17_22');
-    await D.cue('Splashdown'); s.heat = 0; s.shaking = 0; s.rumble = 0; bang(G, null, 0.4);
+    // the heat shield held: out over the Atlantic, the capsule comes down under its parachute
+    await D.cue('the heat shield held'); s.heat = 0; s.shaking = 0; s.rumble = 0;
+    await this.go(D, 'splash', yawTo(350), 0.4, { x: 0, z: 0 });
+    s.guide = [3, 2.4, -6];
     await D.cue('in New York');
+    await D.until(() => this.spT > 2.5, fast ? 2 : 14);
     // 8. The parade
     s.tape = 1;
     await this.go(D, 'parade', yawTo(345), 0.8, { x: 4.2, z: 6 });
