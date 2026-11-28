@@ -172,7 +172,9 @@ export default class Apollo8 extends Chapter3 {
             const h = tilt(this.winDir, 4);
             this.cabMoon.visible = true; this.cabMoon.position.copy(tilt(h, Math.asin(MOON_R / MOON_D) / D2R)).multiplyScalar(MOON_D).add(EYE);
             SP.earth.scale.setScalar(EARTH_R / 400); SP.cities.visible = false;
-            SP.earth.position.copy(tilt(h, -4)).multiplyScalar(EARTH_D).add(EYE);
+            // Earthrise, from your own window: it comes up over the grey horizon as the ship turns
+            this.cabRise = s.rise ? clamp01((this.cabRise ?? 0) + dt * this.F / 14) : (this.cabRise ?? 1);
+            SP.earth.position.copy(tilt(h, lerp(3.2, -6, ease(this.cabRise)))).multiplyScalar(EARTH_D).add(EYE);
             SP.sunDir.copy(this.winDir).negate().setY(0).normalize().add(V(-0.5, 0.7, 0)).normalize(); this.cabMoon.userData.setSun(SP.sunDir);
           } else {
             this.cabMoon.visible = false; SP.earth.scale.setScalar(1); SP.cities.visible = true;
@@ -441,15 +443,18 @@ export default class Apollo8 extends Chapter3 {
     await D.say('ch21_09');
     const l10 = D.sayAsync('ch21_10');   // the music begins here
     await D.cue('turns'); s.turn = 1;
-    await D.cue('something rises'); s.rise = 1;
+    // ...and you are inside, at the window, as it comes up: Earthrise through your own eyes
+    await D.wait(fast ? 0.1 : 1.2);
+    s.lunar = 1; s.space = 1; s.launch = 0; this.missionClock = 0; this.cabRise = 0; s.rise = 0;
+    await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray();
+    s.rise = 1;
     await l10;
-    await D.wait(fast ? 0.5 : 3);
+    await D.wait(fast ? 0.5 : 4);
     await D.say('ch21_11');
     await D.say('ch21_12');
+    await D.until(() => (this.cabRise ?? 1) >= 1, fast ? 1 : 8);
     if (!D.kids) {
-      s.lunar = 1; s.space = 1; s.launch = 0; this.missionClock = 0;
-      await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
-      s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray();
       await D.say('ch21_13');
       await this.ask(D, 'photo', { hint: this.camIt.hint, deskHint: this.camIt.deskHint, after: 1, timeout: 18 });
     } else await D.wait(fast ? 0.3 : 2);

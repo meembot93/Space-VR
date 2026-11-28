@@ -8,7 +8,7 @@ How to record:
 - Real people's lines: record them clean, in a voice that fits (American astronauts, a Russian accent for the cosmonauts and Korolev). I add the crackly radio sound in the game, so don't add it in ElevenLabs.
 - Lines marked **Russian** are spoken in Russian, exactly as written; Astra says what they mean right after.
 - **(Adults only)** lines play only in Adults mode; **(Kids only)** only in Kids mode. Everything else plays in both.
-- Kennedy's Rice Stadium lines (1962) are cut from the real speech recording, so skip them. Only ch17_08 (his 1961 speech to Congress) still needs a voice.
+- Kennedy's lines are all cut from the real recordings (Rice Stadium 1962, and ch17_08 from his 25 May 1961 speech to Congress, JFK Library JFKWHA-032), so skip them.
 
 Put the clips in your project folder under `narration/fl3`, `narration/ch15`, `narration/ch16`, ... `narration/ch35`.
 

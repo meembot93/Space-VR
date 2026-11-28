@@ -58,6 +58,8 @@ export function makePerson(look = {}) {
     if (!m) return;
     inner.remove(body); for (const a of arms) a.visible = false;
     inner.add(m.scene); P.placeholder = false; P.model = m;
+    // (silver pressure suits are painted as metal, which turns black where there is no room to mirror: keep them matte)
+    m.scene.traverse((o) => { const mt = o.material; if (o.isMesh && mt?.isMeshStandardMaterial && !mt.envMap && mt.metalness > 0.3) mt.metalness = 0.3; });
     P.rig = findRig(m.scene);
   });
   return P;
@@ -107,6 +109,8 @@ function armDirs(pose, t, ph, w) {
       return [[[-0.3, -0.6, 0.55], [0.7, 0.4, 0.25]], [[0.4, 0.3, 1], [0.2 + 0.4 * Math.sin(t * 7 + ph), 1, 0.25]]];   // waving one arm high
     }
     case 'point': return [[[-0.18, -1, 0.05], null]];
+    case 'freefall': return [[[-1, 0.3, 0.1], [1, 0.3, 0.1]], [[-0.25, 1, 0.15], [0.25, 1, 0.15]]];   // falling flat, belly to the ground: elbows out, hands by the head
+    case 'risers': return [[[-0.4, 0.75, 0.35], [0.4, 0.75, 0.35]], [[0.12, 1, 0.05], [-0.12, 1, 0.05]]];   // under a parachute: a hand on each riser above the shoulders
     case 'walk': return [[[-0.15, -1, 0.35 * sw], [0.15, -1, -0.35 * sw]], [[-0.1, -1, 0.35 * sw + 0.25], [0.1, -1, -0.35 * sw + 0.25]]];
     case 'talk': { // explaining: hands open in front, moving with the words
       const a = Math.sin(ph * 2.3 + t * 2.1), c = Math.sin(ph + t * 1.6);

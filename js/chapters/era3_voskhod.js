@@ -16,21 +16,22 @@ import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, animal, sit, wear } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
-import { envMap, hiss, staticBurst, breath, heartbeat, howl, clank } from '../era3/fx.js';
+import { envMap, hiss, staticBurst, breath, heartbeat, howl, clank, bang, Puffs } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture } from '../era3/sets.js';
-import { glowSprite, glowPoints, whoosh } from '../wow/fx.js';
+import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
 import { canvasTex, lerp, damp } from '../util.js';
+import { campfire } from '../era3/campfire.js';
 import { walkToward } from '../people.js';
 import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, coatRack, filingCabinets, extinguisher } from '../era3/dressing.js';
 
-const M = await loadAll(['craft/voskhod2', 'craft/vostok', 'props/helmet_berkut', 'craft/r7_vostok']);
+const M = await loadAll(['craft/voskhod2', 'craft/vostok', 'props/helmet_berkut', 'craft/r7_vostok', 'craft/an2', 'craft/an2_prop', 'craft/parachute']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(), _q = new THREE.Quaternion();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const SKY_Y = 650;                  // how high you float over the fields while she jumps
@@ -43,7 +44,7 @@ export default class Voskhod extends Chapter3 {
     super(G, 18);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, wolves: 0, rescue: 0, drawing: 0 });
-    this.buildMill(); this.buildJump(); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildEasel();
+    this.buildMill(); this.buildJump(); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildLanding(); this.buildEasel();
     Object.assign(G.narration.radio, { ch18_04: 'ussr', ch18_06: 'ussr', ch18_12: 'ussr', ch18_15: 'ussr' });
   }
   dim(sun, hemi) { this.G.sky.sunLight.intensity *= sun; this.G.sky.hemi.intensity *= hemi; }
@@ -104,37 +105,80 @@ export default class Voskhod extends Chapter3 {
 
   // ---------- 2. The parachute jump ----------
   buildJump() {
-    const g = new THREE.Group(), k = new Kit(), N = noise2(91), N2 = noise2(92);
-    // the fields far below: patchwork strips, a river, birch woods
-    g.add(groundPlane({ size: 9000, seg: 160, h: () => 0, dense: 1, color: (x, z, c) => { const strip = Math.floor((x * 0.7 + z * 0.3) / 140 + N(x / 900, z / 900) * 3); const m = N2(x / 60, z / 60); const river = Math.abs(z + 400 + Math.sin(x / 300) * 160) < 18; if (river) c.setRGB(0.25, 0.4, 0.5); else if (N(x / 260, z / 260) > 0.68) c.setRGB(0.2 + m * 0.05, 0.32 + m * 0.06, 0.18); else c.setRGB([0.62, 0.5, 0.42, 0.56][strip & 3] + m * 0.06, [0.6, 0.55, 0.5, 0.42][strip & 3] + m * 0.06, [0.3, 0.26, 0.22, 0.24][strip & 3]); } }));
-    // a soft cloud or two below you
+    const g = new THREE.Group(), N = noise2(91), N2 = noise2(92);
+    // the fields far below (and, once she is down, the meadow you stand in): patchwork strips, a river, birch woods
+    g.add(groundPlane({ size: 9000, seg: 200, h: () => 0, dense: 2.2, color: (x, z, c) => { const strip = Math.floor((x * 0.7 + z * 0.3) / 140 + N(x / 900, z / 900) * 3); const m = N2(x / 60, z / 60); const river = Math.abs(z + 400 + Math.sin(x / 300) * 160) < 18; const near = Math.hypot(x, z) < 90; if (river) c.setRGB(0.25, 0.4, 0.5); else if (near) c.setRGB(0.36 + m * 0.08, 0.5 + m * 0.1, 0.22); else if (N(x / 260, z / 260) > 0.62) c.setRGB(0.2 + m * 0.05, 0.36 + m * 0.06, 0.16); else { const k = ((strip % 4) + 4) % 4; c.setRGB([0.5, 0.62, 0.42, 0.7][k] + m * 0.05, [0.62, 0.6, 0.55, 0.66][k] + m * 0.05, [0.26, 0.3, 0.22, 0.34][k]); } } }));
+    // birches round the meadow where the club lands
+    { const r = rng(77), spots = []; for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = 26 + r() * 70; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(Math.atan2(x + 2, -(z + 9))) < 0.5 && d < 60) continue; spots.push({ x, z, s: 0.8 + r() * 0.5, yaw: r() * 6 }); }
+      g.add(grove('birch', spots, { detail: 'low', variants: 4, height: 12 }).group); }
+    // wisps of cloud that rush up past you while you fall
+    this.wisps = []; { const r = rng(5); for (let i = 0; i < 16; i++) { const c = glowSprite(0xffffff, 14 + r() * 22, 0.22); c.material.blending = THREE.NormalBlending; c.userData.at = V((r() - 0.5) * 140, r() * 160 - 80, (r() - 0.5) * 140 - 20); if (Math.hypot(c.userData.at.x, c.userData.at.z) < 22) c.userData.at.x += 40; g.add(c); this.wisps.push(c); } }
     for (let i = 0; i < 8; i++) { const c = glowSprite(0xffffff, 120 + i * 20, 0.35); c.position.set(-500 + i * 160, 320 + (i % 3) * 40, -300 - (i % 4) * 200); c.material.blending = THREE.NormalBlending; g.add(c); }
-    // Valentina under her canopy, and two more jumpers lower down
-    const canopy = (col1, col2) => { const tex = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? col1 : col2; c.fillRect(i * w / 16, 0, w / 16 + 1, h); } }); const cg = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.scale.y = 0.6; m.position.y = 7; cg.add(m); const lk = new Kit(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; lk.tube([[Math.cos(a) * 3.2, 7 + 3.4 * Math.cos(Math.PI * 0.42) * 0.6, Math.sin(a) * 3.2], [0, 1.6, 0]], 0.012, 0xd8d0c0, 3); } cg.add(lk.mesh(FLAT)); return cg; };
-    this.valChute = new THREE.Group(); g.add(this.valChute);
-    this.valChute.add(canopy('#f0ece0', '#e8a030'));
-    this.val2 = person(this.valChute, 'tereshkova', V(0, 0, 0), 0.3); this.val2.pose = 'hold';
-    this.others = [V(-30, -50, -40), V(22, -90, -70)].map((p, i) => { const c = canopy(i ? '#d84a3a' : '#5a8ac8', '#f0ece0'); c.position.copy(p); c.scale.setScalar(1.0); const P = makeFolk({ kind: 'coverall', coat: 0x5a6a4a, seed: 520 + i }); P.pose = 'hold'; c.add(P.g); g.add(c); return c; });
-    // the club's biplane, droning away
-    const pk = new Kit();
-    pk.box(1.3, 1.4, 8.5, 0x5a6a4a, [0, 0, 0]); pk.box(14, 0.12, 1.8, 0x5a6a4a, [0, 0.9, -1.2]); pk.box(12, 0.12, 1.6, 0x5a6a4a, [0, -0.5, -1.2]);
-    for (const sx of [-4, 4]) pk.box(0.08, 1.4, 0.08, 0x3a3a3a, [sx, 0.2, -1.2]);
-    pk.box(4, 0.1, 1.0, 0x5a6a4a, [0, 0.3, 3.8]); pk.box(0.1, 1.4, 1.2, 0x5a6a4a, [0, 0.9, 3.9]); pk.cyl(0.6, 0.6, 0.5, 12, 0x2a2a2a, [0, 0, -4.4], [Math.PI / 2, 0, 0]);
-    for (const sx of [-0.8, 0.8]) { pk.cyl(0.05, 0.05, 1.2, 5, 0x2a2a2a, [sx, -1.2, -2.0]); pk.cyl(0.35, 0.35, 0.15, 10, 0x1a1a1a, [sx, -1.8, -2.0], [0, 0, Math.PI / 2]); }
-    pk.box(1.36, 0.25, 0.25, 0xc83a2a, [0, 0.5, 1.5]);
-    this.plane = pk.mesh(FLAT); this.plane.position.set(40, 30, -60); g.add(this.plane);
-    this.prop = new THREE.Mesh(new THREE.CircleGeometry(1.4, 16), new THREE.MeshBasicMaterial({ color: 0x3a3a3a, transparent: true, opacity: 0.25, side: THREE.DoubleSide })); this.prop.position.set(0, 0, -4.75); this.plane.add(this.prop);
+    // the club's An-2 biplane, its jump door open on your side
+    this.plane = new THREE.Group(); this.plane.add(copy(M.an2)); this.prop = copy(M.an2_prop); this.prop.position.set(0, 0.75, 3.0); this.plane.add(this.prop); this.plane.rotation.y = -Math.PI / 3; g.add(this.plane);
+    this.planeAt = V(-6.92, 0.25, -6.18); this.doorAt = this.planeAt.clone().add(V(2.92, 0, -0.75));
+    // Valentina, and her canopy (it stays packed until she pulls)
+    this.val2 = person(g, 'tereshkova', V(0, 0, 0), 0.3); this.val2.g.rotation.order = 'YXZ';
+    { const pk = new Kit(); pk.box(0.34, 0.44, 0.16, 0x5a6248, [0, 1.22, -0.17]); pk.box(0.3, 0.2, 0.12, 0x6a7254, [0, 1.0, 0.16]); for (const sx of [-1, 1]) pk.box(0.05, 0.5, 0.03, 0x3a3e30, [sx * 0.13, 1.25, 0.1], [0.1, 0, 0]); this.val2.g.add(pk.mesh(FLAT)); }
+    this.valCan = copy(M.parachute); this.valCan.visible = false; g.add(this.valCan);
+    // two more of the club, already under their canopies lower down
+    this.others = [V(-34, -46, -44), V(26, -84, -70)].map((p, i) => { const c = new THREE.Group(), can = copy(M.parachute); can.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(i ? 0xffd8c8 : 0xd8e4ff); } }); c.add(can); const P = makeFolk({ kind: 'coverall', coat: i ? 0x5a6a4a : 0x4a5a6a, seed: 520 + i }); P.pose = 'risers'; P.g.position.y = -1.4; c.add(P.g); this.people.push(P); c.userData.at = p; g.add(c); return c; });
     this.people.push(this.val2);
-    this.addScene('jump', { group: g, bounds: 0.6, height: () => SKY_Y, place: { lat: 57.6, year: 1961, sunLon: 100 }, amb: 0.7, fogFar: 9000, mist: 0.04,
+    this.addScene('jump', { group: g, bounds: 0.6, height: () => (this.jumpPh === 2 ? 0 : SKY_Y), place: { lat: 57.6, year: 1961, sunLon: 100 }, amb: 0.7, fogFar: 9000, mist: 0.04,
       sky: () => { this.G.sky.set(210, 48); },
-      update: (dt, t) => {
-        this.jumpT = (this.jumpT || 0) + dt * this.F;
-        const T = this.jumpT;
-        this.valChute.position.set(-2.0 + Math.sin(T * 0.2) * 0.6, SKY_Y - 4.5 - T * 0.7, -7.5 - T * 0.1); this.valChute.rotation.y = T * 0.05; this.valChute.rotation.z = Math.sin(T * 0.7) * 0.05;
-        this.val2.look = this.G.camera.getWorldPosition(_b);
-        this.others.forEach((c, i) => { c.position.y = SKY_Y - (i ? 90 : 50) - T * 1.0; c.rotation.y = T * 0.04 * (i ? -1 : 1); });
-        this.plane.position.set(40 - T * 22, SKY_Y + 30 + T * 0.4, -60 - T * 30); this.plane.rotation.y = Math.atan2(-22, -30) + Math.PI; this.prop.rotation.z += dt * 40;
-      } });
+      update: (dt, t) => this.jumpUpdate(dt, t) });
+  }
+  // Her whole jump. In the sky (jumpPh 1) you fall beside her: out of the door at 1.6 s, falling flat until she
+  // pulls at 7 s, the canopy open by 9. On the ground (jumpPh 2) she comes down in front of you and rolls.
+  jumpUpdate(dt, t) {
+    this.jumpT = (this.jumpT || 0) + dt * this.F;
+    const T = this.jumpT, P = this.val2, can = this.valCan, G = this.G, sky = this.jumpPh !== 2;
+    const yaw0 = Math.atan2(0.5, 0.87);      // out of the door, toward you
+    const place = (sh, yaw, tip, roll = 0) => { P.g.rotation.set(tip, yaw, roll); _c.set(0, 1, 0).applyEuler(P.g.rotation); P.g.position.copy(sh).addScaledVector(_c, -1.4); };
+    this.prop.rotation.z += dt * 38;
+    if (sky) {
+      const tau = Math.max(0, T - 1.6), open = clamp01((T - 7) / 2), fall = Math.min(48, tau * 12) * (1 - 0.9 * ease(open));
+      // the plane holds beside you until she goes, then climbs away overhead as you both drop
+      this.plane.position.copy(this.planeAt).add(_a.set(-0.87 * 5 * tau * tau, SKY_Y + 4.9 * Math.min(tau, 4) ** 2 + Math.max(0, tau - 4) * 39, 0.5 * 5 * tau * tau)); this.plane.rotation.z = Math.sin(T * 1.3) * 0.02;
+      for (const c of this.wisps) { const a = c.userData.at; a.y += fall * dt * this.F; if (a.y > 90) a.y -= 170; c.position.set(a.x, SKY_Y + a.y, a.z); c.material.opacity = 0.22 * clamp01(tau) ; }
+      this.others.forEach((c, i) => { const a = c.userData.at; c.position.set(a.x, SKY_Y + a.y + Math.min(tau, 6.5) * 4 - T * 0.4, a.z); c.rotation.y = T * 0.04 * (i ? -1 : 1); });
+      if (T < 1.6) {            // crouched in the doorway, hands on the frame
+        P.pose = 'hold'; P.look = G.camera.getWorldPosition(_b); P.g.rotation.set(0.25, yaw0, 0); P.g.position.copy(this.doorAt).setY(SKY_Y + 0.25 - 0.18);
+      } else {
+        const k = ease(tau / 1.3), o = ease(open);
+        // out and over onto her front; then steady, falling flat; then swung upright under the canopy
+        const far = lerp(lerp(8, 5.5, k), 8.5, o), sh = _a.set(-0.5 * far + Math.sin(T * 0.5) * 0.3, SKY_Y + lerp(1.55, 0.9, k) + Math.sin(T * 1.7) * 0.08 * (1 - o) + 1.6 * Math.sin(o * Math.PI) * (1 - o) + 0.5 * o, -0.87 * far);
+        P.pose = open > 0.35 ? 'risers' : 'freefall'; P.look = open > 0.8 ? G.camera.getWorldPosition(_b) : null;
+        place(sh, yaw0 + 0.5 * k - 0.3 * o, lerp(0.25, 1.35, k) * (1 - o) + Math.sin(T * 0.9) * 0.06 * o, Math.sin(T * 2.3) * 0.05 * (1 - o));
+        can.visible = open > 0; can.position.copy(sh);
+        // streaming up thin, then it fills with a snap and breathes
+        const fill = ease(clamp01((T - 7.6) / 1.2)), br = 1 + Math.sin(T * 2.4) * 0.025 * fill + 0.12 * Math.sin(clamp01((T - 8.8) / 0.9) * Math.PI) * fill;
+        can.scale.set(lerp(0.07, 1, fill) * br, lerp(0.25, 1, ease(clamp01((T - 7) / 0.9))) * (2 - br), lerp(0.07, 1, fill) * br);
+        can.rotation.set((1 - o) * -0.5 + Math.sin(T * 0.9) * 0.04, 0, Math.sin(T * 0.7) * 0.04);
+        if (!this.popped && T > 8.1) { this.popped = 1; whoosh(G, 1.2, 0.3); }
+      }
+    } else {
+      // on the ground: the plane drones round overhead, the others are down among the birches, and here she comes
+      const a = T * 0.16 + 2; this.plane.position.set(Math.cos(a) * 260, 240, Math.sin(a) * 260 - 120); this.plane.rotation.set(0, -a, -0.25);
+      for (const c of this.wisps) c.material.opacity = 0;
+      this.others.forEach((c, i) => { const yy = Math.max(1.4, 30 + i * 22 - T * 5); c.position.set(i ? 24 : -30, yy, i ? -38 : -30); const cn = c.children[0]; cn.scale.x = yy <= 1.41 ? Math.max(0.1, cn.scale.x - dt * 0.5) : 1; cn.rotation.z = yy <= 1.41 ? Math.min(1.5, cn.rotation.z + dt * 0.9) : 0; });
+      const DOWN = 3.2, L = V(-2 + 0.5 * Math.max(0, T - DOWN), 0, -9), drift = Math.min(T, DOWN);
+      const y = Math.max(0, (DOWN - T) * 4.6), on = T - DOWN;
+      can.visible = true;
+      if (on < 0) {             // under the canopy, knees together, looking at where she will land
+        P.pose = 'risers'; P.look = null; place(_a.set(-2 - (DOWN - drift) * 1.3, y + 1.4, -9), 0.5, Math.sin(T * 1.2) * 0.05, Math.sin(T * 0.9) * 0.06);
+        can.position.copy(_a); can.scale.setScalar(1).multiply(_b.set(1 + Math.sin(T * 2.4) * 0.02, 1, 1 + Math.sin(T * 2.4) * 0.02)); can.rotation.set(0, 0, Math.sin(T * 0.9) * 0.05 - 0.08);
+      } else {
+        if (!this.touched) { this.touched = 1; bang(G, this.root.localToWorld(V(-2, 0, -9)), 0.12); }
+        // feet, then down onto her side and over (a parachutist's roll), then up on her feet, gathering the lines
+        const dn = ease(on / 0.55), up = ease((on - 2.0) / 1.3), lie = dn * (1 - up);
+        P.g.rotation.set(0, 0.5 + lie * 1.2, lie * 1.45); P.g.position.set(-2 + 0.9 * dn, 0.16 * lie, -9 + 0.2 * dn);
+        P.pose = up >= 1 ? (on > 4.6 ? 'wave' : 'pull') : 'hold'; P.look = up >= 1 ? G.camera.getWorldPosition(_b) : null;
+        if (up >= 1) P.g.rotation.y = damp(P.g.rotation.y, Math.atan2(-P.g.position.x, -P.g.position.z), 3, dt);
+        // the canopy sails on past her, spills its air and settles on the grass
+        const c = ease(on / 3.2); can.position.set(-2 + 0.9 * dn + 0.6 * c, 1.4 * (1 - lie) * (1 - c) + 0.25, -9); can.rotation.set(0, 0, -1.5 * ease(on / 2.2)); can.scale.set(1 - 0.9 * ease((on - 1.2) / 2.2), 1 - 0.3 * c, 1 - 0.1 * c);
+      }
+    }
   }
 
   // ---------- 3. Vostok 6 ----------
@@ -221,44 +265,105 @@ export default class Voskhod extends Chapter3 {
     // the airlock's open outer hatch (a lid swinging on its hinge)
     this.lid = new THREE.Group(); this.lid.position.copy(HATCH).add(V(0, 0.55, 0.02)); ship.add(this.lid);
     const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.4, roughness: 0.5 })); lid.rotation.x = Math.PI / 2; lid.position.y = -0.5; this.lid.add(lid);
-    // Leonov: his helmet on, a tether back to the hatch
+    // the inside of the soft airlock tube, where you begin: ribbed rubberised cloth, the inner hatch behind you
+    { const tubeT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#8a8672'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { const gr = c.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, '#5a5848'); gr.addColorStop(0.5, '#a8a48c'); gr.addColorStop(1, '#5a5848'); c.fillStyle = gr; c.fillRect(0, y, w, 32); } c.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < w; x += 64) c.fillRect(x, 0, 3, h); });
+      tubeT.wrapS = tubeT.wrapT = THREE.RepeatWrapping; tubeT.repeat.set(4, 3);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.5, 28, 1, true), new THREE.MeshBasicMaterial({ map: tubeT, side: THREE.BackSide, color: 0x8a8a8a })); tube.rotation.x = Math.PI / 2; tube.position.copy(HATCH).add(V(0, 0, -1.25)); ship.add(tube);
+      const end = new THREE.Mesh(new THREE.CircleGeometry(0.6, 28), new THREE.MeshBasicMaterial({ color: 0x3a3c38 })); end.position.copy(HATCH).add(V(0, 0, -2.5)); ship.add(end);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 28), new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.5, roughness: 0.45 })); rim.position.copy(HATCH); ship.add(rim);
+      for (let i = 0; i < 2; i++) { const bar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd8d8d0, metalness: 0.6, roughness: 0.4 })); bar.position.copy(HATCH).add(V(i ? 0.52 : -0.52, 0, -0.25)); bar.rotation.y = Math.PI / 2; bar.rotation.z = i ? -Math.PI / 2 : Math.PI / 2; ship.add(bar); } }
+    // Leonov is you (his own figure stays out of sight); a tether back to the hatch
     this.leo = person(ship, 'leonov', HATCH.clone().add(V(0, -0.9, -0.6)), 0); this.leo.pose = 'idle';
     wear(this.leo, copy(M.helmet_berkut), { lift: -0.06, size: 1 }); this.people.push(this.leo);
     this.tether = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.02, 5), new THREE.MeshLambertMaterial({ color: 0xe8e0c0 })); ship.add(this.tether);
     // the valve (Adults turn it): a little knob on his suit, glowing to show you where
     this.valveSpot = glowSprite(0xffd080, 0.35, 0); ship.add(this.valveSpot);
-    this.valveIt = this.touchable('valve', () => this.valveSpot.getWorldPosition(_a), { hint: 'Let some air out of his suit: reach out and turn the valve on his suit (TRIGGER)', deskHint: 'Click the glowing valve on Leonov\'s suit', r: 0.5 });
+    this.valveIt = this.touchable('valve', () => this.valveSpot.getWorldPosition(_a), { hint: 'Let some air out of your suit: touch the glowing valve on your chest (TRIGGER)', deskHint: 'Click the glowing valve', r: 0.3 });
     const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-60, -520, -220); SP.face(42, 30);   // Leonov stepped out over the Black Sea
     SP.sunDir.set(0.7, 0.35, 0.5).normalize();
     this.sun2 = spaceSun(60); SP.group.add(this.sun2);
     this.addScene('walk', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
       update: (dt, t) => this.walkUpdate(dt, t) });
   }
+  // You ARE Leonov. You start inside the soft airlock tube looking at the outer hatch; it swings open on the
+  // Earth, and you float out of it on your tether, turning slowly until the whole ship is in front of you.
+  // (You stay still: the ship is what moves round you, slowly, so it is easy on the stomach.)
   walkUpdate(dt, t) {
-    const s = this.s, L = this.leo, SP = this.SP2;
+    const s = this.s, SP = this.SP2, ship = this.ship, g = ship.parent;
     SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir);
     this.sun2.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
     this.key.position.copy(SP.sunDir).multiplyScalar(50); this.key.intensity = 2.2;
-    this.lid.rotation.x = damp(this.lid.rotation.x, s.out ? -1.9 : 0, 1.2, dt);
-    // out he comes: up out of the tube, then drifting out on the tether, turning slowly
-    this.outK = damp(this.outK || 0, s.out ? 1 : 0, 0.35 * this.F, dt);
-    this.backK = damp(this.backK || 0, s.back ? 1 : 0, 0.4 * this.F, dt);
-    const k = ease(this.outK) * (1 - ease(this.backK));
-    this.ship.updateMatrixWorld(); const far = this.ship.worldToLocal(this.root.localToWorld(V(0.1 + Math.sin(t * 0.23) * 0.3, 0.9 + Math.sin(t * 0.3) * 0.25, -3.2)));
-    const p = HATCH.clone().add(V(0, -0.9 + 1.4 * clamp01(k * 3), 0)).lerp(far, clamp01((k - 0.3) / 0.7));
-    L.g.position.copy(p);
-    L.g.rotation.set(Math.sin(t * 0.21) * 0.25 * k, 0.6 + t * 0.05 * k, Math.sin(t * 0.17) * 0.3 * k - (s.back ? 1.2 * this.backK : 0));
-    L.pose = s.out && k > 0.5 ? (s.puff && !s.valve ? 'gasp' : 'wave') : 'idle';
-    // the suit puffs up (a little bigger and rounder), and goes soft again after the valve
-    this.puffK = damp(this.puffK || 0, s.puff && !s.valve ? 1 : 0, 0.6, dt);
-    L.inner.scale.set(1 + this.puffK * 0.09, 1 + this.puffK * 0.03, 1 + this.puffK * 0.12);
-    L.g.visible = !(s.back && this.backK > 0.97);
-    // the tether: a slack curve from the hatch to his waist
-    const w = L.g.position.clone().add(V(0, 1.0, 0)), h0 = HATCH.clone().add(V(0, 0.3, 0)), mid = h0.clone().lerp(w, 0.5).add(V(0.4, -0.6 - 0.3 * Math.sin(t * 0.4), 0.3));
-    this.tether.geometry.dispose(); this.tether.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([h0, mid, w]), 20, 0.02, 5);
-    // the valve's glow (Adults only, while he's puffed up)
-    this.valveSpot.position.copy(L.g.position).add(V(0, 1.15, 0.25).applyEuler(L.g.rotation));
+    this.lid.rotation.x = damp(this.lid.rotation.x, s.out ? -2.2 : 0, 0.9, dt);
+    this.leo.g.visible = false;
+    this.outK = Math.min(1, (this.outK || 0) + (s.out ? dt * this.F / 30 : 0)); if (!s.out) this.outK = 0;
+    this.backK = Math.min(1, (this.backK || 0) + (s.back ? dt * this.F / 9 : 0)); if (!s.back) this.backK = 0;
+    const o = this.outK, bk = ease(this.backK);
+    // your eyes: where your head really is when the scene begins
+    if (!this.eyeW || (!s.out && !s.back)) { this.eyeW ||= new THREE.Vector3(); this.G.camera.getWorldPosition(this.eyeW); }
+    const E = _a.copy(HATCH).add(V(0, 0, -0.95)).lerp(_b.copy(HATCH).add(V(0.5, 0.7, 3.8)), ease(clamp01(o / 0.45)));
+    E.x += Math.sin(t * 0.21) * 0.12 * o; E.y += Math.sin(t * 0.17) * 0.1 * o;
+    const turn = 2.5 * ease(clamp01((o - 0.3) / 0.7));
+    const q = this.walkQ || (this.walkQ = new THREE.Quaternion()); q.setFromEuler(_e.set(Math.sin(t * 0.13) * 0.06 * o, Math.PI + turn, Math.sin(t * 0.11) * 0.08 * o, 'YXZ'));
+    if (bk > 0) { q.slerp(_q.identity(), bk); E.lerp(_b.copy(HATCH).add(V(0, 0, 0.9 - 1.7 * ease(clamp01((this.backK - 0.5) / 0.5)))), bk); }   // head first, back into the tube
+    ship.quaternion.copy(q); ship.position.copy(this.eyeW).sub(E.applyQuaternion(q)); g.worldToLocal(ship.position);
+    ship.updateMatrixWorld(true);
+    // the tether: a slack curve from the hatch rim to your waist
+    const w = ship.worldToLocal(_c.copy(this.eyeW).add(V(0.14, -0.55, -0.12))), h0 = HATCH.clone().add(V(0.32, -0.3, 0.05)), mid = h0.clone().lerp(w, 0.5).add(V(0.25, -0.35 - 0.12 * Math.sin(t * 0.4), 0.1));
+    this.tether.geometry.dispose(); this.tether.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([h0, mid, w]), 24, 0.014, 6);
+    this.tether.visible = o > 0.12 || bk > 0;
+    // the valve on your own chest (Adults turn it): it glows to show you where
+    this.valveSpot.position.copy(ship.worldToLocal(_c.copy(this.eyeW).add(V(0.13, -0.33, -0.3))));
     this.valveSpot.material.opacity = damp(this.valveSpot.material.opacity, s.asking ? 0.8 + 0.2 * Math.sin(t * 5) : 0, 4, dt);
+  }
+
+  // ---------- 5a. The landing: far off course, down through the trees into deep snow ----------
+  buildLanding() {
+    const g = new THREE.Group(), N = noise2(103), C = V(-1.6, 0.7, -6.4);
+    g.add(groundPlane({ size: 3000, seg: 120, h: (x, z) => (N(x / 40, z / 40) - 0.5) * 2 * clamp01((Math.hypot(x, z) - 8) / 30), color: (x, z, c) => { const m = N(x / 4, z / 4); c.setRGB(0.9 + m * 0.06, 0.88 + m * 0.07, 0.9 + m * 0.07); } }));
+    const r = rng(43), spots = [];
+    for (let i = 0; i < 240; i++) { const a = r() * 6.28, d = 7 + r() * 80, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.hypot(x - C.x, z - C.z) > 5.5 && !(d < 13 && z < 3)) spots.push({ x, z, s: 0.7 + r() * 0.6, yaw: r() * 6 }); }
+    g.add(grove('conifer', spots, { type: 'spruce', snow: true, detail: 'low', variants: 4, height: 13 }).group);
+    // the ball of the cabin, scorched from re-entry, under its orange-and-white canopy
+    const fall = this.fall = new THREE.Group(); g.add(fall);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1.15, 40, 28), this.capMat); cap.rotation.set(0.15, 0.4, -0.12); fall.add(cap);
+    const dir = this.outDir = V(0.62, 0, 0.78).normalize(), hp = V(dir.x, 0.16, dir.z).normalize();
+    { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.06, 8, 28), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.6, metalness: 0.4 })); ring.position.copy(hp).multiplyScalar(1.13); ring.lookAt(hp.clone().multiplyScalar(3)); fall.add(ring);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: 0x0c0a08 })); hole.position.copy(hp).multiplyScalar(1.145); hole.lookAt(hp.clone().multiplyScalar(3)); fall.add(hole);
+      const lid = this.landLid = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 24), new THREE.MeshStandardMaterial({ color: 0x5a4e42, roughness: 0.8 })); lid.geometry.rotateX(Math.PI / 2); lid.position.copy(hp).multiplyScalar(1.19); lid.lookAt(hp.clone().multiplyScalar(3)); fall.add(lid); this.lidHome = lid.position.clone(); }
+    const chuteTex = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f0e8d8' : '#e86a2a'; c.fillRect(i * w / 16, 0, w / 16 + 1, h); } });
+    const can = this.canopy = new THREE.Group(); fall.add(can);
+    { const geo = new THREE.SphereGeometry(7.5, 32, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), rr = Math.hypot(p.getX(i), p.getZ(i)) / 7.5, sc = 1 - 0.07 * rr * Math.abs(Math.sin(a * 8)); p.setX(i, p.getX(i) * sc); p.setZ(i, p.getZ(i) * sc); p.setY(i, p.getY(i) - 0.35 * rr * Math.abs(Math.sin(a * 8))); } geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: chuteTex, side: THREE.DoubleSide })); m.position.y = 16.5 - 7.5; can.add(m);
+      const lk = new Kit(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, top = V(Math.cos(a) * 6.85, 16.5 - 7.5 + 7.5 * Math.cos(Math.PI * 0.42), Math.sin(a) * 6.85), bot = V(0, 1.3, 0), mid = top.clone().add(bot).multiplyScalar(0.5), d = top.clone().sub(bot), L = d.length(); const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L, 4), new THREE.MeshBasicMaterial({ color: 0xe8e0d0 })); cyl.position.copy(mid); cyl.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); can.add(cyl); } }
+    this.landC = C;
+    this.snowBurst = new Puffs(260); g.add(this.snowBurst.mesh);
+    // the two men who climb out into the snow
+    this.leo3 = person(g, 'leonov', V(0, -30, 0), 0); this.bel3 = person(g, 'belyayev', V(0, -30, 0), 0); this.people.push(this.leo3, this.bel3);
+    this.addScene('landing', { group: g, bounds: 1.5, place: { lat: 59.6, year: 1965, sunLon: 358 }, amb: 0.5, fogFar: 320, mist: 0.04,
+      sky: () => { this.G.sky.set(232, 7); this.key.position.set(-60, 30, 40); this.key.target.position.copy(C); this.key.intensity = 1.0; },
+      update: (dt, t) => this.landingUpdate(dt, t) });
+  }
+  landingUpdate(dt, t) {
+    const s = this.s, C = this.landC, f = this.fall, d = this.outDir;
+    this.landT = (this.landT || 0) + dt * this.F;
+    const T = this.landT, down = 7.5, y = T < down ? C.y + (down - T) * 9 : C.y, sway = T < down ? Math.sin(T * 1.1) * 0.12 : 0;
+    f.position.set(C.x + sway * (y - C.y) * 0.3, y, C.z); f.rotation.z = sway;
+    if (T >= down && !this.thumped) { this.thumped = 1; bang(this.G, this.root.localToWorld(C.clone()), 0.5); rumble(this.G, 1.4, 0.35); this.shake?.(0.02, 0.8);
+      for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; this.snowBurst.emit(C.x + Math.cos(a) * 1.2, 0.2, C.z + Math.sin(a) * 1.2, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v, 0.5, 2.2 + Math.random() * 1.6, 1.4 + Math.random() * 1.2, 0xf4f6fa, 0.75, 1.6); } }
+    this.snowBurst.update(this.G, dt * this.F, [0.3, 0.1]);
+    // the canopy sinks into the treetops behind, the lines going slack
+    const k = ease((T - down) / 5); this.canopy.position.set(-4.5 * k, -7.5 * k, -3.5 * k); this.canopy.rotation.z = 0.5 * k; this.canopy.scale.set(1, 1 - 0.6 * k, 1);
+    // the hatch is blown off, and out they climb: Leonov first, then Belyayev
+    if (s.land >= 1) { this.lidK = Math.min(1, (this.lidK || 0) + dt * this.F / 1.1); const e = ease(this.lidK); this.landLid.position.copy(this.lidHome).add(V(d.x * 1.9 * e + 0.5 * e, -0.85 * e * e + 0.5 * Math.sin(e * Math.PI), d.z * 1.9 * e - 0.4 * e)); this.landLid.rotation.x += dt * 6 * (1 - e); }
+    const H = _a.copy(C).addScaledVector(d, 1.15).setY(C.y + 0.2);
+    [this.leo3, this.bel3].forEach((P, i) => {
+      const t0 = i * 4.2 + 1.2, c = s.land >= 1 ? clamp01(((this.outT = (this.outT || 0) + (i ? 0 : dt * this.F)) - t0) / 4) : 0, e = 1 - ease(clamp01(c / 0.6)), e2 = 1 - ease(clamp01(c / 0.7)), ph = 1.35 * e;
+      P.g.visible = c > 0.02; if (!P.g.visible) return;
+      if (c < 1) { P.pose = 'hold'; P.look = null; P.g.rotation.order = 'YXZ'; P.g.rotation.y = Math.atan2(-d.x, -d.z); P.g.rotation.x = ph;
+        const out = lerp(0.95, -1.3, e2), hy = lerp(0.95, H.y, e); _b.copy(H).addScaledVector(d, out);
+        P.g.position.set(_b.x + d.x * Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, _b.z + d.z * Math.sin(ph) * 0.95);
+      } else { const to = i ? V(C.x + 3.3, 0, C.z + 2.2) : V(C.x + 1.6, 0, C.z + 3.6); P.g.rotation.x = 0; P.g.position.y = 0; if (walkToward(P, to.x, to.z, dt * this.F, { speed: 0.7, stop: 0.15 })) { P.pose = i ? 'point' : 'idle'; P.look = i ? V(40, 12, -30) : V(0, 1.4, 0); if (i) s.land = 2; } }
+    });
   }
 
   // ---------- 6. The snowy forest ----------
@@ -279,7 +384,7 @@ export default class Voskhod extends Chapter3 {
       for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${150 + rr() * 60},${120 + rr() * 50},${90 + rr() * 40},${rr() * 0.25})`; c.fillRect(rr() * w, rr() * h * 0.6, 2 + rr() * 9, 1 + rr() * 4); }
       for (const y of [0.22, 0.5, 0.74]) { c.fillStyle = 'rgba(20,16,12,0.7)'; c.fillRect(0, h * y, w, 4); c.fillStyle = 'rgba(170,160,140,0.6)'; for (let x = 6; x < w; x += 18) { c.beginPath(); c.arc(x, h * y + 9, 2.2, 0, 7); c.fill(); } }
       c.fillStyle = 'rgba(210,200,180,0.75)'; c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillText('СССР', w * 0.62, h * 0.4); c.fillText('СССР', w * 0.12, h * 0.4); }) }));
-    cap.position.set(-3.6, 0.7, -6.4); cap.rotation.set(0.15, 0.4, -0.12); g.add(cap);
+    cap.position.set(-3.6, 0.7, -6.4); cap.rotation.set(0.15, 0.4, -0.12); g.add(cap); this.capMat = cap.material;
     { const ck = new Kit(), C = V(-3.6, 0.7, -6.4), dir = V(0.55, 0.17, 0.82).normalize(), at = (d, r = 1.15) => C.clone().addScaledVector(d, r);
       const ring = (d, rad, col, depth = 0.06) => { const m = new THREE.Mesh(new THREE.TorusGeometry(rad, depth, 8, 28), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, metalness: 0.4 })); m.position.copy(at(d, 1.13)); m.lookAt(at(d, 3)); g.add(m); return m; };
       ring(dir, 0.44, 0x8a8478);                                                                                  // the hatch's bolted ring
@@ -294,13 +399,11 @@ export default class Voskhod extends Chapter3 {
     const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w, h) => { const gl = c.createRadialGradient(w / 2, h * 0.6, 3, w / 2, h / 2, w / 2); gl.addColorStop(0, '#3a3024'); gl.addColorStop(1, '#070504'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#4a4034'; c.fillRect(w * 0.3, h * 0.55, w * 0.4, h * 0.3); c.fillStyle = '#c8a040'; for (let i = 0; i < 4; i++) c.fillRect(w * 0.34 + i * 10, h * 0.36, 5, 5); }) })); hatch.position.copy(V(-3.6, 0.7, -6.4).addScaledVector(V(0.55, 0.17, 0.82).normalize(), 1.125)); hatch.lookAt(V(-3.6, 0.7, -6.4).addScaledVector(V(0.55, 0.17, 0.82).normalize(), 3)); g.add(hatch);
     const chuteTex = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f0e8d8' : '#e86a2a'; c.fillRect(i * w / 12, 0, w / 12 + 1, h); } });
     const drape = new THREE.Mesh(new THREE.PlaneGeometry(9, 6, 12, 8), new THREE.MeshLambertMaterial({ map: chuteTex, side: THREE.DoubleSide })); { const P = drape.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 0.9) * 0.6 + Math.cos(P.getY(i) * 1.3) * 0.5); } drape.geometry.computeVertexNormals(); drape.position.set(-7, 4.5, -9); drape.rotation.set(-0.8, 0.5, 0.2); g.add(drape);
-    // the fire: logs and flames, its light on the snow
-    for (let i = 0; i < 5; i++) { const a = i * 1.26; k.cyl(0.07, 0.08, 1.1, 6, 0x3a2a1e, [FIRE.x + Math.cos(a) * 0.25, 0.15, FIRE.z + Math.sin(a) * 0.25], [Math.PI / 2 - 0.35, a, 0]); }
-    k.cyl(0.18, 0.18, 1.6, 7, 0x4a3a2a, [FIRE.x - 1.1, 0.18, FIRE.z - 0.6], [0, 0.5, Math.PI / 2]);   // a log to sit on
+    // the fire: the same campfire as Chapter 1 (stones, logs, embers, flames, sparks), and two logs to sit on
+    k.cyl(0.18, 0.18, 1.6, 7, 0x4a3a2a, [FIRE.x - 1.1, 0.18, FIRE.z - 0.6], [0, 0.5, Math.PI / 2]);
     k.cyl(0.18, 0.18, 1.6, 7, 0x4a3a2a, [FIRE.x + 1.1, 0.18, FIRE.z - 0.5], [0, -0.4, Math.PI / 2]);
     g.add(k.mesh(FLAT));
-    this.flames = glowPoints(40, { sizeScale: 80 }); g.add(this.flames);
-    this.fireGlow = glowSprite(0xff9040, 3.5, 0.6); this.fireGlow.position.copy(FIRE).setY(0.7); g.add(this.fireGlow);
+    this.fire = campfire(g, FIRE.clone().setY(0.02), { size: 0.85 });
     // Leonov and Belyayev, sitting by the fire wrapped in the parachute's cloth
     this.leo2 = person(g, 'leonov', V(FIRE.x - 1.1, 0.0, FIRE.z - 0.75), 0.5); sit(this.leo2); this.leo2.look = FIRE.clone().setY(0.4);
     this.bel = person(g, 'belyayev', V(FIRE.x + 1.1, 0.0, FIRE.z - 0.7), -0.4); sit(this.bel); this.bel.look = FIRE.clone().setY(0.4);
@@ -320,13 +423,10 @@ export default class Voskhod extends Chapter3 {
       return P; });
     this.people.push(...this.skiers);
     this.addScene('forest', { group: g, bounds: 1.5, place: { lat: 59.6, year: 1965, sunLon: 358 }, amb: 0.25, fogFar: 260,
-      sky: () => { this.G.sky.set(340, -30); this.G.sky.setMoon(120, 30, 1, 0.3); this.lamp.position.copy(FIRE).setY(1.0); this.lamp.color.setHex(0xff9a50); this.lamp.intensity = 2.6 + Math.sin(this.G.t * 13) * 0.3 + Math.sin(this.G.t * 7.3) * 0.2; this.lamp.distance = 14; },
+      sky: () => { this.G.sky.set(340, -30); this.G.sky.setMoon(120, 30, 1, 0.3); this.lamp.position.copy(FIRE).setY(1.0); this.lamp.color.setHex(0xff9a50); this.lamp.intensity = 3.0; this.lamp.distance = 16; },
       exit: () => { this.lamp.color.setHex(0xfff0dc); this.lamp2.intensity = 0; this.lamp2.color.setHex(0xfff0dc); },
       update: (dt, t) => {
-        const U = this.flames.userData;
-        for (let i = 0; i < 40; i++) { const ph = (t * 1.3 + i * 0.137) % 1; U.pos.set([FIRE.x + Math.sin(i * 7.1 + t * 2) * 0.15 * (1 - ph), 0.15 + ph * 0.9, FIRE.z + Math.cos(i * 5.3 + t * 2) * 0.15 * (1 - ph)], i * 3); const k = (1 - ph); U.col.set([k, k * 0.5, k * 0.12], i * 3); U.size[i] = 1.6 * (1 - ph * 0.7); }
-        U.commit();
-        this.fireGlow.material.opacity = 0.5 + Math.sin(t * 11) * 0.06;
+        this.fire.update(dt, t); this.lamp.intensity = 2.2 + this.fire.flicker * 1.4;
         const E = this.eyes.userData, on = this.s.wolves ? 1 : 0;
         this.eyeSpots.forEach((p, i) => { const blink = Math.sin(t * 0.7 + i * 2.1) > -0.85 ? 1 : 0, k = on * blink * (0.5 + 0.5 * Math.sin(t * 0.3 + i)); for (const s of [0, 1]) E.col.set([k * 0.9, k * 0.8, k * 0.3], (i * 2 + s) * 3); });
         E.commit();
@@ -388,11 +488,18 @@ export default class Voskhod extends Chapter3 {
     s.guide = [-1.6, 2.7, 4.2];
     const l1 = D.sayAsync('ch18_01');
     await D.cue('And on weekends');
-    this.jumpT = 0;
+    this.jumpT = 0; this.jumpPh = 1; this.popped = this.touched = 0;
     await this.go(D, 'jump', yawTo(330), 0.8, { x: 0, z: 0 });
-    s.guide = [3, SKY_Y + 1.5, -6]; whoosh(G, 2, 0.15);
+    s.guide = [4.5, SKY_Y + 2.2, -5]; whoosh(G, 6, 0.22);
     await l1;
-    await D.say('ch18_02');
+    const l2 = D.sayAsync('ch18_02');
+    await D.until(() => this.jumpT > 13.5);
+    // down in the meadow: she lands in front of you, rolls, and is up again
+    this.jumpPh = 2; this.jumpT = 0;
+    await this.go(D, 'jump', yawTo(348), 0.6, { x: 0, z: 0 });
+    s.guide = [3.2, 1.9, -5];
+    await l2;
+    await D.until(() => this.jumpT > 8.5);
     // 2. Vostok 6
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.0, 1.9, -1.4)).toArray(); this.vClock = 0;
@@ -431,14 +538,22 @@ export default class Voskhod extends Chapter3 {
       await this.ask(D, 'valve', { hint: this.valveIt.hint, deskHint: this.valveIt.deskHint, after: 1, timeout: 18 });
       s.asking = 0;
     }
-    s.valve = 1; hiss(G, this.root.localToWorld(this.leo.g.position.clone()), 0.2, 2.5);
+    s.valve = 1; hiss(G, null, 0.2, 2.5);
     const l17 = D.sayAsync('ch18_17');
     await D.wait(fast ? 0.5 : 3); s.back = 1;
-    await l17;
-    // 5. The snowy forest
+    await l17; await D.until(() => this.backK >= 1, fast ? 1 : 10);
+    // 5a. The landing, far off course: down through the trees, the hatch blown, the two men out in the snow
+    this.landT = 0; this.thumped = 0; s.land = 0; this.lidK = 0; this.outT = 0;
+    await this.go(D, 'landing', yawTo(bearing(this.landC.x, this.landC.z)), 1.2, { x: 0, z: 0 });
+    s.guide = [3.4, 2.6, -3.5]; whoosh(G, 6, 0.12);
+    await D.say('ch18_18');
+    await D.until(() => this.thumped, fast ? 1 : 8);
+    await D.wait(fast ? 0.2 : 1.6); bang(G, null, 0.3); s.land = 1;
+    await D.until(() => s.land >= 2, fast ? 2 : 16);
+    await D.wait(fast ? 0.2 : 2);
+    // 5. Night in the snowy forest
     await this.go(D, 'forest', 0, 1.2, { x: 0, z: 0 });
     s.guide = [3, 2.4, -2.5];
-    await D.say('ch18_18');
     s.wolves = 1; howl(G, this.root.localToWorld(V(-20, 2, -30)), 0.1);
     const l19 = D.sayAsync('ch18_19');
     await D.cue('until rescuers'); s.rescue = 1; s.guide = [-3, 2.4, -3.5];

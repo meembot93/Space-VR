@@ -74,7 +74,7 @@ export default class Gemini extends Chapter3 {
     // the gas gun in his right hand: a little two-pronged pistol, puffing
     const gk = new Kit(); gk.box(0.05, 0.12, 0.05, 0xc8c8c0, [0, 0, 0]); gk.box(0.24, 0.03, 0.03, 0xd8a040, [0, 0.05, 0.08], [0, Math.PI / 2, 0]); for (const s of [-1, 1]) gk.cyl(0.008, 0.008, 0.08, 4, 0x8a8a8a, [s * 0.11, 0.05, 0.12], [Math.PI / 2, 0, 0]);
     const gun = new THREE.Group(); gun.add(gk.mesh(FLAT)); this.gun = gun;
-    holdProp(this.white, gun, 'Right');
+    g.add(gun);
     this.puff = glowSprite(0xffffff, 0.5, 0); gun.add(this.puff); this.puff.position.set(0, 0.06, 0.25);
     this.umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.03, 5), new THREE.MeshLambertMaterial({ color: 0xd8c060 })); g.add(this.umb);
     const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.face(26, -100);   // White floated out over Texas and the Gulf
@@ -85,14 +85,25 @@ export default class Gemini extends Chapter3 {
         const s = this.s, W = this.white;
         SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir); this.sun.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
         this.key.position.copy(SP.sunDir).multiplyScalar(50); this.key.intensity = 2.2;
-        // he drifts and turns, a slow somersault; with the gun he scoots, then drifts back toward the hatch
-        const back = s.inside ? clamp01((this.backT = (this.backT || 0) + dt * 0.25 * this.F)) : 0;
-        W.g.position.set(-1.7 + Math.sin(t * 0.2) * 0.6 + (s.gun ? 0.6 : 0), 1.5 + Math.sin(t * 0.27) * 0.3, -3.6 + Math.cos(t * 0.17) * 0.4).lerp(V(0.6, 0.9, -5.6), back);
-        W.g.rotation.set(Math.sin(t * 0.15) * 0.5, 0.4 + t * 0.06, Math.sin(t * 0.12) * 0.35);
-        W.pose = s.gun ? 'point' : 'wave';
+        // You ARE Ed White: floating outside on the gold umbilical, Gemini 4 hanging in front of you over the
+        // Gulf. The ship drifts and tips slowly round you (you stay still); a squeeze of the gas gun pushes you
+        // off a little; at the end you are drawn back to the open hatch.
+        W.g.visible = false;
+        const back = s.inside ? clamp01((this.backT = (this.backT || 0) + dt * 0.22 * this.F)) : 0;
+        this.scoot = damp(this.scoot || 0, s.gun ? 1 : 0, 0.5, dt);
+        if (!this.eyeW) { this.eyeW = new THREE.Vector3(); this.g4Home = this.g4.position.clone(); this.g4Rot = this.g4.rotation.clone(); }
+        this.G.camera.getWorldPosition(_b); this.eyeW.lerp(_b, this.eyeW.lengthSq() ? 0.02 : 1);
+        const P = this.g4.position.copy(this.g4Home).add(V(Math.sin(t * 0.11) * 0.5 - this.scoot * 0.9, Math.sin(t * 0.09) * 0.35 + this.scoot * 0.3, Math.cos(t * 0.07) * 0.4 + 0.5 - this.scoot * 1.4));
+        P.lerp(_a.copy(this.eyeW).add(V(1.0, -1.7, -3.6)), ease(back) * 0.8);
+        this.g4.rotation.set(this.g4Rot.x + Math.sin(t * 0.08) * 0.18, this.g4Rot.y + Math.sin(t * 0.05) * 0.35 + t * 0.012, this.g4Rot.z + Math.sin(t * 0.06) * 0.12);
+        // the gas gun: in your right hand if you hold a controller, else floating by your right hand's place
+        { const hand = this.G.player?.hands?.find?.((h) => h.side === 'right' && h.src); const gun = this.gun;
+          if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, 0.02, -0.06); gun.rotation.set(0, Math.PI, 0); }
+          if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); gun.rotation.set(0.15, Math.PI + 0.2, 0); } }
         this.puff.material.opacity = s.gun && Math.sin(t * 2.2) > 0.7 ? 0.8 : damp(this.puff.material.opacity, 0, 6, dt);
-        const hatch = V(1.0, 1.3, -6.1), w = W.g.position.clone().add(V(0, 1.0, 0)), mid = hatch.clone().lerp(w, 0.5).add(V(0.5, -0.8, 0.4));
-        this.umb.geometry.dispose(); this.umb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hatch, mid, w]), 24, 0.03, 5);
+        this.g4.updateMatrixWorld(true);
+        const hatch = g.worldToLocal(this.g4.localToWorld(V(0.35, 0.75, 0.3))), w = g.worldToLocal(_a.copy(this.eyeW).add(V(-0.12, -0.55, -0.1))).clone(), mid = hatch.clone().lerp(w, 0.5).add(V(0.3, -0.5, 0.2));
+        this.umb.geometry.dispose(); this.umb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hatch, mid, w]), 24, 0.022, 6);
       } });
   }
 
