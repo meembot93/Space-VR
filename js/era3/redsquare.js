@@ -19,19 +19,20 @@ if (SET) { SET.scene.updateMatrixWorld(true); SET.scene.traverse((o) => { if (o.
 
 export const WALL_X = -32, GUM_X = 39, BASIL = { x: 5, z: -98 }, SPASS = { x: -34, z: -70 }, MAUS = { x: -19.5, z: -22 };
 
-export function redSquare() {
+// opts: stands (the viewing stands by the wall), wall (skip the wall between z0 and z1: { skip: [z0, z1] })
+export function redSquare({ stands = true, wallSkip = null } = {}) {
   const group = new THREE.Group(), by = new Map(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const put = (name, x, z, yaw = 0, s = 1, y = 0) => { const P = PIECE.get(name); if (!P) return; const g = P.g.clone(); g.applyMatrix4(m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, yaw, 0)), new THREE.Vector3(s, s, s))); if (!by.has(P.map)) by.set(P.map, []); by.get(P.map).push(g); };
   // the cobbles: the whole square and well beyond
   const cob = quad(520, 520, surface('cobbles', '#7c766c', { rep: 1.2 }) || surfMat('concrete', '#8f8a80'), 1); cob.rotation.x = -Math.PI / 2; cob.position.set(0, 0, -40); group.add(cob);
   if (PIECE.size) {
     // the Kremlin wall down the west side, broken by its towers
-    for (let z = -150; z <= 110; z += 20) if (Math.abs(z - SPASS.z) > 9 && Math.abs(z - 50) > 9) put('wall_seg', -34, z);
+    for (let z = -150; z <= 110; z += 20) if (Math.abs(z - SPASS.z) > 9 && Math.abs(z - 50) > 9 && !(wallSkip && z > wallSkip[0] && z < wallSkip[1])) put('wall_seg', -34, z);
     put('spasskaya', SPASS.x, SPASS.z);
     put('spasskaya', -34, 50, 0, 0.86);                 // the Nikolskaya tower at the north end
     put('senate', -66, -16);
     put('mausoleum', MAUS.x, MAUS.z);
-    for (const z of [-2, 8, 18, 28, -46]) put('stand', -27.5, z);
+    if (stands) for (const z of [-2, 8, 18, 28, -46]) put('stand', -27.5, z);
     // GUM along the east side: bays, with its entrance towers in the middle and at the ends
     for (let z = -125; z <= 85; z += 10) put([-125, -25, -15, 85].includes(z) ? 'gum_tower' : 'gum_bay', GUM_X, z);
     put('basil', BASIL.x, BASIL.z, 0, 1.3);

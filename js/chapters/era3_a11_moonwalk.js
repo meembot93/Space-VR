@@ -12,13 +12,15 @@
 //    laser from Earth and count to two and a half). The little packet for the fallen, both sides.
 // 6. Neil jogs alone to the rim of Little West crater. (Adults collect rocks with the scoop.)
 import * as THREE from 'three';
+import { outlook } from '../era3/outlook.js';
+import { wallArt, hang, dressHome } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, tvSet } from '../era3/base.js';
 import { person, sit, wear } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { envMap, click, beep, clank } from '../era3/fx.js';
 import { earthSpace, moonGround } from '../era3/worlds.js';
-import { room, surfMat, desk, chair, sofa, armchair, rug, lampStand, curtains, picture } from '../era3/sets.js';
+import { room, surfMat, desk, chair, sofa, armchair, rug, lampStand, curtains, picture, shelf } from '../era3/sets.js';
 import { holdProp, walkToward } from '../people.js';
 import { glowSprite, skyLevel } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
@@ -179,6 +181,8 @@ export default class A11Moonwalk extends Chapter3 {
   buildHome() {
     const R = room(5.5, 4.6, 2.6, { floor: surfMat('carpet', '#6a5a48'), wall: surfMat('wallpaper', '#9aa88a'), ceil: surfMat('plaster', '#ece4d4'), windows: [{ side: 'e', at: 0.6, y: 0.9, w: 1.3, h: 1.2 }], doors: [{ side: 'w', at: 1.2, w: 0.9, h: 2.1 }], skirt: 0x3a2a1e, outside: surfMat('brick'), thick: 0.2 });
     const g = R.group, k = new Kit();
+    dressHome(g, { w: 5.5, d: 4.6 }, { seed: 3, skip: ['w'] });
+    outlook(g, { w: 5.5, d: 4.6 }, 'e', 'suburb', { night: true, seed: 12 });
     rug(k, 0, 0.4, 0, { w: 2.6, d: 1.8, col: 0x5a3a28 });
     sofa(k, 0, 1.5, Math.PI, { col: 0x8a6a3a, w: 2.0 }); armchair(k, 1.9, 0.6, Math.PI + 0.7, { col: 0x5a6a7a });
     lampStand(k, -1.6, 1.8, { h: 1.5 }); curtains(k, R.windows[0], { col: 0xc8a060 });
@@ -203,6 +207,24 @@ export default class A11Moonwalk extends Chapter3 {
     const g = R.group, k = new Kit();
     k.box(2.6, 0.75, 0.9, 0x6a7a8a, [0, 0.375, -1.0]); k.box(2.7, 0.04, 1.0, 0x8a9aa8, [0, 0.77, -1.0]);
     for (const x of [-0.5, 0.5]) k.box(0.22, 0.05, 0.3, 0x222222, [x, 0.8, -1.2]);
+    // a working TV studio, not a black box: two pedestal cameras on the desk, a lighting grid, the ON AIR
+    // sign, a floor monitor, cue cards, cables, wall clocks for the world's cities
+    { const RM = { w: 7, d: 6 };
+      const cam = (x, z, yaw) => { const c = Math.cos(yaw), sn = Math.sin(yaw), at = (dx, dy, dz) => [x + dx * c + dz * sn, dy, z - dx * sn + dz * c];
+        k.cyl(0.42, 0.46, 0.14, 14, 0x3a3e44, [x, 0.07, z]); k.cyl(0.09, 0.11, 1.15, 10, 0x8a8e92, [x, 0.72, z]); k.cyl(0.3, 0.3, 0.03, 16, 0x2a2a2e, [x, 0.95, z]);
+        k.box(0.36, 0.42, 0.78, 0x4a5058, at(0, 1.52, 0), [0, yaw, 0]); k.box(0.3, 0.2, 0.3, 0x2a2e34, at(0, 1.83, 0.18), [0, yaw, 0]); k.box(0.26, 0.16, 0.02, 0x9ab8c8, at(0, 1.83, 0.335), [0, yaw, 0]);
+        for (const [dx, dy, rr] of [[-0.09, 1.6, 0.06], [0.09, 1.6, 0.05], [-0.09, 1.44, 0.045], [0.09, 1.44, 0.055]]) k.cyl(rr, rr, 0.22, 10, 0x1a1a1e, at(dx, dy, -0.48), [Math.PI / 2, yaw, 0]);
+        k.box(0.3, 0.16, 0.02, 0xe8e4d8, at(0, 1.5, 0.4), [0, yaw, 0]); k.cyl(0.015, 0.015, 0.6, 5, 0x8a8e92, at(0.26, 1.35, 0.3), [0.9, yaw, 0]);
+        k.box(0.02, 0.03, 0.2, 0xd02018, at(0, 1.76, -0.3), [0, yaw, 0]); };
+      cam(-1.7, 0.6, Math.atan2(-1.7, -1.6) + Math.PI); cam(1.9, 0.2, Math.atan2(1.9, -1.2) + Math.PI);
+      for (const z of [-1.2, 0.6, 2.2]) { k.cyl(0.025, 0.025, 6.6, 6, 0x2a2a2e, [0, 2.95, z], [0, 0, Math.PI / 2]); for (let i = 0; i < 5; i++) { const x = -2.6 + i * 1.3; k.cyl(0.11, 0.14, 0.26, 10, 0x1e1e22, [x, 2.76, z], [z < 0 ? 0.5 : -0.4, 0, 0]); k.cyl(0.1, 0.1, 0.02, 10, z < 0.7 ? 0xfff0c8 : 0x3a3a3e, [x, 2.66, z + (z < 0 ? 0.07 : -0.05)], [z < 0 ? 0.5 : -0.4, 0, 0]); } }
+      k.box(0.7, 0.5, 0.5, 0x3a3e44, [-2.7, 0.55, 1.6], [0, 0.6, 0]); k.box(0.56, 0.38, 0.02, 0x8aa0b0, [-2.52, 0.57, 1.36], [0, 0.6, 0]); k.box(0.6, 0.3, 0.45, 0x2a2a2e, [-2.7, 0.15, 1.6], [0, 0.6, 0]);
+      k.cyl(0.02, 0.02, 1.5, 5, 0x8a8e92, [2.6, 0.75, 1.9]); k.box(0.7, 0.9, 0.03, 0xf0ece0, [2.6, 1.55, 1.9], [0, -0.7, 0]); for (let i = 0; i < 6; i++) k.box(0.5, 0.03, 0.035, 0x2a2a2a, [2.6, 1.85 - i * 0.12, 1.88], [0, -0.7, 0]);
+      for (let i = 0; i < 5; i++) k.box(0.04, 0.02, 2.2 + i * 0.3, 0x141416, [-1.5 + i * 0.8, 0.012, 1.6], [0, 0.3 - i * 0.22, 0]);
+      hang(g, wallArt('sign', { w: 0.9, h: 0.3, text: 'ON AIR', bg: '#c02018', fg: '#fff4e0', lit: true, glow: 1.1 }), RM, 's', 0, 2.75);
+      [['NEW YORK', -2.4], ['HOUSTON', -1.6], ['LONDON', 1.6], ['MOSCOW', 2.4]].forEach(([t, at], i) => { hang(g, wallArt('clock', { w: 0.42, seed: 40 + i }), RM, 's', at, 2.3); hang(g, wallArt('sign', { w: 0.5, h: 0.12, text: t, bg: '#2a3040', fg: '#e8e4d0' }), RM, 's', at, 1.98); });
+      hang(g, wallArt('worldmap', { w: 2.4, h: 1.4, seed: 6, px: 512, text: 'APOLLO 11 FLIGHT PATH' }), RM, 'w', 0.4, 1.8); hang(g, wallArt('status', { w: 1.6, h: 1.3, seed: 7, text: 'RUNDOWN' }), RM, 'e', 0.6, 1.8);
+      hang(g, wallArt('photo', { w: 0.9, h: 0.7, seed: 9 }), RM, 'e', -1.6, 1.8); hang(g, wallArt('poster', { w: 0.8, h: 1.2, seed: 5, text: 'SATURN V' }), RM, 'w', -1.9, 1.7); }
     g.add(k.mesh(FLAT));
     const back = picture(5.5, 2.2, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a2a4a'); gr.addColorStop(1, '#0a1428'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
       c.fillStyle = '#f0f0f0'; c.font = `bold ${h * 0.18 | 0}px sans-serif`; c.textAlign = 'center'; c.fillText('MAN ON THE MOON', w * 0.56, h * 0.36); c.font = `${h * 0.1 | 0}px sans-serif`; c.fillStyle = '#c8d4e8'; c.fillText('THE EPIC JOURNEY OF APOLLO 11', w * 0.56, h * 0.55);
@@ -220,11 +242,26 @@ export default class A11Moonwalk extends Chapter3 {
   buildOval() {
     const R = room(7.5, 6, 3.4, { floor: surfMat('carpet', '#2a3a6a'), wall: surfMat('plaster', '#e8e0c8'), ceil: surfMat('plaster', '#f4f0e4'), windows: [{ side: 'n', at: -1.4, y: 0.6, w: 1.1, h: 2.2 }, { side: 'n', at: 0, y: 0.6, w: 1.1, h: 2.2 }, { side: 'n', at: 1.4, y: 0.6, w: 1.1, h: 2.2 }], skirt: 0xd8d0b8, thick: 0.2 });
     const g = R.group, k = new Kit();
+    outlook(g, { w: 7.5, d: 6 }, 'n', 'lawn', { night: true, seed: 3, floor: 1.2 });
     desk(k, 0, -1.6, 0, { w: 2.0, d: 0.9, col: 0x4a2a18 }); chair(k, 0, -2.3, 0, { col: 0x3a2418, seat: 0x2a2a2a, h: 0.5 });
     rug(k, 0, 0.6, 0, { w: 4, d: 3, col: 0x2a3a6a, border: 0xd8c060 });
     for (const wn of R.windows) curtains(k, wn, { col: 0xc8a040 });
     k.cyl(0.015, 0.015, 2.2, 6, 0xc8a040, [-1.9, 1.1, -2.6]); k.cyl(0.015, 0.015, 2.2, 6, 0xc8a040, [1.9, 1.1, -2.6]);
     k.box(0.12, 0.1, 0.18, 0x1a1a1a, [0.5, 0.82, -1.5]);   // the telephone
+    // the room itself: portraits in gilt frames, the fireplace with Washington over the mantel, two sofas
+    // facing each other, doors, wall lamps, bookshelves, a grandfather clock
+    { const RM = { w: 7.5, d: 6 };
+      k.box(1.7, 1.25, 0.3, 0xf0ece0, [0, 0.625, 2.83]); k.box(1.0, 0.8, 0.32, 0x1a1614, [0, 0.4, 2.82]); k.box(1.95, 0.08, 0.42, 0xf4f0e4, [0, 1.29, 2.78]); for (const sx of [-1, 1]) k.box(0.16, 1.25, 0.34, 0xe8e4d8, [sx * 0.78, 0.625, 2.82]);
+      for (let i = 0; i < 3; i++) k.cyl(0.05, 0.05, 0.7, 6, 0x3a2a1a, [-0.25 + i * 0.25, 0.1 + (i % 2) * 0.08, 2.7], [0, 0, Math.PI / 2 + 0.2 * (i - 1)]);
+      k.box(0.12, 0.2, 0.1, 0xc8a040, [-0.6, 1.43, 2.78]); k.box(0.12, 0.2, 0.1, 0xc8a040, [0.6, 1.43, 2.78]); k.cyl(0.07, 0.05, 0.22, 8, 0x2a4a7a, [0, 1.44, 2.78]);
+      hang(g, wallArt('portrait', { w: 1.0, h: 1.3, seed: 1, px: 256 }), RM, 's', 0, 2.25);
+      hang(g, wallArt('landscape', { w: 1.1, h: 0.75, seed: 14 }), RM, 's', 2.4, 1.9); hang(g, wallArt('landscape', { w: 1.1, h: 0.75, seed: 15 }), RM, 's', -2.4, 1.9);
+      for (const side of ['e', 'w']) { hang(g, wallArt('portrait', { w: 0.8, h: 1.05, seed: side === 'e' ? 3 : 5, px: 256 }), RM, side, 1.2, 2.0); hang(g, wallArt('landscape', { w: 1.3, h: 0.8, seed: side === 'e' ? 22 : 27 }), RM, side, -0.6, 2.0); }
+      for (const sx of [-1, 1]) { sofa(k, sx * 1.75, 1.0, -sx * Math.PI / 2, { col: 0xd8c890, w: 2.0 }); k.box(0.45, 0.55, 0.45, 0x4a2a18, [sx * 1.75, 0.275, 2.35]); k.cyl(0.1, 0.13, 0.3, 10, 0xe8e0c8, [sx * 1.75, 0.7, 2.35]); k.cyl(0.2, 0.12, 0.2, 12, 0xf4e8c0, [sx * 1.75, 0.95, 2.35]);
+        const x = sx * 3.7; k.box(0.08, 2.2, 1.0, 0xf0ece0, [x, 1.1, -1.6]); k.box(0.1, 2.3, 0.08, 0xe0d8c0, [x, 1.15, -2.14]); k.box(0.1, 2.3, 0.08, 0xe0d8c0, [x, 1.15, -1.06]); k.box(0.1, 0.1, 1.16, 0xe0d8c0, [x, 2.3, -1.6]); k.cyl(0.025, 0.025, 0.08, 8, 0xc8a040, [x - sx * 0.07, 1.05, -1.25], [0, 0, Math.PI / 2]);
+        for (const z of [0.4, 2.2]) { k.box(0.06, 0.2, 0.08, 0xc8a040, [x - sx * 0.03, 2.0, z]); k.cyl(0.05, 0.035, 0.12, 8, 0xfff0c8, [x - sx * 0.09, 2.12, z]); } }
+      shelf(k, -3.0, 2.82, Math.PI, { w: 1.1, h: 2.1, col: 0xf0ece0, seed: 8 }); shelf(k, 3.0, 2.82, Math.PI, { w: 1.1, h: 2.1, col: 0xf0ece0, seed: 9 });
+      k.box(0.45, 2.1, 0.3, 0x4a2a18, [3.45, 1.05, 1.4]); k.cyl(0.14, 0.14, 0.02, 14, 0xf0e8d0, [3.29, 1.75, 1.4], [0, 0, Math.PI / 2]); k.box(0.02, 0.6, 0.04, 0xc8a040, [3.3, 1.0, 1.4]); }
     g.add(k.mesh(FLAT));
     for (const [x, draw] of [[-1.9, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#fff' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); } c.fillStyle = '#3c3b6e'; c.fillRect(0, 0, w * 0.4, h * 0.54); }], [1.9, (c, w, h) => { c.fillStyle = '#1a2a6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e0c0'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.22, 0, 7); c.fill(); }]]) {
       const f = picture(0.8, 1.1, draw, { frame: 0xc8a040 }); f.position.set(x + (x < 0 ? 0.4 : -0.4), 1.6, -2.6); g.add(f);

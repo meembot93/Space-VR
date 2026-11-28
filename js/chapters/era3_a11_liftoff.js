@@ -10,6 +10,7 @@
 //    the escape tower flies off with the window cover: sunlight and the curve of the Earth;
 //    orbit, and a pen floats up off the panel.
 import * as THREE from 'three';
+import { wallArt, hang } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear, Crowd, rows } from '../era3/folk.js';
@@ -18,7 +19,7 @@ import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, roar, bang, clank, applause, beep } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, picture, floodTower } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, kscDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, PAD_Y } from '../era3/saturn.js';
 import { holdProp } from '../people.js';
 import { glowSprite, rumble } from '../wow/fx.js';
@@ -86,7 +87,18 @@ export default class A11Liftoff extends Chapter3 {
     const banner = picture(4.6, 0.6, (c, w, h) => { c.fillStyle = '#1a2a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0ece0'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.fillText('APOLLO 11  ·  FIRING ROOM 1', w / 2, h * 0.72); }, { px: 1024, frame: 0x3a3a3a });
     banner.position.set(0, 5.95, 11.9); banner.rotation.y = Math.PI; g.add(banner);
     // outside the windows: the Cape, five kilometres of flat scrub, and Pad 39A
-    const O = this.lccOut = this.outdoors(g, PAD_LCC);
+    // (the firing room is on the third floor, so the land lies ten metres below the sill)
+    const out = new THREE.Group(); out.position.y = -10; g.add(out);
+    const O = this.lccOut = this.outdoors(out, PAD_LCC);
+    out.add(kscDressing({ pad: PAD_LCC, you: { x: 0, z: -40 }, seed: 13, site: false, vab: { x: -160, z: 420 } }).group);
+    // the walls: the big status boards and event lists at the back, plots and clocks down the sides, the doors
+    { const RM = { w: W, d: Dp }, wk = new Kit();
+      for (let i = 0; i < 4; i++) hang(g, wallArt('status', { w: 5.4, h: 2.6, seed: 40 + i, px: 512, text: ['LAUNCH VEHICLE STATUS', 'SPACECRAFT STATUS', 'PROPELLANT LOADING', 'RANGE AND WEATHER'][i] }), RM, 's', -10.5 + i * 7, 3.6);
+      hang(g, wallArt('clock', { w: 0.9, seed: 2 }), RM, 's', -14.8, 5.8); hang(g, wallArt('clock', { w: 0.9, seed: 3 }), RM, 's', 14.8, 5.8);
+      for (const sd of ['e', 'w']) { hang(g, wallArt('graph', { w: 3.2, h: 2.0, seed: sd === 'e' ? 5 : 6, px: 512 }), RM, sd, -5.5, 3.6); hang(g, wallArt('worldmap', { w: 4.0, h: 2.2, seed: sd === 'e' ? 7 : 8, px: 512, text: sd === 'e' ? 'TRACKING STATIONS' : 'LAUNCH AZIMUTH 72°' }), RM, sd, 0.2, 3.7); hang(g, wallArt('status', { w: 2.6, h: 1.8, seed: sd === 'e' ? 9 : 10, text: sd === 'e' ? 'COUNTDOWN EVENTS' : 'HOLD POINTS' }), RM, sd, 5.2, 3.5);
+        hang(g, wallArt('sign', { w: 1.0, h: 0.28, text: 'EXIT', bg: '#1a5a2a', fg: '#f4f4e8' }), RM, sd, 9.6, 2.5); const x = (sd === 'e' ? 1 : -1) * (W / 2 - 0.06), z = sd === 'e' ? 9.6 : -9.6; wk.box(0.06, 2.2, 1.7, 0x6a6e72, [x, 1.1, z]); wk.box(0.07, 2.0, 0.03, 0x3a3a3a, [x, 1.1, z]); for (const o of [-0.5, 0.5]) wk.box(0.08, 0.5, 0.3, 0x22323e, [x, 1.55, z + o]); }
+      for (const x of [-16.2, 16.2]) for (const z of [3, 6.5, 10]) { wk.box(0.7, 1.9, 0.9, 0x5a6068, [x, 0.95, z]); wk.box(0.04, 0.5, 0.7, 0x9adca8, [x - Math.sign(x) * 0.37, 1.45, z]); } for (let i = 0; i < 12; i++) wk.box(0.9, 0.04, 0.9, 0xfff4d8, [-13.75 + (i % 6) * 5.5, H - 0.03, -4 + Math.floor(i / 6) * 9]);
+      g.add(wk.mesh(FLAT)); }
     // the people: rows of engineers at the consoles (one crowd, few draw calls), and the named few
     const spots = [];
     tiers.forEach((z, j) => { for (let x = -15; x <= 15; x += 1.1) { if (Math.abs(x) < 1.2 || (j === 0 && Math.abs(x - 3) < 1.5)) continue; spots.push({ x: x + (Math.random() - 0.5) * 0.2, y: j * 0.25, z: z + 0.7, yaw: Math.PI }); } });
@@ -132,7 +144,7 @@ export default class A11Liftoff extends Chapter3 {
     g.add(k.mesh(FLAT));
     // the crowd: hundreds of people along the shore, watching (cheering when it goes)
     const spots = [...rows({ x0: -45, x1: 45, z0: 1.2, rows: 6, gap: 1.0, depth: 1.1, yaw: Math.PI, jit: 0.5, seed: 2321 }), ...rows({ x0: -40, x1: -4, z0: -7, rows: 6, gap: 1.0, depth: 1.0, yaw: Math.PI, jit: 0.5, seed: 2323 }), ...rows({ x0: 4, x1: 40, z0: -7, rows: 6, gap: 1.0, depth: 1.0, yaw: Math.PI, jit: 0.5, seed: 2324 })];
-    spots.forEach((p) => { p.yaw = Math.PI + (Math.random() - 0.5) * 0.3; });
+    spots.forEach((p) => { p.yaw = Math.PI + (Math.random() - 0.5) * 0.3; p.x += (Math.random() - 0.5) * 0.9; p.z += (Math.random() - 0.5) * 1.3; });   // a loose crowd, not ranks
     this.beachCrowd = new Crowd(spots, { seed: 2322, who: ['man_casual', 'woman_summer', 'girl', 'boy', 'woman_dress', 'man_casual', 'woman_older', 'reporter'] }); g.add(this.beachCrowd.group);
     this.kids = [0, 1].map((i) => { const P = makeFolk({ kind: 'kid', coat: [0xd84040, 0x4080d0][i], girl: i === 1, seed: 2330 + i }); P.g.position.set(-1.2 + i * 2.6, 0, -2.2); P.g.rotation.y = Math.PI; P.look = V(PAD_BEACH.x, 120, PAD_BEACH.z); g.add(P.g); return P; });
     this.people.push(...this.kids);

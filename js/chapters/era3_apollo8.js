@@ -17,6 +17,8 @@
 // 9. A flashback to Rice Stadium (Kennedy describes the fiery return), then the capsule plunging
 //    through the air in its fireball, and splashdown in the dark Pacific. The telegram.
 import * as THREE from 'three';
+import { dressMCC, dressHome, wallArt, hang, filingCabinets, coatRack, waterCooler } from '../era3/dressing.js';
+import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -25,7 +27,7 @@ import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun, moonGlobe } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, sofa, armchair, rug, lampStand, picture, curtains, floodTower } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y } from '../era3/saturn.js';
 import { holdProp } from '../people.js';
 import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
@@ -76,6 +78,15 @@ export default class Apollo8 extends Chapter3 {
     for (let i = 0; i < 5; i++) { k.box(0.3, 0.05, 0.24, [0x2a4a8a, 0xe8e4d8, 0x8a2a2a][i % 3], [-0.4 + (i % 2) * 0.02, 0.785 + i * 0.05, 1.6 + (i % 2) * 0.03], [0, i * 0.1, 0]); }   // a stack of binders
     k.cyl(0.04, 0.035, 0.1, 8, 0xe8e8e0, [0.45, 0.81, -0.6]); k.cyl(0.04, 0.035, 0.1, 8, 0xe8e8e0, [-0.4, 0.81, 1.1]);
     g.add(k.mesh(FLAT));
+    outlook(g, { w: 9, d: 7 }, 'e', 'campus', { floor: 4, seed: 3 });
+    // a working NASA meeting room: flight charts, crew portraits, the mission patch wall, cabinets, the door
+    { const RM = { w: 9, d: 7 }, k = new Kit();
+      hang(g, wallArt('worldmap', { w: 2.6, h: 1.4, seed: 5, text: 'TRACKING NETWORK' }), RM, 's', 0, 1.8); hang(g, wallArt('status', { w: 1.5, h: 1.1, seed: 2, text: 'APOLLO SCHEDULE 1968' }), RM, 's', -2.6, 1.8); hang(g, wallArt('poster', { w: 0.9, h: 1.3, seed: 8, text: 'APOLLO' }), RM, 's', 2.5, 1.75);
+      for (let i = 0; i < 3; i++) hang(g, wallArt('portrait', { w: 0.42, h: 0.54, seed: 30 + i }), RM, 'w', -0.3 - i * 0.6, 1.85); hang(g, wallArt('clock', { w: 0.44, seed: 2 }), RM, 'n', 3.2, 2.5); hang(g, wallArt('notice', { w: 0.9, h: 0.7, seed: 4 }), RM, 'n', -3.4, 1.7); hang(g, wallArt('photo', { w: 0.8, h: 0.6, seed: 9 }), RM, 'e', 0.1, 2.75);
+      hang(g, wallArt('sign', { w: 0.9, h: 0.22, text: 'ROOM 966', bg: '#2a2a2a', fg: '#e8e4d8' }), RM, 'w', -2.4, 2.3);
+      k.box(0.06, 2.1, 0.95, 0x6a4a2a, [-4.46, 1.05, 2.4]); k.box(0.08, 2.2, 0.08, 0x3a2a1a, [-4.45, 1.1, 1.88]); k.box(0.08, 2.2, 0.08, 0x3a2a1a, [-4.45, 1.1, 2.92]); k.box(0.08, 0.08, 1.1, 0x3a2a1a, [-4.45, 2.18, 2.4]); k.ball(0.035, 0, 0xc8b060, [-4.4, 1.0, 2.05]);
+      filingCabinets(k, -2.6, 3.18, Math.PI, 3); filingCabinets(k, 3.0, 3.18, Math.PI, 2, { col: 0x5a6a72 }); coatRack(k, -4.0, 3.0); waterCooler(k, 4.1, 3.0);
+      k.cyl(0.02, 0.02, 2.3, 6, 0xc8b060, [-4.1, 1.15, -3.0]); k.cyl(0.16, 0.2, 0.06, 10, 0xc8b060, [-4.1, 0.03, -3.0]); k.box(0.5, 0.9, 0.04, 0xb02030, [-3.9, 1.75, -3.0], [0, 0.4, 0.06]); k.box(0.24, 0.42, 0.045, 0x1e2e6a, [-4.0, 2.0, -3.04], [0, 0.4, 0.06]); g.add(k.mesh(FLAT)); }   // the Manned Spacecraft Center outside
     // the board: Earth, the Moon, and the figure-of-eight path drawing itself in chalk
     const bTex = canvasTex(920, 300, (c, w, h) => drawBoard(c, w, h, 0));
     const board = quad(4.5, 1.47, new THREE.MeshLambertMaterial({ map: bTex })); board.position.set(0, 1.75, -3.405); g.add(board); this.bTex = bTex;
@@ -110,6 +121,8 @@ export default class Apollo8 extends Chapter3 {
     const S = sea({ size: 9000, col: 0x2a4a6a, sky: 0xe8c8a8, sun: V(0.95, 0.12, 0.1) }); S.position.set(4800, -1.2, 0); g.add(S); this.armSea = S;
     for (const [x, z] of [[-80, -60], [80, -60], [0, 90], [-60, 70]]) floodTower(k, x, z, Math.atan2(-x, -z), 30);
     k.box(70, 1.5, 60, 0x9a968c, [0, 0.75, -6]); k.box(40, 6, 30, 0xb8b4a8, [-140, 3, -120]); k.box(6, 18, 6, 0xd8d8d0, [180, 9, 60]);
+    // from up here you see the whole spaceport: the crawlerway running back to the Vehicle Assembly Building
+    g.add(kscDressing({ pad: { x: 0, z: 0 }, you: { x: 0, z: -14 }, seed: 21, site: false, basin: false, vab: { x: -2300, z: 700 }, crawler: [{ x: -60, z: 6 }, { x: -700, z: 40 }, { x: -1500, z: 420 }, { x: -2060, z: 640 }] }).group);
     g.add(k.mesh(FLAT));
     const T = copy(M.launch_tower, envMap('dawn'), 0.8); g.add(T);
     const SV = saturnStack(M, envMap('dawn'), 1.0); SV.position.y = PAD_Y; g.add(SV);
@@ -201,7 +214,7 @@ export default class Apollo8 extends Chapter3 {
   // ---------- 5, 8. Mission Control at Christmas ----------
   buildMCC() {
     const g = new THREE.Group();
-    g.add(copy(M.mission_control, envMap('room'), 0.6));
+    g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 2, mission: 'APOLLO 8' });
     this.ctl = [];
     const seats = [[-4.5, 3.8], [1.5, 3.8], [4.5, 3.8], [-3.0, 1.8], [0.0, 1.8], [3.0, 1.8]];
     seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 820 + i }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
@@ -293,8 +306,10 @@ export default class Apollo8 extends Chapter3 {
     for (const P of this.family.slice(3)) P.g.position.y = 0.35 - 0.44 * (1.25 / 1.74);
     this.people.push(...this.family);
     // snow falling outside the window
-    const view = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(512, 220, (c, w, h) => { c.fillStyle = '#1a2234'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8ccd8'; c.fillRect(0, h * 0.6, w, h); const rr = rng(4); for (let i = 0; i < 5; i++) { const x = 20 + i * 110; c.fillStyle = '#2a2a3a'; c.fillRect(x, h * 0.38, 70, h * 0.22); c.fillStyle = '#f8d890'; c.fillRect(x + 10, h * 0.44, 10, 10); c.fillRect(x + 45, h * 0.44, 10, 10); for (let j = 0; j < 8; j++) { c.fillStyle = ['#ff4040', '#40ff60', '#4080ff', '#ffd040'][j % 4]; c.fillRect(x + j * 9, h * 0.37, 3, 3); } } }) }));
-    view.position.set(1.6, 1.4, -6.5); g.add(view);
+    outlook(g, { w: 6, d: 5 }, 'n', 'suburb', { snow: true, night: true, seed: 8, at: 1.6 });
+    dressHome(g, { w: 6, d: 5 }, { seed: 4, skip: ['w', 'n'], month: 'DECEMBER 1968', side: 1 });
+    { const RM = { w: 6, d: 5 }; hang(g, wallArt('clock', { w: 0.34, seed: 6 }), RM, 'n', -0.4, 2.05); hang(g, wallArt('calendar', { w: 0.3, h: 0.42, seed: 3, text: 'DECEMBER 1968' }), RM, 'n', -1.2, 1.7); hang(g, wallArt('landscape', { w: 0.8, h: 0.6, seed: 12 }), RM, 'w', -0.9, 1.75); hang(g, wallArt('landscape', { w: 1.0, h: 0.6, seed: 15 }), RM, 'e', 1.0, 1.75);
+      const hk = new Kit(); for (let i = 0; i < 9; i++) hk.box(0.1, 0.16, 0.012, [0xb02020, 0xf0f0e8, 0x2a6a3a][i % 3], [-0.9 + i * 0.22, 2.32 - Math.sin(i / 8 * Math.PI) * 0.12, 2.47], [0, 0, (i % 2 ? 0.1 : -0.1)]); g.add(hk.mesh(FLAT)); }
     this.addScene('home', { group: g, bounds: 0.8, indoors: true, place: { lat: 41.5, year: 1968, sunLon: 273 }, amb: 0.05, fogFar: 300,
       sky: () => { this.G.sky.set(300, -30); this.lamp.position.set(1.4, 1.7, 2.0); this.lamp.intensity = 1.0; this.lamp.distance = 6; this.lamp2.position.set(0, 0.9, -1.6); this.lamp2.color.setHex(0xb8c8ff); this.lamp2.intensity = 0.8 + 0.2 * Math.sin(this.t * 7); this.lamp2.distance = 4; },
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },

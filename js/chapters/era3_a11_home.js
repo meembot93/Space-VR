@@ -7,9 +7,12 @@
 // 4. On USS Hornet: the crew wave through the window of the sealed trailer; the President greets them.
 // 5. Huntsville, Alabama: the crowd lifts Wernher von Braun onto their shoulders.
 import * as THREE from 'three';
+import { streetFronts } from '../era3/outlook.js';
+import { grove } from '../trees.js';
+import { shipPiece } from '../era3/ships.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo } from '../era3/base.js';
-import { person, sit, wear } from '../era3/folk.js';
+import { person, sit, wear, Crowd } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
 import { envMap, flameMesh, cabinRumble, clank, beep, wave } from '../era3/fx.js';
@@ -126,7 +129,7 @@ export default class A11Home extends Chapter3 {
     this.swim = ['frogman', 'frogman', 'frogman'].map((w, i) => { const P = person(g, w, V(0, -99, 0), 0); return P; });
     this.people.push(...this.swim);
     this.heli = new THREE.Group(); const hk = new Kit(); hk.ball(1.4, 1, 0x3a4a5a, [0, 0, 0], 0, [1.6, 1, 1]); hk.cyl(0.25, 0.15, 5, 6, 0x3a4a5a, [0, 0.2, 4], [Math.PI / 2, 0, 0]); hk.box(9, 0.06, 0.4, 0x222222, [0, 1.6, 0]); hk.box(0.4, 0.06, 9, 0x222222, [0, 1.6, 0]);
-    this.heli.add(hk.mesh(FLAT)); g.add(this.heli);
+    { const sk = shipPiece('sea_king', { y: -2.4 }); this.heli.add(sk || hk.mesh(FLAT)); } g.add(this.heli);
     this.addScene('sea', { group: g, bounds: 0.6, place: { lat: 13.3, year: 1969, sunLon: 121 }, amb: 0.5, fogFar: 4000, mist: 0.05,
       height: () => 0.6,
       sky: () => { this.G.sky.set(80, 42); this.key.position.set(40, 70, -30); this.key.target.position.set(0, 0, -30); this.key.intensity = 2.6; },
@@ -168,7 +171,21 @@ export default class A11Home extends Chapter3 {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(32, 1, 120), new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.85 })); deck.position.set(0, -0.5, -20); g.add(deck);
     const hull = new THREE.Mesh(new THREE.BoxGeometry(28, 17, 116), new THREE.MeshStandardMaterial({ color: 0x6a7074, roughness: 0.8 })); hull.position.set(0, -9.5, -20); g.add(hull);
     const k = new Kit();
-    k.box(5, 12, 20, 0x7a8084, [13, 6, -26]); k.box(3, 4, 8, 0x7a8084, [13, 14, -26]); k.cyl(0.2, 0.2, 10, 6, 0x5a5e60, [13, 21, -26]);   // the island, mast
+    { const isl = shipPiece('carrier_island', { x: 12.6, z: -26 });   // the island: bridges, funnel, tripod mast, the big 12 (Blender set)
+      if (isl) g.add(isl); else { k.box(5, 12, 20, 0x7a8084, [13, 6, -26]); k.box(3, 4, 8, 0x7a8084, [13, 14, -26]); k.cyl(0.2, 0.2, 10, 6, 0x5a5e60, [13, 21, -26]); }
+      for (const [x, z, yaw] of [[-8.5, -44, 0.5], [-7.5, -62, 0.35], [5, 26, -2.6]]) { const h = shipPiece('sea_king', { x, z, yaw }); if (h) g.add(h); } }
+    // a working flight deck: catwalks and whip aerials along the edges, arrestor wires, yellow deck tractors,
+    // the crash crane, chocks and tie-down chains, fire carts, the deck-edge elevator, the bow's big 12
+    for (const sx of [-1, 1]) { k.box(1.6, 0.1, 118, 0x4a4e52, [sx * 16.8, -0.9, -20]); for (let i = 0; i < 40; i++) { k.cyl(0.025, 0.025, 1.0, 4, 0x8a8e92, [sx * 17.55, -0.4, -78 + i * 3]); } k.box(0.04, 0.04, 118, 0x8a8e92, [sx * 17.55, 0.08, -20]); if (sx < 0) for (let i = 0; i < 9; i++) k.cyl(0.02, 0.04, 6.5, 4, 0x8a8e92, [sx * 17.2, 2.2, -70 + i * 12], [0, 0, sx * -0.5]); }
+    for (let i = 0; i < 4; i++) { k.box(31, 0.03, 0.05, 0x1a1a1a, [0, 0.02, 18 + i * 5]); }
+    for (const [x, z, yaw] of [[-11, -14, 0.4], [9, 8, 2.2], [-10, 14, 1.2]]) { k.box(1.5, 0.7, 2.6, 0xd8b030, [x, 0.55, z], [0, yaw, 0]); k.box(1.3, 0.5, 0.9, 0xd8b030, [x - Math.sin(yaw) * 0.6, 1.1, z - Math.cos(yaw) * 0.6], [0, yaw, 0]); for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.3, 0.3, 0.25, 8, 0x1a1a1a, [x + a * 0.75 * Math.cos(yaw) + b * 0.8 * Math.sin(yaw), 0.3, z - a * 0.75 * Math.sin(yaw) + b * 0.8 * Math.cos(yaw)], [0, yaw, Math.PI / 2]); }
+    k.box(3, 1.6, 5, 0xd8b030, [10, 1.2, -46]); k.box(2, 1.6, 2, 0xd8b030, [10, 2.8, -47.2]); k.box(0.5, 0.5, 9, 0xd8b030, [10, 5.2, -43], [-0.45, 0, 0]); for (const a of [-1, 1]) for (const b of [-1.6, 1.6]) k.cyl(0.6, 0.6, 0.5, 10, 0x1a1a1a, [10 + a * 1.5, 0.6, -46 + b], [0, 0, Math.PI / 2]);
+    for (const [x, z] of [[-13, -30], [11.5, -8], [-12, 2]]) { k.box(1.1, 0.9, 0.7, 0xb02a20, [x, 0.6, z]); k.cyl(0.25, 0.25, 0.7, 8, 0xb02a20, [x, 1.2, z], [0, 0, Math.PI / 2]); for (const o of [-0.4, 0.4]) k.cyl(0.18, 0.18, 0.1, 8, 0x1a1a1a, [x + o, 0.18, z + 0.36], [Math.PI / 2, 0, 0]); }
+    k.box(14, 0.06, 16, 0x52565a, [-16.5, 0.0, -34]); for (const [dx, dz, w, d] of [[0, -8, 14, 0.25], [0, 8, 14, 0.25], [7, 0, 0.25, 16]]) k.box(w, 0.02, d, 0xd8b030, [-16.5 + dx, 0.04, -34 + dz]);
+    { const num = new THREE.Mesh(new THREE.PlaneGeometry(12, 16), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, map: canvasTex(256, 340, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#e8e8e0'; c.font = 'bold 300px sans-serif'; c.textAlign = 'center'; c.fillText('12', w / 2, h * 0.84); }) })); num.rotation.x = -Math.PI / 2; num.position.set(0, 0.03, -66); g.add(num); }
+    // the ship's company manning the rail in their whites
+    { const spots = []; for (let i = 0; i < 70; i++) spots.push({ x: -14.6 + (i % 2) * 0.5, y: 0, z: -52 + i * 1.05, yaw: Math.PI / 2 + (i % 3 - 1) * 0.06 }); for (let i = 0; i < 26; i++) spots.push({ x: 9.2, y: 0, z: 2 + i * 1.05, yaw: -Math.PI / 2 - 0.3 });
+      this.railCrew = new Crowd(spots, { seed: 2941, near: 16, who: ['sailor_us'] }); g.add(this.railCrew.group); }
     k.box(0.2, 1.0, 120, 0x9a9e9a, [-16, 0.5, -20]);
     // a bunting-hung platform for the President, a band's music stands, a red carpet to the trailer
     k.box(4, 0.3, 3, 0x6a3a2a, [-3.5, 0.15, -4]); k.box(1.6, 0.04, 6, 0xa02020, [-1.2, 0.02, -2]);
@@ -201,7 +218,7 @@ export default class A11Home extends Chapter3 {
     this.addScene('hornet', { group: g, bounds: 3, place: { lat: 13.3, year: 1969, sunLon: 121 }, amb: 0.5, fogFar: 4000, mist: 0.04,
       sky: () => { this.G.sky.set(100, 35); this.key.position.set(40, 70, -10); this.key.target.position.set(0, 0, -8); this.key.intensity = 2.6; },
       update: (dt, t) => {
-        this.seaH.userData.update?.(t);
+        this.seaH.userData.update?.(t); this.railCrew?.update(t, dt, 'idle');
         this.nixon.pose = this.s.nixon ? 'talk' : 'wave';
         for (const P of this.navy) P.look = this.nixon.g.position.clone().add(V(0, 1.6, 0));
       } });
@@ -210,10 +227,32 @@ export default class A11Home extends Chapter3 {
   // ---------- 5. Huntsville: von Braun on their shoulders ----------
   buildHuntsville() {
     const g = new THREE.Group();
-    g.add(groundPlane({ size: 400, seg: 40, color: (x, z, c) => c.setHex(Math.abs(x) < 6 ? 0x3a3a3c : 0x5a5a52) }));
-    // the courthouse square: brick fronts with lit windows, a banner, street lamps
+    g.add(groundPlane({ size: 400, seg: 40, color: (x, z, c) => c.setHex(Math.abs(x) < 20 && z < 24 ? 0x3a3a3c : 0x4a4a46) }));
+    // the courthouse square at night: shop fronts with lit windows on three sides, the columned county
+    // courthouse with its clock cupola at the head of the street, parked cars, oaks, strings of lights
     const k = new Kit(), r = rng(5);
-    for (let i = 0; i < 7; i++) { const x = -21 + i * 7, h = 7 + r() * 5; k.box(6.6, h, 6, [0x8a4a3a, 0x9a6a4a, 0x7a5a4a, 0xa89a80][i % 4], [x, h / 2, -26]); for (let fy = 0; fy < 3; fy++) for (let fx = 0; fx < 3; fx++) if (h > 2.5 + fy * 2.6) k.box(1, 1.4, 0.05, r() < 0.7 ? 0xf8d890 : 0x2a2a30, [x - 2 + fx * 2, 2 + fy * 2.6, -22.97]); }
+    streetFronts(g, [
+      { style: 'shops', x: -27, z: -10, w: 62, h: 9.5, d: 12, yaw: Math.PI / 2 }, { style: 'shops', x: 27, z: -10, w: 62, h: 10.5, d: 12, yaw: -Math.PI / 2 },
+      { style: 'shops', x: -34, z: 30, w: 50, h: 9, d: 12, yaw: Math.PI }, { style: 'shops', x: 34, z: 30, w: 50, h: 11, d: 12, yaw: Math.PI },
+      { style: 'office', x: -62, z: -52, w: 40, h: 16, d: 14, yaw: 0 }, { style: 'office', x: 60, z: -56, w: 44, h: 20, d: 14, yaw: 0 } ], { night: true });
+    { const CZ = -40, ST = 0xd8d2c0;                      // the courthouse
+      k.box(30, 1.2, 16, 0xb8b2a2, [0, 0.6, CZ]); for (let i = 0; i < 5; i++) k.box(14 - i * 0.0, 0.24, 0.5, 0xc8c2b0, [0, 0.12 + i * 0.24, CZ + 8.2 + (4 - i) * 0.5]);
+      k.box(28, 9, 14, ST, [0, 5.7, CZ]); k.box(29, 0.8, 15, 0xc8c2b0, [0, 10.6, CZ]); k.box(16, 0.7, 4.4, 0xc8c2b0, [0, 10.55, CZ + 8.6]);
+      for (let i = 0; i < 6; i++) { const x = -6.5 + i * 2.6; k.cyl(0.42, 0.5, 8.6, 12, 0xe8e2d2, [x, 5.5, CZ + 9.4]); k.box(1.2, 0.3, 1.2, 0xe8e2d2, [x, 1.35, CZ + 9.4]); k.box(1.1, 0.3, 1.1, 0xe8e2d2, [x, 10.0, CZ + 9.4]); }
+      for (const sg of [-1, 1]) k.box(8.6, 0.5, 4.6, 0xd0cab8, [sg * 4.0, 12.0, CZ + 8.6], [0, 0, sg * 0.36]); k.box(15.4, 2.6, 0.4, ST, [0, 11.4, CZ + 6.6]);
+      for (let fy = 0; fy < 2; fy++) for (let i = 0; i < 8; i++) { const x = -12.2 + i * 3.5; if (Math.abs(x) < 7 && fy === 0) continue; k.box(1.3, 2.6, 0.1, 0xf8d890, [x, 3.4 + fy * 4.0, CZ + 7.03]); k.box(1.6, 0.2, 0.2, 0xe8e2d2, [x, 2.0 + fy * 4.0, CZ + 7.08]); k.box(0.08, 2.6, 0.12, 0x5a5448, [x, 3.4 + fy * 4.0, CZ + 7.06]); }
+      k.box(2.4, 4.2, 0.1, 0x3a2a1a, [0, 3.3, CZ + 7.03]); k.box(2.0, 1.0, 0.12, 0xf8d890, [0, 6.0, CZ + 7.03]);
+      k.box(6, 3, 6, ST, [0, 12.5, CZ]); k.cyl(2.6, 2.8, 3.4, 8, 0xe8e2d2, [0, 15.7, CZ]); k.add(new THREE.SphereGeometry(2.7, 12, 6, 0, 6.3, 0, 1.6), 0x5a8a7a, [0, 17.4, CZ]); k.cyl(0.08, 0.08, 4, 5, 0xc8a040, [0, 21.8, CZ]);
+      k.cyl(1.0, 1.0, 0.1, 16, 0xfff4d0, [0, 15.7, CZ + 2.62], [Math.PI / 2, 0, 0]); k.box(0.06, 0.8, 0.04, 0x1a1a1a, [0, 16.05, CZ + 2.7]); k.box(0.5, 0.06, 0.04, 0x1a1a1a, [0.22, 15.7, CZ + 2.7]);
+      k.box(1.5, 0.95, 0.04, 0xb22234, [0.8, 23.3, CZ]); k.box(0.6, 0.5, 0.05, 0x3c3b6e, [0.35, 23.52, CZ]); }
+    // the lawn round the courthouse, kerbs, parked cars nose-in, a soldier's monument, benches
+    k.box(44, 0.12, 30, 0x3e5a34, [0, 0.06, -40]); for (const sx of [-1, 1]) { k.box(0.3, 0.2, 60, 0x9a968c, [sx * 20.2, 0.1, -6]); k.box(0.3, 0.2, 60, 0x9a968c, [sx * 8.2, 0.1, 6]); }
+    for (let i = 0; i < 22; i++) { const sx = i % 2 ? 1 : -1, z = -34 + Math.floor(i / 2) * 5.4, col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a850][i % 7]; if (r() < 0.2) continue; k.box(4.6, 0.7, 1.8, col, [sx * 17.4, 0.62, z]); k.box(2.3, 0.55, 1.6, col, [sx * 17.2, 1.2, z]); k.box(2.34, 0.36, 1.64, 0x1e2c36, [sx * 17.2, 1.2, z]); for (const a of [-1.5, 1.5]) for (const b of [-0.85, 0.85]) k.cyl(0.33, 0.33, 0.2, 8, 0x141414, [sx * 17.4 + a, 0.33, z + b], [Math.PI / 2, 0, 0]); }
+    k.box(1.6, 1.8, 1.6, 0xb8b2a2, [-13, 0.9, -22]); k.box(1.1, 0.4, 1.1, 0xc8c2b0, [-13, 2.0, -22]); k.cyl(0.25, 0.3, 1.9, 8, 0x5a6a5a, [-13, 3.1, -22]); k.ball(0.22, 1, 0x5a6a5a, [-13, 4.2, -22]);
+    for (const [x, z, yaw] of [[11, -21, 0], [-11, -27, 0], [13, -29, Math.PI / 2]]) { k.box(1.8, 0.08, 0.5, 0x5a3a22, [x, 0.5, z], [0, yaw, 0]); k.box(1.8, 0.5, 0.06, 0x5a3a22, [x - Math.sin(yaw) * 0.25, 0.85, z - Math.cos(yaw) * 0.25], [0, yaw, 0]); }
+    // strings of bulbs across the street and bunting on the lamp posts
+    for (const z of [-18, -11, -3, 4]) { for (let i = 0; i <= 28; i++) { const u = i / 28, x = -7 + u * 14, y = 4.9 - Math.sin(u * Math.PI) * 0.7; k.ball(0.07, 0, [0xfff0c0, 0xff8a70, 0x9ac8ff, 0xfff0c0][i % 4], [x, y, z]); } }
+    { const oaks = []; for (const [x, z] of [[-17, -30], [17, -31], [-15, -48], [15, -49], [-19, -38], [19, -42], [-24, 12], [24, 14]]) oaks.push({ x, y: 0, z, s: 0.9 + r() * 0.3, yaw: r() * 6 }); g.add(grove('deciduousTree', oaks, { seed: 31, detail: 'mid', variants: 3, height: 11 }).group); }
     for (const x of [-7, 7]) for (const z of [-16, -6, 4]) { k.cyl(0.08, 0.1, 4.2, 6, 0x2a2a2a, [x, 2.1, z]); k.ball(0.25, 1, 0xfff0c0, [x, 4.3, z]); }
     g.add(k.mesh(FLAT));
     this.lampGlow = [[-7, -16], [7, -16], [-7, -6], [7, -6], [-7, 4], [7, 4]].map(([x, z]) => { const s = glowSprite(0xffe0a0, 2.2, 0.7); s.position.set(x, 4.3, z); g.add(s); return s; });

@@ -44,6 +44,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const ROCKET_FAR = V(520, 0, -900);   // the rocket from the cottage
+const _snowCol = new THREE.Color(0xe8ecf0);
 const DECK = 31.2;                    // the top platform of the service tower, by Vostok's hatch
 const LAND = V(10, 0, -34);           // where Gagarin comes down in the farm field
 const R7_AT = V(0, 0, -78);          // the rocket, seen from outside as it lifts off
@@ -153,7 +154,23 @@ export default class Gagarin extends Chapter3 {
     g.add(k.mesh(FLAT));
     this.rocket = copy(M.r7_vostok, envMap('day'), 0.9); this.rocket.position.y = 1.8; g.add(this.rocket);
     // the hatch, opened in the nose cover beside the walkway
-    const hatch = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), new THREE.MeshBasicMaterial({ color: 0x101010 })); hatch.position.set(1.33, DECK + 1.0, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
+    // up close the nose cover is real metal: riveted panels, seams, СССР and ВОСТОК stencilled on it, the round
+    // hatch with its bolted ring open on the lit cabin, the cable mast's plugs, a red REMOVE-BEFORE-FLIGHT cover
+    { const skinT = canvasTex(2048, 1024, (c, w, h) => { c.fillStyle = '#e4e6e2'; c.fillRect(0, 0, w, h); const rr = rng(61);
+        for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${rr() < 0.5 ? '120,124,120' : '255,255,255'},${0.03 + rr() * 0.05})`; c.fillRect(rr() * w, rr() * h, 4 + rr() * 40, 30 + rr() * 200); }
+        c.strokeStyle = 'rgba(70,74,72,0.7)'; c.lineWidth = 3; for (let i = 0; i <= 12; i++) { c.beginPath(); c.moveTo(i * w / 12, 0); c.lineTo(i * w / 12, h); c.stroke(); } for (const y of [0.18, 0.5, 0.82]) { c.beginPath(); c.moveTo(0, h * y); c.lineTo(w, h * y); c.stroke(); }
+        c.fillStyle = 'rgba(60,64,62,0.8)'; for (let i = 0; i <= 12; i++) for (let y = 8; y < h; y += 22) { c.beginPath(); c.arc(i * w / 12 + 9, y, 2.4, 0, 7); c.fill(); c.beginPath(); c.arc(i * w / 12 - 9, y, 2.4, 0, 7); c.fill(); } for (const y of [0.18, 0.5, 0.82]) for (let x = 6; x < w; x += 22) { c.beginPath(); c.arc(x, h * y + 9, 2.4, 0, 7); c.fill(); }
+        c.fillStyle = '#b0241c'; c.font = 'bold 150px Georgia, serif'; c.textAlign = 'center'; for (const u of [0.25, 0.75]) c.fillText('СССР', w * u, h * 0.42); c.font = 'bold 84px Georgia, serif'; for (const u of [0.25, 0.75]) c.fillText('ВОСТОК', w * u, h * 0.7);
+        c.fillStyle = '#2a2a2a'; c.font = 'bold 22px sans-serif'; for (let i = 0; i < 12; i++) c.fillText(['ЛЮК', 'НЕ БРАТЬСЯ', 'ЗАПРАВКА', 'КОНТРОЛЬ'][i % 4] + ' ' + (i + 3), (i + 0.5) * w / 12, h * 0.9); });
+      skinT.wrapS = THREE.RepeatWrapping; skinT.offset.x = 0.5;
+      const skin = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.345, 5.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: skinT, roughness: 0.55, metalness: 0.15 })); skin.position.set(0, DECK + 1.2, 0); g.add(skin);
+      const hk = new Kit(), HX = 1.36, HY = DECK + 1.05;
+      hk.cyl(0.52, 0.52, 0.07, 28, 0x8a8e90, [HX, HY, 0], [0, 0, Math.PI / 2]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; hk.cyl(0.022, 0.022, 0.05, 6, 0x4a4e50, [HX + 0.04, HY + Math.cos(a) * 0.47, Math.sin(a) * 0.47], [0, 0, Math.PI / 2]); }
+      hk.cyl(0.5, 0.5, 0.06, 28, 0xc8ccc8, [HX + 0.45, HY - 0.05, -0.95], [0.5, 0.9, Math.PI / 2]); hk.cyl(0.03, 0.03, 0.5, 6, 0x6a6e70, [HX + 0.2, HY, -0.62], [Math.PI / 2, 0.5, 0]);     // the hatch cover swung aside on its arm
+      for (const [dy, dz] of [[1.9, 0.7], [1.9, -0.7], [-1.2, 0.9]]) { hk.box(0.14, 0.3, 0.22, 0x5a5e60, [HX + 0.02, HY + dy, dz]); hk.cyl(0.035, 0.035, 2.4, 6, 0x1a1a1a, [HX + 1.2, HY + dy - 0.2, dz], [0, 0, Math.PI / 2 - 0.15]); }
+      hk.box(0.05, 0.34, 0.5, 0xc02018, [HX, HY - 1.7, 0.2]); hk.box(0.02, 0.6, 0.06, 0xc02018, [HX + 0.04, HY - 2.1, 0.2]);
+      g.add(hk.mesh(FLAT)); }
+    const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.45, 28), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#0c0e0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.42, 4, w * 0.5, h * 0.5, w * 0.5); gl.addColorStop(0, '#5a5a48'); gl.addColorStop(1, '#0c0e0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3e34'; c.fillRect(w * 0.28, h * 0.5, w * 0.44, h * 0.4); c.fillStyle = '#6a5a3a'; c.fillRect(w * 0.33, h * 0.42, w * 0.34, h * 0.12); c.fillStyle = '#1a1c1a'; c.fillRect(w * 0.12, h * 0.2, w * 0.3, h * 0.2); for (let i = 0; i < 10; i++) { c.fillStyle = ['#e8c040', '#40d060', '#e04030'][i % 3]; c.fillRect(w * 0.15 + (i % 5) * w * 0.05, h * 0.24 + Math.floor(i / 5) * h * 0.08, 6, 6); } }) })); hatch.position.set(1.4, DECK + 1.05, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
     this.crowd = new Crowd(rows({ x0: 4, x1: 16, z0: 14, rows: 3, yaw: Math.PI, seed: 3 }), { seed: 9, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd.group); this.crowd.look = V(2, DECK, 0);
     this.yuri2 = person(g, 'gagarin', V(7.2, DECK, 0.3), -Math.PI / 2);
     this.tech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0x3a4a5a, seed: 210 }); this.tech.g.position.set(2.2, DECK, -1.0); this.tech.g.rotation.y = 0.4; g.add(this.tech.g);
@@ -296,11 +313,31 @@ export default class Gagarin extends Chapter3 {
   buildFarm() {
     const g = new THREE.Group(), k = new Kit(), N = noise2(31), N2 = noise2(32);
     // ploughed spring fields in stripes, last snow in the hollows, green coming through
-    g.add(groundPlane({ size: 5000, seg: 150, h: (x, z) => (N(x / 400, z / 400) - 0.5) * 24 * clamp01((Math.hypot(x, z) - 100) / 500), color: (x, z, c) => { const row = Math.sin((x * 0.8 + z * 0.3) * 1.6) * 0.5 + 0.5, m = N2(x / 15, z / 15); if (x + z * 0.4 > 30) c.setRGB(0.36 + m * 0.1, 0.42 + m * 0.12, 0.24); else c.setRGB(0.32 + row * 0.08 + m * 0.05, 0.25 + row * 0.05, 0.18); if (N(x / 9, z / 9) > 0.72) c.lerp(new THREE.Color(0xe8ecf0), 0.8); } }));
+    g.add(groundPlane({ size: 5000, seg: 150, h: (x, z) => (N(x / 400, z / 400) - 0.5) * 24 * clamp01((Math.hypot(x, z) - 100) / 500), color: (x, z, c) => { const m = N2(x / 140, z / 140), gr = clamp01((x + z * 0.4 - 30) / 160 + 0.5); c.setRGB(lerp(0.34 + m * 0.05, 0.36 + m * 0.08, gr), lerp(0.27 + m * 0.04, 0.42 + m * 0.1, gr), lerp(0.18, 0.24, gr)); const sn = clamp01((N(x / 260, z / 260) - 0.62) * 5); if (Math.hypot(x, z) > 60) c.lerp(_snowCol, sn * 0.7); } }));
     // a village beyond: log houses and a few birches
     if (PROPS.has('house_log')) { const P = PROPS.fresh(); const r = rng(4); for (let i = 0; i < 7; i++) P.add('house_log', -140 + i * 26 + r() * 8, 0, -230 - r() * 30, r() * 0.4 - 0.2, { h: 6 }); g.add(P.build()); }
     const r = rng(6);
     g.add(grove('bareTree', Array.from({ length: 16 }, () => ({ x: -200 + r() * 400, z: -200 - r() * 80, s: 0.8 + r() * 0.5 })), { seed: 2 }).group);
+    // the collective farm all round, not just ahead: birch windbreaks between the fields, last year's
+    // haystacks, a tractor with its plough stopped mid-furrow, telegraph poles along the cart track, a well,
+    // more fence lines, a barn and sheds to the south
+    { const rb = rng(61), sp = [];
+      for (let i = 0; i < 26; i++) sp.push({ x: 70 + rb() * 6, y: 0, z: -120 + i * 9 + rb() * 3, s: 0.8 + rb() * 0.4 });
+      for (let i = 0; i < 26; i++) sp.push({ x: -120 + i * 9 + rb() * 3, y: 0, z: 85 + rb() * 6, s: 0.8 + rb() * 0.4 });
+      for (let i = 0; i < 18; i++) sp.push({ x: -95 - rb() * 6, y: 0, z: -60 + i * 9 + rb() * 3, s: 0.8 + rb() * 0.4 });
+      for (const [x, z] of [[14, 9], [17, 12], [-12, 16], [26, -4], [-22, 6]]) sp.push({ x, y: 0, z, s: 0.9 + rb() * 0.3 });
+      g.add(grove('birch', sp, { seed: 61, detail: 'mid', variants: 5, height: 11, bare: 0.5 }).group);
+      for (const [x, z, s2] of [[18, 20, 1], [24, 26, 1.2], [-18, 24, 0.9], [44, -6, 1.1], [-36, -2, 1], [36, 40, 1.3], [-48, 34, 1.1]]) { k.add(new THREE.SphereGeometry(2.2 * s2, 10, 6, 0, 6.283, 0, 1.75), 0xb89a4a, [x, 0.7 * s2, z], [0, x, 0], [1, 1.25, 1]); k.add(new THREE.ConeGeometry(1.4 * s2, 1.6 * s2, 9), 0xa88c40, [x, 3.3 * s2, z]); k.cyl(0.04, 0.04, 1.2, 4, 0x5a4a3a, [x, 4.3 * s2, z]); }
+      { const x = 11, z = 14, yw = 0.5;   // the tractor and plough
+        k.box(1.2, 0.9, 2.6, 0x3a6a4a, [x, 1.25, z], [0, yw, 0]); k.box(1.25, 1.2, 1.2, 0x2e5a3e, [x - Math.sin(yw) * 0.9, 2.1, z - Math.cos(yw) * 0.9], [0, yw, 0]); k.box(1.1, 0.6, 0.06, 0x1e2c36, [x - Math.sin(yw) * 0.28, 2.3, z - Math.cos(yw) * 0.28], [0, yw, 0]);
+        k.cyl(0.06, 0.06, 1.0, 6, 0x2a2a2a, [x + Math.sin(yw) * 0.9 + 0.3, 2.2, z + Math.cos(yw) * 0.9]);
+        for (const [o, sx, rr] of [[-0.8, -0.85, 0.75], [-0.8, 0.85, 0.75], [1.0, -0.7, 0.42], [1.0, 0.7, 0.42]]) k.cyl(rr, rr, 0.35, 12, 0x1a1a1a, [x + Math.cos(yw) * sx + Math.sin(yw) * o, rr, z - Math.sin(yw) * sx + Math.cos(yw) * o], [0, yw, Math.PI / 2]);
+        k.box(2.2, 0.12, 0.12, 0x5a5e62, [x - Math.sin(yw) * 2.6, 0.6, z - Math.cos(yw) * 2.6], [0, yw, 0]); for (let i = 0; i < 4; i++) k.box(0.06, 0.6, 0.5, 0x7a7e82, [x - Math.sin(yw) * 2.8 + Math.cos(yw) * (i - 1.5) * 0.55, 0.3, z - Math.cos(yw) * 2.8 - Math.sin(yw) * (i - 1.5) * 0.55], [0.4, yw, 0]);
+        k.box(0.1, 0.1, 1.6, 0x5a5e62, [x - Math.sin(yw) * 1.8, 0.7, z - Math.cos(yw) * 1.8], [0, yw, 0]); }
+      for (let i = 0; i < 14; i++) { const x = 34, z = -150 + i * 26; k.cyl(0.1, 0.14, 7.5, 5, 0x5a4a3a, [x, 3.75, z]); k.box(1.8, 0.1, 0.1, 0x5a4a3a, [x, 7, z]); for (const o of [-0.7, 0.7]) k.cyl(0.04, 0.04, 0.12, 4, 0xe8e8e0, [x + o, 7.1, z]); }
+      k.cyl(0.7, 0.7, 0.9, 10, 0x8a8478, [-9, 0.45, 8]); for (const o of [-0.7, 0.7]) k.box(0.1, 1.6, 0.1, 0x5a4a3a, [-9 + o, 1.2, 8]); k.box(1.9, 0.08, 0.9, 0x6a5a42, [-9, 2.1, 8], [0, 0, 0.3]); k.cyl(0.07, 0.07, 1.4, 6, 0x5a4a3a, [-9, 1.6, 8], [0, 0, Math.PI / 2]);
+      for (let i = 0; i < 40; i++) { k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-44, 0.55, -12 + i * 2.2]); k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-44 + i * 2.2, 0.55, 42]); } for (const y of [0.5, 0.95]) { k.box(0.05, 0.05, 88, 0x6a5a42, [-44, y, 31]); k.box(88, 0.05, 0.05, 0x6a5a42, [-1, y, 42]); }
+      for (const [x, z, w, d, h, yw] of [[-30, 62, 16, 8, 4.5, 0.1], [-8, 66, 7, 5, 3, -0.2], [12, 64, 9, 6, 3.4, 0.15]]) { k.box(w, h, d, 0x6a4e34, [x, h / 2, z], [0, yw, 0]); for (const s2 of [-1, 1]) k.box(w + 0.6, 0.14, d * 0.62, 0x4a3e34, [x - Math.sin(yw) * s2 * d * 0.26, h + d * 0.2, z - Math.cos(yw) * s2 * d * 0.26], [s2 * -0.62, yw, 0]); k.box(1.6, 2.2, 0.08, 0x3a2a1e, [x - Math.sin(yw) * d / 2 * 1.01, 1.1, z - Math.cos(yw) * d / 2 * 1.01], [0, yw, 0]); } }
     // a fence and a cart track
     // (with a gate standing open where the track goes through: his way to the two of them)
     for (let i = 0; i < 31; i++) if (i !== 15) k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-30 + i * 2.2, 0.55, -12]);

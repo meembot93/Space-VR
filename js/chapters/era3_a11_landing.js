@@ -11,6 +11,7 @@
 // 4. "Contact light." "Shutdown." Silence; the dust settles.
 // 5. "The Eagle has landed." (The music.) Houston erupts. Kennedy, 1962, over the still grey ground.
 import * as THREE from 'three';
+import { dressMCC } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo } from '../era3/base.js';
 import { person, sit, wear } from '../era3/folk.js';
@@ -155,7 +156,7 @@ export default class A11Landing extends Chapter3 {
   // ---------- Houston ----------
   buildMCC() {
     const g = new THREE.Group();
-    g.add(copy(M.mission_control, envMap('room'), 0.6));
+    g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 4, mission: 'APOLLO 11' });
     const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [-3.0, 1.8, 'eng_blue_shirt'], [3.0, 1.8, 'eng_white_shirt'], [-4.5, 1.8, 'eng_black']];
     this.ctl = seats.map(([x, z, who]) => { const P = person(g, who, V(x, 0, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
     this.bales = person(g, 'bales', V(-1.5, 0, 3.8), Math.PI); sit(this.bales);

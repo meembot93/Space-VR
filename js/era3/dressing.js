@@ -5,6 +5,7 @@
 //        notice (cork board of pinned papers), clock, calendar, poster (a rocket cutaway), racks
 //        (an equipment rack's front: tape reels, meters, lamps), sign (opts.text), photo (a framed
 //        black-and-white launch photo), status (a go / no-go board)
+// opts.text sets the heading on worldmap, calendar, poster, sign and status: give Russian headings in Soviet rooms.
 import * as THREE from 'three';
 import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
@@ -20,7 +21,7 @@ const DRAW = {
     c.beginPath(); c.ellipse(w * 0.82, h * 0.72, w * 0.1, h * 0.16, 0, 0, 7); c.stroke(); c.beginPath(); c.arc(w * 0.82, h * 0.72, h * 0.07, 0, 7); c.stroke();
     c.fillStyle = '#e8e4d8'; c.fillRect(w * 0.1, h - m - 5, w * 0.8, 5); c.fillRect(w * 0.2, h - m - 12, 26, 8); c.fillRect(w * 0.6, h - m - 11, 40, 7);
   },
-  worldmap(c, w, h, r) {
+  worldmap(c, w, h, r, o) {
     const m = frame(c, w, h, '#3a3a3a'); c.fillStyle = '#b8ccd4'; c.fillRect(m, m, w - 2 * m, h - 2 * m);
     const X = (lon) => m + (lon + 180) / 360 * (w - 2 * m), Y = (lat) => m + (90 - lat) / 180 * (h - 2 * m);
     c.fillStyle = '#c8bc94'; const land = [[-100, 45, 34, 22], [-60, -15, 18, 28], [20, 5, 22, 32], [15, 50, 18, 12], [90, 45, 48, 24], [135, -25, 16, 11], [-42, 72, 12, 8], [78, 20, 10, 10], [-155, 62, 12, 6]];
@@ -28,7 +29,7 @@ const DRAW = {
     c.strokeStyle = 'rgba(40,50,60,0.25)'; c.lineWidth = 1; for (let lo = -150; lo <= 150; lo += 30) { c.beginPath(); c.moveTo(X(lo), m); c.lineTo(X(lo), h - m); c.stroke(); } for (let la = -60; la <= 60; la += 30) { c.beginPath(); c.moveTo(m, Y(la)); c.lineTo(w - m, Y(la)); c.stroke(); }
     for (let k = 0; k < 3; k++) { c.strokeStyle = ['#b02a20', '#2a4a9a', '#2a7a3a'][k]; c.lineWidth = 2; c.beginPath(); for (let lo = -180; lo <= 180; lo += 4) { const y = Y(32.5 * Math.sin((lo + k * 24 + 80) * Math.PI / 180)); lo === -180 ? c.moveTo(X(lo), y) : c.lineTo(X(lo), y); } c.stroke(); }
     c.fillStyle = '#b02a20'; for (const [lo, la] of [[-80.6, 28.5], [-64.7, 32.3], [-15.6, 27.9], [8.5, 12], [39.2, -6.2], [115.9, -31.9], [136.9, -31.3], [-171.7, -2.8], [-159.7, 22], [-120.6, 34.6], [-110.9, 27.9], [-106.4, 32.4], [-97, 27.7]]) { c.beginPath(); c.arc(X(lo), Y(la), 4, 0, 7); c.fill(); }
-    c.fillStyle = '#1a1a1a'; c.font = `bold ${Math.round(h * 0.06)}px sans-serif`; c.fillText('WORLDWIDE TRACKING NETWORK', m + 10, m + h * 0.08);
+    c.fillStyle = '#1a1a1a'; c.font = `bold ${Math.round(h * 0.06)}px sans-serif`; c.fillText(o.text || 'WORLDWIDE TRACKING NETWORK', m + 10, m + h * 0.08);
   },
   graph(c, w, h, r) {
     const m = frame(c, w, h, '#4a3a2a'); c.fillStyle = '#eef0e4'; c.fillRect(m, m, w - 2 * m, h - 2 * m);
@@ -60,14 +61,14 @@ const DRAW = {
     c.fillStyle = '#1a1a1a'; c.font = `${Math.round(h * 0.075)}px sans-serif`; for (let d = 1; d <= 28; d++) { const i = d + 3; c.fillText(String(d), (i % 7 + 0.5) * w / 7, h * 0.36 + Math.floor(i / 7) * h * 0.13); }
     c.strokeStyle = '#b02a20'; c.lineWidth = 3; c.beginPath(); c.arc((23 % 7 + 0.5) * w / 7, h * 0.33 + Math.floor(23 / 7) * h * 0.13, h * 0.055, 0, 7); c.stroke(); c.textAlign = 'left';
   },
-  poster(c, w, h, r) {
+  poster(c, w, h, r, o) {
     const m = frame(c, w, h, '#2a2a2a'); c.fillStyle = '#e8e2d0'; c.fillRect(m, m, w - 2 * m, h - 2 * m);
     const cx = w / 2, top = h * 0.14, bot = h * 0.86, bw = w * 0.11;
     c.fillStyle = '#d8dce0'; c.fillRect(cx - bw, top + h * 0.12, bw * 2, bot - top - h * 0.12); c.fillStyle = '#2a2a2e'; c.beginPath(); c.moveTo(cx - bw * 0.8, top + h * 0.12); c.lineTo(cx - bw * 0.3, top + h * 0.03); c.lineTo(cx + bw * 0.3, top + h * 0.03); c.lineTo(cx + bw * 0.8, top + h * 0.12); c.fill();
     c.fillStyle = '#b02a20'; c.fillRect(cx - 2, top - h * 0.05, 4, h * 0.08);
     c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.5; for (const u of [0.3, 0.45, 0.62, 0.8]) { const y = top + (bot - top) * u; c.beginPath(); c.moveTo(cx - bw, y); c.lineTo(cx + bw, y); c.stroke(); c.beginPath(); c.moveTo(cx + bw, y - 8); c.lineTo(w - m - w * 0.28, y - 8); c.stroke(); c.fillStyle = 'rgba(30,30,40,0.6)'; c.fillRect(w - m - w * 0.27, y - 11, w * 0.2, 2.5); c.fillRect(w - m - w * 0.27, y - 5, w * 0.14, 2.5); }
     c.fillStyle = '#1a1a1a'; c.beginPath(); c.moveTo(cx - bw, bot); c.lineTo(cx - bw * 1.6, bot + h * 0.05); c.lineTo(cx + bw * 1.6, bot + h * 0.05); c.lineTo(cx + bw, bot); c.fill();
-    c.font = `bold ${Math.round(w * 0.085)}px sans-serif`; c.textAlign = 'center'; c.fillText('MERCURY–ATLAS', cx, m + h * 0.07); c.textAlign = 'left';
+    c.font = `bold ${Math.round(w * 0.085)}px sans-serif`; c.textAlign = 'center'; c.fillText(o.text || 'MERCURY–ATLAS', cx, m + h * 0.07); c.textAlign = 'left';
   },
   racks(c, w, h, r) {
     c.fillStyle = '#5c665c'; c.fillRect(0, 0, w, h); const n = Math.max(1, Math.round(w / h * 3.2)), cw = w / n;
@@ -149,4 +150,76 @@ export function rackBank(k, x, z, yaw, n = 5, { h = 2.0, seed = 3 } = {}) {
   const W = n * 0.6, c = Math.cos(yaw), s = Math.sin(yaw);
   k.box(W, h, 0.6, 0x4c564c, [x, h / 2 + 0.06, z], [0, yaw, 0]); k.box(W + 0.04, 0.06, 0.64, 0x2a2e2a, [x, 0.03, z], [0, yaw, 0]);
   const f = wallArt('racks', { w: W - 0.04, h: h - 0.06, seed, px: 512 }); f.position.set(x + s * 0.305, h / 2 + 0.06, z + c * 0.305); f.rotation.y = yaw; return f;
+}
+
+// Mission Control's bare side and back walls (the mission_control model: 26 m wide, 20 m deep, screens
+// on the north wall). Plot boards, status boards, clocks for the world's time zones, mission plaques,
+// framed photos, doors with lit EXIT signs, the flag, a water cooler and coat racks down at the front.
+//   dressMCC(group, { seed, mission: 'GEMINI VIII' })
+import { Kit as _Kit, FLAT as _FLAT } from '../kit.js';
+export function dressMCC(g, { seed = 1, mission = 'APOLLO' } = {}) {
+  const RM = { w: 26.2, d: 20.2 }, k = new _Kit(), out = new THREE.Group(); out.name = 'mcc_dressing';
+  for (const side of ['e', 'w']) {
+    const sg = side === 'e' ? 1 : -1, sd = seed + (sg > 0 ? 0 : 20);
+    hang(out, wallArt('graph', { w: 3.2, h: 1.9, seed: sd + 1, px: 512 }), RM, side, -5.2 * sg, 3.7);
+    hang(out, wallArt('status', { w: 2.4, h: 1.9, seed: sd + 2, lit: true, glow: 0.7, text: sg > 0 ? 'FLIGHT STATUS' : 'NETWORK STATUS' }), RM, side, -1.4 * sg, 3.7);
+    hang(out, wallArt('worldmap', { w: 3.0, h: 1.7, seed: sd + 3, px: 512, text: sg > 0 ? 'RECOVERY FORCES' : 'TRACKING STATIONS' }), RM, side, 2.4 * sg, 3.8);
+    for (let i = 0; i < 4; i++) { hang(out, wallArt('clock', { w: 0.5, seed: sd + 10 + i }), RM, side, (-7.6 + i * 0.75) * sg + (sg > 0 ? 0 : 0), 5.2); }
+    hang(out, wallArt('sign', { w: 3.0, h: 0.3, seed: sd + 4, text: sg > 0 ? 'HOUSTON     GREENWICH     CAPE     CANBERRA' : 'MADRID     GOLDSTONE     HAWAII     GUAM', bg: '#3a3e42', fg: '#e8e4d0' }), RM, side, -6.5 * sg, 4.75);
+    for (let i = 0; i < 4; i++) hang(out, wallArt('photo', { w: 0.62, h: 0.62, seed: sd + 30 + i, frame: '#2a2a2a' }), RM, side, (5.2 + i * 0.85) * sg, 4.3);     // mission plaques
+    hang(out, wallArt('sign', { w: 3.2, h: 0.26, seed: sd + 5, text: sg > 0 ? 'MISSION OPERATIONS CONTROL ROOM' : mission + '  ·  MANNED SPACECRAFT CENTER', bg: '#d8d4c4', fg: '#2a2a2a' }), RM, side, 6.5 * sg, 3.75);
+    // a door down at the front with a lit EXIT sign, a fire extinguisher, a coat rack
+    const x = sg * 13.02, z = -7.6;
+    k.box(0.1, 2.15, 1.05, 0x5a4a38, [x, 1.07, z]); k.box(0.12, 2.25, 0.08, 0x8a8a84, [x, 1.12, z - 0.56]); k.box(0.12, 2.25, 0.08, 0x8a8a84, [x, 1.12, z + 0.56]); k.box(0.12, 0.08, 1.2, 0x8a8a84, [x, 2.22, z]); k.box(0.06, 0.4, 0.3, 0x2a3a44, [x - sg * 0.04, 1.6, z]); k.cyl(0.03, 0.03, 0.1, 8, 0xc8b060, [x - sg * 0.09, 1.05, z + 0.4], [0, 0, Math.PI / 2]);
+    hang(out, wallArt('sign', { w: 0.5, h: 0.2, seed: 1, text: 'EXIT', bg: '#b02018', fg: '#fff4e0', lit: true, glow: 1 }), RM, side, z * sg * (side === 'e' ? 1 : 1), 2.5);
+    extinguisher(k, sg * 12.95, 1.2, z + 1.2); coatRack(k, sg * 12.5, z - 1.4, { coats: sg > 0 ? [0x3a3a3e, 0x6a5a40] : [0x2a3a4a] });
+  }
+  // down at the front, clear of the consoles: the flag on its stand and a water cooler
+  k.cyl(0.02, 0.02, 2.5, 6, 0xc8b060, [-11.6, 1.25, -8.9]); k.cyl(0.2, 0.22, 0.05, 12, 0xc8b060, [-11.6, 0.03, -8.9]); k.box(0.05, 0.95, 0.7, 0xb22234, [-11.6, 1.95, -8.55], [0, 0, 0.06]); k.box(0.055, 0.5, 0.3, 0x3c3b6e, [-11.6, 2.18, -8.75], [0, 0, 0.06]); for (let i = 0; i < 3; i++) k.box(0.056, 0.07, 0.4, 0xf4f0e8, [-11.6, 1.62 + i * 0.15, -8.4], [0, 0, 0.06]);
+  waterCooler(k, 11.9, -9.3);
+  out.add(k.mesh(_FLAT)); g.add(out); return out;
+}
+
+// Pictures for homes and grand rooms: a painted landscape, a portrait in oils, a family snapshot
+DRAW.landscape = (c, w, h, r, o) => {
+  const m = frame(c, w, h, o.frame || '#8a6a2a', 0.06); const W = w - 2 * m, H = h - 2 * m; c.save(); c.beginPath(); c.rect(m, m, W, H); c.clip(); c.translate(m, m);
+  const dusk = r() < 0.4, sky = c.createLinearGradient(0, 0, 0, H * 0.6); sky.addColorStop(0, dusk ? '#5a6a9a' : '#7aa8d0'); sky.addColorStop(1, dusk ? '#e8b888' : '#dce8e8'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(r() * W, H * (0.1 + r() * 0.25), W * (0.08 + r() * 0.1), H * 0.04, 0, 0, 7); c.fill(); }
+  const cols = [['#7a8ea8', '#5a7a5a', '#3e6a3a'], ['#8a8098', '#6a6a4a', '#7a6a3a'], ['#6a8a9a', '#4a7a6a', '#2e5a4a']][Math.floor(r() * 3)];
+  cols.forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); const f = 0.02 + r() * 0.03, p = r() * 9; for (let x = 0; x <= W; x += 4) c.lineTo(x, H * (0.5 + i * 0.14) - H * 0.12 * (0.5 + 0.5 * Math.sin(x * f * 256 / W + p)) * (1 - i * 0.25)); c.lineTo(W, H); c.fill(); });
+  if (r() < 0.6) { c.fillStyle = dusk ? '#c8a078' : '#9ac0d8'; c.beginPath(); c.ellipse(W * (0.3 + r() * 0.4), H * 0.86, W * 0.3, H * 0.05, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < 7; i++) { const x = r() * W, s = H * (0.1 + r() * 0.12); c.fillStyle = '#2a4a2a'; c.beginPath(); c.ellipse(x, H * 0.8 - s * 0.6, s * 0.4, s * 0.7, 0, 0, 7); c.fill(); c.fillStyle = '#3a2a1a'; c.fillRect(x - 1.5, H * 0.8 - s * 0.2, 3, s * 0.4); }
+  c.restore();
+};
+DRAW.portrait = (c, w, h, r, o) => {
+  const m = frame(c, w, h, o.frame || '#b8943a', 0.08); const W = w - 2 * m, H = h - 2 * m; c.save(); c.beginPath(); c.rect(m, m, W, H); c.clip(); c.translate(m, m);
+  const bg = c.createRadialGradient(W / 2, H * 0.4, 4, W / 2, H * 0.5, H * 0.8); bg.addColorStop(0, ['#6a5a40', '#4a5a5a', '#5a4038'][Math.floor(r() * 3)]); bg.addColorStop(1, '#1a1612'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = ['#1e2230', '#2a1e1a', '#20281e'][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(W / 2, H * 1.02, W * 0.42, H * 0.42, 0, 0, 7); c.fill();           // the coat
+  c.fillStyle = '#e8e4d8'; c.beginPath(); c.moveTo(W * 0.44, H * 0.62); c.lineTo(W * 0.56, H * 0.62); c.lineTo(W * 0.5, H * 0.8); c.fill();                           // the shirt front
+  c.fillStyle = ['#d8b090', '#c89878', '#e0c0a0'][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(W / 2, H * 0.42, W * 0.15, H * 0.17, 0, 0, 7); c.fill();
+  c.fillStyle = ['#d8d4cc', '#3a2a1a', '#8a8478'][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(W / 2, H * 0.31, W * 0.16, H * 0.09, 0, Math.PI, 0); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(W * 0.5, H * 0.26, W * 0.16, H * 0.34); c.restore();
+};
+DRAW.snapshot = (c, w, h, r, o) => {
+  const m = frame(c, w, h, o.frame || '#4a3420', 0.07); c.fillStyle = '#f0ece0'; c.fillRect(m, m, w - 2 * m, h - 2 * m); const p = m + Math.round(w * 0.06), W = w - 2 * p, H = h - 2 * p;
+  c.fillStyle = ['#8ab0c8', '#a8b890', '#c8b898'][Math.floor(r() * 3)]; c.fillRect(p, p, W, H); c.fillStyle = '#6a8a5a'; c.fillRect(p, p + H * 0.7, W, H * 0.3);
+  const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const x = p + W * (0.2 + i * 0.6 / Math.max(1, n - 1)), s = H * (0.3 + r() * 0.2); c.fillStyle = ['#2a3a5a', '#8a3a3a', '#e8e0d0', '#3a5a3a'][Math.floor(r() * 4)]; c.fillRect(x - s * 0.22, p + H - s, s * 0.44, s); c.fillStyle = '#d8b090'; c.beginPath(); c.arc(x, p + H - s - s * 0.2, s * 0.2, 0, 7); c.fill(); }
+};
+
+// A family living room's bare walls (room w × d, door/window sides are yours to avoid: pass `skip`).
+//   dressHome(group, { w: 5.5, d: 4.6 }, { seed: 3, skip: ['e'] })
+export function dressHome(g, RM, { seed = 1, skip = [], month = 'JULY 1969', side = -1 } = {}) {
+  const r = rng(seed * 7 + 1), k = new _Kit(), out = new THREE.Group(); out.name = 'home_dressing';
+  const on = (s) => !skip.includes(s);
+  if (on('s')) { hang(out, wallArt('landscape', { w: 1.3, h: 0.8, seed: seed + 1 }), RM, 's', 0, 1.75); for (let i = 0; i < 5; i++) hang(out, wallArt('snapshot', { w: 0.26 + (i % 2) * 0.06, h: 0.34, seed: seed + 10 + i, px: 128 }), RM, 's', (i < 3 ? -1.25 - i * 0.38 : 1.2 + (i - 3) * 0.4), 1.5 + ((i * 7) % 3) * 0.22); }
+  if (on('n')) { hang(out, wallArt('clock', { w: 0.34, seed }), RM, 'n', -RM.w * 0.3, 2.0); hang(out, wallArt('landscape', { w: 0.8, h: 0.55, seed: seed + 4 }), RM, 'n', RM.w * 0.3, 1.75); hang(out, wallArt('calendar', { w: 0.3, h: 0.42, seed: seed + 2, text: month }), RM, 'n', -RM.w * 0.42, 1.5); }
+  if (on('w')) { hang(out, wallArt('landscape', { w: 0.7, h: 0.9, seed: seed + 6 }), RM, 'w', 0.9, 1.7); for (let i = 0; i < 3; i++) hang(out, wallArt('snapshot', { w: 0.3, h: 0.3, seed: seed + 20 + i, px: 128 }), RM, 'w', 1.75, 1.3 + i * 0.4); }
+  if (on('e')) { hang(out, wallArt('landscape', { w: 0.9, h: 0.6, seed: seed + 8 }), RM, 'e', -1.4, 1.75); }
+  // a sideboard with a radio and a vase against the north wall, a potted plant in the corner, magazines
+  const sx = side * (RM.w / 2 - 0.75), sz = -RM.d / 2 + 0.3;
+  k.box(1.2, 0.75, 0.42, 0x6a4428, [sx, 0.375, sz]); for (const dx of [-0.3, 0.3]) { k.box(0.52, 0.6, 0.02, 0x7a5232, [sx + dx, 0.38, sz + 0.215]); k.box(0.03, 0.1, 0.03, 0xc8b060, [sx + dx * 0.25, 0.4, sz + 0.235]); }
+  k.box(0.36, 0.22, 0.16, 0x5a3a22, [sx - 0.3, 0.86, sz]); k.box(0.2, 0.14, 0.02, 0xc8b888, [sx - 0.36, 0.86, sz + 0.085]); k.cyl(0.025, 0.025, 0.02, 8, 0x1a1a1a, [sx - 0.18, 0.86, sz + 0.09], [Math.PI / 2, 0, 0]);
+  k.cyl(0.05, 0.07, 0.24, 10, 0x4a7a9a, [sx + 0.35, 0.87, sz]); for (let i = 0; i < 5; i++) { k.cyl(0.004, 0.004, 0.22, 4, 0x3a6a3a, [sx + 0.35 + Math.cos(i * 1.3) * 0.03, 1.08, sz + Math.sin(i * 1.3) * 0.03], [Math.sin(i * 1.3) * 0.25, 0, -Math.cos(i * 1.3) * 0.25]); k.add(new THREE.SphereGeometry(0.035, 6, 5), [0xe8c040, 0xd85a4a, 0xf0e8e0][i % 3], [sx + 0.35 + Math.cos(i * 1.3) * 0.06, 1.2, sz + Math.sin(i * 1.3) * 0.06]); }
+  const px = RM.w / 2 - 0.4, pz = RM.d / 2 - 0.4; k.cyl(0.17, 0.13, 0.3, 10, 0x9a5a3a, [px, 0.15, pz]); for (let i = 0; i < 9; i++) { const a = i * 0.7, t = 0.3 + (i % 3) * 0.12; k.box(0.035, 0.75 + (i % 3) * 0.2, 0.11, 0x3a6a34, [px + Math.cos(a) * 0.1, 0.65, pz + Math.sin(a) * 0.1], [Math.sin(a) * t, a, -Math.cos(a) * t]); }
+  out.add(k.mesh(_FLAT)); g.add(out); return out;
 }

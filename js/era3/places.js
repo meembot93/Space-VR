@@ -293,3 +293,52 @@ export function capeDressing({ at, r: clear = 55, seaX = 470, road = 4, seed = 5
   const cm = texSolid(kc.mesh(FLAT), 'concrete', { scale: 4, grime: 0.3, weather: 0.35 }); cm.name = 'cape_concrete'; g.add(cm);
   return g;
 }
+
+// Kennedy Space Center round the press site, so Launch Complex 39 is never a lawn with a rocket on the
+// horizon: the turn basin's water between you and the pad, the crawlerway's twin gravel tracks, the
+// Vehicle Assembly Building and the Launch Control Center behind you, scrub and palms out to the
+// horizon, and the press site itself: the roofed grandstand full of reporters at their desks, the TV
+// networks' studio huts, camera stands with long lenses, trailers, a car park, loudspeaker poles.
+//   pad: where the rocket stands; you: where you stand {x, z}; stand: false to leave out the grandstand
+//   and site pieces; scrub, basin, crawler, vab: false to leave those out (vab: {x, z} = its centre). Returns { group, crowd (call
+//   crowd.update(t, dt, mood) each frame, or null) }.
+export function kscDressing({ pad, you = { x: 0, z: 0 }, seed = 7, site = true, scrub = true, basin = true, crawler = true, vab = { x: 330, z: 520 } } = {}) {
+  const g = new THREE.Group(), k = new Kit(), R = rng(seed); g.name = 'ksc_dressing';
+  if (scrub) g.add(capeDressing({ at: pad, r: 110, seaX: 3000, road: null, seed: seed + 2, gear: false, keep: [{ x: you.x, z: you.z, r: 60 }, ...(vab ? [{ x: vab.x, z: vab.z, r: 240 }] : []), { x: (pad.x + you.x) / 2, z: (pad.z + you.z) / 2 - 40, r: Math.abs(pad.z - you.z) * 0.36 }] }));
+  // the turn basin: still water from just beyond the site most of the way to the pad
+  if (basin) { const zn = you.z - 55, zf = pad.z + 190, w = new THREE.Mesh(new THREE.PlaneGeometry(1500, Math.abs(zf - zn)), new THREE.MeshPhongMaterial({ color: 0x3a6a86, shininess: 90, specular: 0xa8c0d0 })); w.rotation.x = -Math.PI / 2; w.position.set(you.x - 80, 0.12, (zn + zf) / 2); g.add(w);
+    for (let i = 0; i < 60; i++) { const x = you.x - 620 + i * 19 + R() * 8; k.add(new THREE.IcosahedronGeometry(2.2 + R() * 2, 0), [0x3e4a2a, 0x46522e, 0x566034][i % 3], [x, 0.3, zn + 2 + R() * 5], [0, R() * 6, 0], [1.6, 0.5, 1.2]); k.add(new THREE.IcosahedronGeometry(3 + R() * 3, 0), [0x3e4a2a, 0x46522e][i % 2], [x, 0.3, zf - 4 - R() * 8], [0, R() * 6, 0], [1.8, 0.5, 1.2]); }
+    k.box(1500, 0.5, 5, 0xb8ae90, [you.x - 80, 0.1, zn + 0.5]); }
+  // the crawlerway: two gravel tracks from the pad round to the VAB
+  if (crawler) { const a = { x: pad.x + 60, z: pad.z + 30 }, pts = Array.isArray(crawler) ? crawler : [a, { x: pad.x + 420, z: pad.z + 60 }, { x: vab.x + 220, z: (pad.z + vab.z) / 2 }, { x: vab.x + 60, z: vab.z - 120 }];
+    for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1], L = Math.hypot(q.x - p.x, q.z - p.z), yaw = Math.atan2(-(q.z - p.z), q.x - p.x); for (const o of [-9, 9]) k.box(L + 8, 0.3, 12, 0xc8bc9a, [(p.x + q.x) / 2 + Math.sin(yaw) * o, 0.2, (p.z + q.z) / 2 + Math.cos(yaw) * o], [0, yaw, 0]); k.box(L + 8, 0.2, 6, 0x5a6a3a, [(p.x + q.x) / 2, 0.22, (p.z + q.z) / 2], [0, yaw, 0]); } }
+  // the VAB: the biggest building in the world, pale panels in tall strips, the four high-bay doors
+  // as dark slots, the low bay on its side; the Launch Control Center with its slanted wall of windows
+  if (vab) { const W = 218, D = 158, H = 160, X = vab.x, Z = vab.z;
+    const face = new THREE.MeshLambertMaterial({ map: canvasTex(1024, 512, (c, w, h) => { c.fillStyle = '#dcdcd4'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = `rgba(${x % 32 ? '120,120,112' : '255,255,250'},0.16)`; c.fillRect(x, 0, 8, h); } for (const y of [0.25, 0.5, 0.75]) { c.fillStyle = 'rgba(90,90,84,0.5)'; c.fillRect(0, h * y, w, 5); } c.fillStyle = '#3c4044'; for (const cx of [0.27, 0.73]) { c.fillRect(w * cx - w * 0.035, h * 0.07, w * 0.07, h * 0.93); c.fillRect(w * cx - w * 0.07, h * 0.84, w * 0.14, h * 0.16); c.fillStyle = '#8a8e90'; for (let y = h * 0.1; y < h; y += h * 0.105) c.fillRect(w * cx - w * 0.035, y, w * 0.07, 3); c.fillStyle = '#3c4044'; } c.fillStyle = '#a8a8a0'; c.fillRect(0, 0, w, h * 0.03); }) });
+    for (let s = 0; s < 4; s++) { const ww = s % 2 ? D : W, p = new THREE.Mesh(new THREE.PlaneGeometry(ww, H), face); p.position.set(X + (s === 1 ? W / 2 : s === 3 ? -W / 2 : 0), H / 2, Z + (s === 0 ? D / 2 : s === 2 ? -D / 2 : 0)); p.rotation.y = s * Math.PI / 2; g.add(p); }
+    k.box(W, 1, D, 0xb8b8b0, [X, H, Z]); for (let i = 0; i < 4; i++) k.box(22, 9, 16, 0xa8a8a0, [X - 80 + i * 52, H + 5, Z + (i % 2 ? 30 : -30)]);
+    k.box(84, 64, 130, 0xd4d4cc, [X - W / 2 - 42, 32, Z + 10]); for (let i = 0; i < 12; i++) k.box(0.6, 64, 1, 0xa8a8a0, [X - W / 2 - 84.2, 32, Z - 50 + i * 11]);
+    // the LCC, in front of the VAB toward the pad
+    const lx = X + W / 2 + 50, lz = Z - D / 2 - 10; k.box(36, 22, 116, 0xe4e4dc, [lx, 11, lz]); k.box(4, 13, 112, 0x2a3a48, [lx + 18.5, 14, lz], [0, 0, -0.28]); for (let i = 0; i < 22; i++) k.box(4.4, 13.4, 0.5, 0xd8d8d0, [lx + 18.6, 14, lz - 55 + i * 5.2], [0, 0, -0.28]); k.box(40, 1.2, 120, 0xb8b8b0, [lx, 22.6, lz]);
+    for (let i = 0; i < 40; i++) { const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0][i % 6], x = X - 90 + (i % 20) * 9, z = Z - D / 2 - 40 - Math.floor(i / 20) * 14; k.box(4.6, 1.3, 1.9, col, [x, 0.9, z], [0, Math.PI / 2, 0]); } }
+  if (site) {
+    const X = you.x, Z = you.z;
+    // the networks' studio huts on stilts along the back, each with its picture window and sign
+    [['CBS NEWS', -34, 0x3a5a7a], ['NBC NEWS', -22, 0x7a3a2a], ['ABC NEWS', 20, 0x3a6a4a], ['WIRE SERVICES', 32, 0x5a5a5a]].forEach(([name, x, col], i) => {
+      const z = Z + 13 + (i % 2) * 2; k.box(9, 3.2, 6, 0xe4e0d4, [X + x, 3.4, z]); k.box(9.6, 0.25, 6.6, 0x6a6a66, [X + x, 5.1, z]); for (const [ox, oz] of [[-4, -2.6], [4, -2.6], [-4, 2.6], [4, 2.6]]) k.cyl(0.12, 0.12, 1.8, 6, 0x6a6e72, [X + x + ox, 0.9, z + oz]);
+      k.box(6.5, 1.7, 0.1, 0x22323e, [X + x, 3.6, z - 3.02]); k.box(7, 0.12, 0.2, 0xb8b8b0, [X + x, 2.7, z - 3.05]); k.box(1.4, 0.1, 3, 0x8a8a84, [X + x + 5.2, 1.4, z], [0, 0, -0.6]);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.7), new THREE.MeshLambertMaterial({ map: canvasTex(320, 44, (c, w, h) => { c.fillStyle = '#' + col.toString(16).padStart(6, '0'); c.fillRect(0, 0, w, h); c.fillStyle = '#f4f0e4'; c.font = 'bold 30px Georgia, serif'; c.textAlign = 'center'; c.fillText(name, w / 2, 33); }) })); sg.position.set(X + x, 4.72, z - 3.06); sg.rotation.y = Math.PI; g.add(sg); });
+    // camera stands: scaffold platforms with long-lens cameras on tripods, and more tripods on the grass
+    for (const [x, z] of [[-17, -6], [13, -7], [22, -3]]) { k.box(4, 0.12, 3, 0x9a8a6a, [X + x, 1.5, Z + z]); for (const [ox, oz] of [[-1.9, -1.4], [1.9, -1.4], [-1.9, 1.4], [1.9, 1.4]]) k.cyl(0.04, 0.04, 1.5, 5, 0x8a8e92, [X + x + ox, 0.75, Z + z + oz]); for (const s of [-1, 1]) k.box(4, 0.04, 0.04, 0x8a8e92, [X + x, 2.5, Z + z + s * 1.45]);
+      for (const ox of [-1, 0.6]) { for (const a of [0, 2.1, 4.2]) k.cyl(0.02, 0.02, 1.3, 4, 0x2a2a2a, [X + x + ox + Math.cos(a) * 0.2, 2.15, Z + z - 0.6 + Math.sin(a) * 0.2], [Math.sin(a) * 0.17, 0, -Math.cos(a) * 0.17]); k.box(0.26, 0.24, 0.5, 0x2a2a2e, [X + x + ox, 2.9, Z + z - 0.6]); k.cyl(0.09, 0.12, 0.7, 10, 0xe8e4d8, [X + x + ox, 2.9, Z + z - 1.15], [Math.PI / 2, 0, 0]); } }
+    // trailers and trucks behind the stand, the car park, loudspeaker poles, bins, a row of phone boxes
+    for (let i = 0; i < 5; i++) { const x = X - 30 + i * 14, z = Z + 26 + (i % 2) * 3; k.box(10, 2.6, 2.6, [0xd8d8d4, 0xc8d0d8, 0xe4dcc8][i % 3], [x, 1.8, z]); k.box(10.1, 0.5, 2.62, [0x2a4a7a, 0x8a2a2a, 0x3a6a4a][i % 3], [x, 1.9, z]); for (const o of [-3.5, 3.5]) k.cyl(0.4, 0.4, 2.4, 10, 0x1a1a1a, [x + o, 0.4, z], [Math.PI / 2, 0, 0]); k.cyl(0.9, 0.9, 0.2, 14, 0xd8d8d4, [x + 3, 3.9, z], [0.9, i, 0]); k.cyl(0.04, 0.04, 1, 5, 0x8a8e92, [x + 3, 3.4, z]); }
+    for (let i = 0; i < 44; i++) { const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a850][i % 7], x = X - 50 + (i % 22) * 4.6, z = Z + 40 + Math.floor(i / 22) * 9; if (R() < 0.15) continue; k.box(1.8, 0.7, 4.5, col, [x, 0.65, z]); k.box(1.6, 0.55, 2.2, col, [x, 1.2, z + 0.2]); k.box(1.62, 0.36, 2.3, 0x1e2c36, [x, 1.2, z + 0.2]); }
+    for (const x of [-26, -12, 12, 26]) { k.cyl(0.07, 0.09, 7, 6, 0x5a4634, [X + x, 3.5, Z - 9]); k.cyl(0.25, 0.12, 0.5, 8, 0xb8b8b0, [X + x, 6.8, Z - 8.7], [Math.PI / 2 - 0.3, 0, 0]); k.cyl(0.25, 0.12, 0.5, 8, 0xb8b8b0, [X + x + 0.3, 6.8, Z - 9], [Math.PI / 2 - 0.3, 0, 1.2]); }
+    for (let i = 0; i < 5; i++) { k.box(0.9, 2.2, 0.9, 0x4a6a8a, [X + 12 + i * 1.1, 1.1, Z + 9]); k.box(0.7, 1.2, 0.05, 0x9ab8c8, [X + 12 + i * 1.1, 1.4, Z + 8.54]); }
+    for (let i = 0; i < 26; i++) { k.cyl(0.04, 0.04, 1.0, 5, 0xe8e4d8, [X - 26 + i * 2, 0.5, Z - 3.2]); if (i < 25) k.box(2, 0.04, 0.04, 0xe8e4d8, [X - 25 + i * 2, 0.95, Z - 3.2]); }   // the rail
+  }
+  g.add(k.mesh(FLAT));
+  return { group: g, crowd: null };
+}
