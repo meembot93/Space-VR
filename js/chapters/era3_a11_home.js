@@ -151,7 +151,9 @@ export default class A11Home extends Chapter3 {
         // the swimmers and the raft, once it's down
         const down = this.dK >= 1;
         this.raft.visible = down; this.raft.position.set(cm.position.x + 3.6, -0.2 + Math.sin(t * 1.1) * 0.15, cm.position.z + 1.5);
-        this.swim.forEach((P, i) => { P.g.visible = down; P.g.position.set(cm.position.x + 2.6 + i * 0.8, -1.1 + Math.sin(t * 1.2 + i) * 0.1, cm.position.z + 2.4 - i * 0.6); P.g.rotation.y = -1.2; P.pose = i === 1 ? 'wave' : 'idle'; });
+        // three different swimmers: each his own build and suit shade, and his own job
+        this.swim.forEach((P, i) => { if (!P.own && P.rig) { P.own = true; P.g.scale.multiplyScalar([1, 0.94, 1.05][i]); const tint = new THREE.Color([0xffffff, 0xffd2b0, 0xb8c8e8][i]); P.g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(tint); } }); } });
+        this.swim.forEach((P, i) => { P.g.visible = down; P.g.position.set(cm.position.x + 2.6 + i * 0.8, -1.1 + Math.sin(t * 1.2 + i) * 0.1, cm.position.z + 2.4 - i * 0.6); P.g.rotation.y = [-1.2, 0.2, -2.3][i]; P.pose = ['work', 'wave', 'hold'][i]; });
         this.heli.position.set(cm.position.x + 30 - (t % 40) * 0.3, 28, cm.position.z - 20); this.heli.rotation.y = 1.2;
       } });
   }
