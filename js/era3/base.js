@@ -15,7 +15,7 @@ import { Journal, guideUpdate, label } from '../era2/common.js';
 import { Life } from '../life.js';
 import { canvasTex, damp } from '../util.js';
 import { animate } from './folk.js';
-import { beep } from './fx.js';
+import { beep, click } from './fx.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export const D2R = Math.PI / 180;
@@ -46,6 +46,9 @@ export class Chapter3 {
   addScene(name, def) {
     const g = def.group || new THREE.Group(); g.visible = false; if (!g.parent) this.root.add(g);
     this.scenes[name] = { name, height: () => 0, bounds: 4, amb: 0.4, fogFar: 2500, mist: 0, ...def, group: g };
+    // a spacecraft cabin's buttons can be pressed whenever you like (Adults; interactables are off in Kids mode)
+    const cabins = this.scenes[name].cabins = []; g.traverse((c) => { if (c.userData.C) cabins.push(c.userData.C); });
+    for (const C of cabins) if (!C.wired) { C.wired = true; C.buttons.forEach((B) => this.freeButton(name, B)); }
     return g;
   }
   setScene(name) {
@@ -95,6 +98,16 @@ export class Chapter3 {
     G.interactables.push(it);
     return it;
   }
+  // a button that works any time you're in its scene and Astra isn't asking for something else
+  freeButton(scene, B) {
+    const G = this.G, self = this, pos = (out) => B.mesh.getWorldPosition(out), r = 0.03;
+    const hit = () => { B.press(); click(G, null, 0.3); beep(G, null, 0.05, 620 + Math.random() * 240, 0.08); for (const h of G.player.hands || []) G.player.haptic(h, 0.4, 50); };
+    G.interactables.push({ hint: '', deskHint: '',
+      get disabled() { return self.cur !== scene || !!self.s.want; },
+      reach(p) { return Math.max(0, p.distanceTo(pos(_a)) - r); },
+      aim(o, d) { pos(_a); _b.copy(_a).sub(o); const t = _b.dot(d); return t > 0 && _b.addScaledVector(d, -t).length() < r + 0.012 ? t : Infinity; },
+      onTouch: hit });
+  }
   // Ask for a hands-on moment: Astra's hint; Adults wait for the touch (up to timeout s); Kids
   // watch it happen by itself after `after` s (step(dt) runs each frame until done, then done).
   async ask(D, key, { hint, deskHint, after = 1.5, timeout = 25, step = null } = {}) {
@@ -128,7 +141,7 @@ export class Chapter3 {
     this.t += dt;
     if (s.scene && s.scene !== this.cur) this.setScene(s.scene);
     const S = this.scenes[this.cur];
-    if (S) { try { S.sky?.(dt, t); S.update?.(dt, t); } catch (e) { console.error(e); } S.space?.update(dt); }
+    if (S) { try { S.sky?.(dt, t); S.update?.(dt, t); for (const C of S.cabins) C.tick(dt); } catch (e) { console.error(e); } S.space?.update(dt); }
     // everyone in the scene you're in (found once per scene), and anyone listed in this.people
     if (S && !S.folk) { S.folk = new Set(); S.group.traverse((o) => { if (o.userData.person) S.folk.add(o.userData.person); }); }
     const seen = S?.folk || new Set();
