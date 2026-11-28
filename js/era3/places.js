@@ -304,13 +304,13 @@ export function capeDressing({ at, r: clear = 55, seaX = 470, road = 4, seed = 5
 //   crowd.update(t, dt, mood) each frame, or null) }.
 export function kscDressing({ pad, you = { x: 0, z: 0 }, seed = 7, site = true, scrub = true, basin = true, crawler = true, vab = { x: 330, z: 520 } } = {}) {
   const g = new THREE.Group(), k = new Kit(), R = rng(seed); g.name = 'ksc_dressing';
-  if (scrub) g.add(capeDressing({ at: pad, r: 110, seaX: 3000, road: null, seed: seed + 2, gear: false, keep: [{ x: you.x, z: you.z, r: 60 }, { x: vab.x, z: vab.z, r: 240 }, { x: (pad.x + you.x) / 2, z: (pad.z + you.z) / 2 - 40, r: Math.abs(pad.z - you.z) * 0.36 }] }));
+  if (scrub) g.add(capeDressing({ at: pad, r: 110, seaX: 3000, road: null, seed: seed + 2, gear: false, keep: [{ x: you.x, z: you.z, r: 60 }, ...(vab ? [{ x: vab.x, z: vab.z, r: 240 }] : []), { x: (pad.x + you.x) / 2, z: (pad.z + you.z) / 2 - 40, r: Math.abs(pad.z - you.z) * 0.36 }] }));
   // the turn basin: still water from just beyond the site most of the way to the pad
   if (basin) { const zn = you.z - 55, zf = pad.z + 190, w = new THREE.Mesh(new THREE.PlaneGeometry(1500, Math.abs(zf - zn)), new THREE.MeshPhongMaterial({ color: 0x3a6a86, shininess: 90, specular: 0xa8c0d0 })); w.rotation.x = -Math.PI / 2; w.position.set(you.x - 80, 0.12, (zn + zf) / 2); g.add(w);
     for (let i = 0; i < 60; i++) { const x = you.x - 620 + i * 19 + R() * 8; k.add(new THREE.IcosahedronGeometry(2.2 + R() * 2, 0), [0x3e4a2a, 0x46522e, 0x566034][i % 3], [x, 0.3, zn + 2 + R() * 5], [0, R() * 6, 0], [1.6, 0.5, 1.2]); k.add(new THREE.IcosahedronGeometry(3 + R() * 3, 0), [0x3e4a2a, 0x46522e][i % 2], [x, 0.3, zf - 4 - R() * 8], [0, R() * 6, 0], [1.8, 0.5, 1.2]); }
     k.box(1500, 0.5, 5, 0xb8ae90, [you.x - 80, 0.1, zn + 0.5]); }
   // the crawlerway: two gravel tracks from the pad round to the VAB
-  if (crawler) { const a = { x: pad.x + 60, z: pad.z + 30 }, pts = [a, { x: pad.x + 420, z: pad.z + 60 }, { x: vab.x + 220, z: (pad.z + vab.z) / 2 }, { x: vab.x + 60, z: vab.z - 120 }];
+  if (crawler) { const a = { x: pad.x + 60, z: pad.z + 30 }, pts = Array.isArray(crawler) ? crawler : [a, { x: pad.x + 420, z: pad.z + 60 }, { x: vab.x + 220, z: (pad.z + vab.z) / 2 }, { x: vab.x + 60, z: vab.z - 120 }];
     for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1], L = Math.hypot(q.x - p.x, q.z - p.z), yaw = Math.atan2(-(q.z - p.z), q.x - p.x); for (const o of [-9, 9]) k.box(L + 8, 0.3, 12, 0xc8bc9a, [(p.x + q.x) / 2 + Math.sin(yaw) * o, 0.2, (p.z + q.z) / 2 + Math.cos(yaw) * o], [0, yaw, 0]); k.box(L + 8, 0.2, 6, 0x5a6a3a, [(p.x + q.x) / 2, 0.22, (p.z + q.z) / 2], [0, yaw, 0]); } }
   // the VAB: the biggest building in the world, pale panels in tall strips, the four high-bay doors
   // as dark slots, the low bay on its side; the Launch Control Center with its slanted wall of windows

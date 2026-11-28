@@ -13,6 +13,7 @@
 //    space taxi. The hatch closes.
 import * as THREE from 'three';
 import { outlook } from '../era3/outlook.js';
+import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -20,7 +21,7 @@ import { loadAll, copy } from '../era3/craft.js';
 import { Puffs, envMap, hiss, clank, flashPop, applause, click, beep } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, chair, table, bed, picture, floodTower, lattice, deskLamp, shelf } from '../era3/sets.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, capeDressing, kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y, TOWER } from '../era3/saturn.js';
 import { holdProp, dropProp, makePerson } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
@@ -88,7 +89,10 @@ export default class A11Morning extends Chapter3 {
     // the door, swinging open into a lit hallway
     const hinge = new THREE.Group(); hinge.position.set(1.3 - 0.45, 0, 2.0); g.add(hinge); this.qDoor = hinge;
     const dk = new Kit(); dk.box(0.88, 2.03, 0.05, 0x7a5a3a, [0.44, 1.02, 0]); dk.ball(0.035, 1, 0xc8b070, [0.8, 1.0, -0.05]); hinge.add(dk.mesh(FLAT));
-    const hall = quad(2, 2.4, new THREE.MeshBasicMaterial({ color: 0xfff0d0 })); hall.position.set(1.3, 1.2, 2.6); hall.rotation.y = Math.PI; g.add(hall);
+    { const hk = new Kit(), X = 1.3;   // the hallway outside: lit, with doors down it and a notice board
+      hk.box(2.4, 0.05, 6, 0x8a8474, [X + 0.6, -0.03, 5.1]); hk.box(2.4, 0.05, 6, 0xe8e0c8, [X + 0.6, 2.62, 5.1]); hk.box(2.4, 2.6, 0.1, 0xe4d8b8, [X + 0.6, 1.3, 3.75]); hk.box(0.1, 2.6, 1.7, 0xe4d8b8, [X - 0.6, 1.3, 2.95]); hk.box(0.1, 2.6, 1.7, 0xdcd0b0, [X + 1.8, 1.3, 2.95]);
+      hk.box(0.8, 2.0, 0.04, 0x7a5a3a, [X + 0.9, 1.0, 3.68]); hk.ball(0.03, 0, 0xc8b070, [X + 0.6, 1.0, 3.64]); hk.box(0.7, 0.5, 0.03, 0x9a7a4a, [X - 0.1, 1.6, 3.68]); for (let i = 0; i < 4; i++) hk.box(0.14, 0.18, 0.01, 0xf0ece0, [X - 0.32 + (i % 2) * 0.3, 1.5 + Math.floor(i / 2) * 0.22, 3.66]); hk.box(2.4, 0.12, 0.04, 0x5a4a34, [X + 0.6, 0.06, 3.69]);
+      const hm = hk.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(hm); }
     this.hallLight = new THREE.SpotLight(0xffe8c0, 0, 9, 0.7, 0.6, 1.2); this.hallLight.position.set(1.3, 2.1, 2.4); this.hallLight.target.position.set(0.4, 0, -0.5); g.add(this.hallLight, this.hallLight.target);
     // Neil sitting up on his bed; Mike asleep under his blanket; Deke at the door
     this.neilQ = person(g, 'armstrong_casual', V(0.45, 0, 0.15), 0.4); this.neilQ.look = V(1.3, 1.7, 2);
@@ -137,8 +141,16 @@ export default class A11Morning extends Chapter3 {
       c.fillStyle = '#c8a050'; c.beginPath(); c.moveTo(w * 0.35, h * 0.62); c.lineTo(w * 0.62, h * 0.4); c.lineTo(w * 0.7, h * 0.46); c.lineTo(w * 0.44, h * 0.66); c.fill();
       c.fillStyle = '#f0e8c0'; c.font = 'bold 28px sans-serif'; c.textAlign = 'center'; c.fillText('APOLLO 11', w / 2, h * 0.2); }, { frame: 0x3a2a1a });
     patch.position.set(0.8, 1.8, -2.47); g.add(patch);
-    const dawn = quad(4, 2.4, new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(256, 160, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1030'); gr.addColorStop(0.6, '#2a2a4a'); gr.addColorStop(0.62, '#0a0a10'); gr.addColorStop(1, '#050508'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }) }));
-    dawn.position.set(3.6, 1.5, 0); dawn.rotation.y = -Math.PI / 2; g.add(dawn);
+    outlook(g, { w: 6, d: 5 }, 'e', 'campus', { dusk: true, floor: 1, seed: 12, palms: true });   // the Cape before sunrise
+    { const RM = { w: 6, d: 5 }, mk = new Kit();
+      hang(g, wallArt('photo', { w: 1.0, h: 0.7, seed: 21 }), RM, 's', 1.6, 1.75); hang(g, wallArt('photo', { w: 0.7, h: 0.55, seed: 22 }), RM, 's', 0.5, 1.75); hang(g, wallArt('sign', { w: 1.5, h: 0.32, text: 'CREW QUARTERS  ·  DINING', bg: '#1a2a5a', fg: '#f0ece0' }), RM, 's', -1.2, 2.25); hang(g, wallArt('notice', { w: 0.9, h: 0.7, seed: 5 }), RM, 's', -1.2, 1.6);
+      hang(g, wallArt('worldmap', { w: 1.7, h: 1.0, seed: 3, text: 'APOLLO 11 FLIGHT PLAN' }), RM, 'w', 0.2, 1.75); hang(g, wallArt('clock', { w: 0.36, seed: 4 }), RM, 'w', -1.6, 2.2); hang(g, wallArt('portrait', { w: 0.4, h: 0.5, seed: 9 }), RM, 'w', 1.8, 1.8);
+      hang(g, wallArt('calendar', { w: 0.34, h: 0.46, seed: 2, text: 'JULY 1969' }), RM, 'e', -1.6, 1.7); hang(g, wallArt('photo', { w: 0.7, h: 0.5, seed: 14 }), RM, 'e', 1.8, 1.8);
+      // the kitchen end: a stove and fridge beside the counter, a serving cart, a coat rack by the door
+      mk.box(0.75, 0.9, 0.6, 0xe8e8e0, [0.9, 0.45, 2.18]); for (const [a, b] of [[-0.18, -0.12], [0.18, -0.12], [-0.18, 0.14], [0.18, 0.14]]) mk.cyl(0.08, 0.08, 0.015, 10, 0x1a1a1a, [0.9 + a, 0.91, 2.18 + b]); mk.cyl(0.12, 0.1, 0.1, 12, 0x3a3a3a, [0.72, 0.97, 2.06]);
+      mk.box(0.75, 1.7, 0.65, 0xf0f0ea, [-0.1, 0.85, 2.15]); mk.box(0.03, 0.5, 0.03, 0xb8b8b0, [0.2, 1.1, 1.81]); mk.box(0.76, 0.01, 0.66, 0xb8b8b0, [-0.1, 1.2, 2.15]);
+      mk.box(0.8, 0.04, 0.45, 0xb8bcc0, [-2.2, 0.8, 1.7]); mk.box(0.8, 0.04, 0.45, 0xb8bcc0, [-2.2, 0.4, 1.7]); for (const [a, b] of [[-0.37, -0.2], [0.37, -0.2], [-0.37, 0.2], [0.37, 0.2]]) mk.cyl(0.015, 0.015, 0.82, 5, 0x8a8e92, [-2.2 + a, 0.41, 1.7 + b]); mk.cyl(0.09, 0.08, 0.22, 10, 0xc8ccd0, [-2.35, 0.93, 1.7]); for (let i = 0; i < 4; i++) mk.cyl(0.035, 0.03, 0.07, 8, 0xf4f2ec, [-2.1 + (i % 2) * 0.1, 0.855, 1.62 + Math.floor(i / 2) * 0.1]);
+      coatRack(mk, -2.6, -2.1); waterCooler(mk, 2.6, -2.1); extinguisher(mk, -2.9, 1.2, 0.2); g.add(mk.mesh(FLAT)); }
     // the crew in their shirts, Deke at the head, Bill Anders
     const at = (i, dy = 0) => V(seats[i][0], 0, seats[i][1] + dy);
     this.mess = [['armstrong_casual', 0], ['aldrin_casual', 1], ['collins_casual', 4], ['slayton', 2], ['anders', 5]].map(([m, i]) => { const P = person(g, m, at(i), seats[i][2]); sit(P); P.look = V(0, 1.2, -0.4); return P; });
@@ -161,6 +173,14 @@ export default class A11Morning extends Chapter3 {
     for (const x of [-2.3, -0.75, 0.85]) { const z = -1.5; k.box(0.4, 0.5, 0.3, 0xb8bcc0, [x, 0.6, z]); k.box(0.42, 0.05, 0.32, 0x8a8e92, [x, 0.35, z]); for (const s of [-1, 1]) k.cyl(0.04, 0.04, 0.05, 8, 0x2a2a2a, [x + s * 0.15, 0.04, z], [0, 0, Math.PI / 2]); k.cyl(0.015, 0.015, 0.35, 6, 0x2a2a2a, [x, 0.25, z]); }
     for (const x of [-1.6, 0, 1.6]) k.cyl(0.02, 0.02, 0.9, 6, 0x4a5a8a, [x - 0.5, 0.75, -1.0], [0.5, 0, 0.6]);   // hoses up to the suits
     g.add(k.mesh(FLAT));
+    { const RM = { w: 6.4, d: 5 }, sk = new Kit();   // the test consoles, spare helmets and gloves on shelves, charts, the door out
+      hang(g, wallArt('status', { w: 1.6, h: 1.1, seed: 7, text: 'SUIT PRESSURE CHECKS' }), RM, 's', 1.7, 1.8); hang(g, wallArt('clock', { w: 0.42, seed: 5 }), RM, 's', 0, 2.35); hang(g, wallArt('sign', { w: 1.3, h: 0.3, text: 'T MINUS 3 HOURS', bg: '#1a1a1a', fg: '#f0c040' }), RM, 's', 0, 1.9);
+      hang(g, wallArt('poster', { w: 0.8, h: 1.1, seed: 4, text: 'APOLLO 11' }), RM, 'e', 1.5, 1.7); hang(g, wallArt('graph', { w: 1.1, h: 0.8, seed: 8 }), RM, 'e', -0.2, 1.8); hang(g, wallArt('notice', { w: 0.8, h: 0.6, seed: 3 }), RM, 'n', 2.4, 1.7); hang(g, wallArt('sign', { w: 0.9, h: 0.26, text: 'NO SMOKING  ·  OXYGEN', bg: '#e8e8e4', fg: '#b02018' }), RM, 'n', -2.2, 2.2);
+      sk.box(1.0, 2.1, 0.06, 0x8a9aa8, [-1.6, 1.05, 2.46]); sk.box(1.1, 0.08, 0.1, 0x5a6a78, [-1.6, 2.14, 2.45]); sk.box(0.3, 0.4, 0.03, 0x22323e, [-1.6, 1.55, 2.42]); sk.ball(0.035, 0, 0xc8ccd0, [-1.25, 1.0, 2.4]);
+      for (let j = 0; j < 3; j++) { sk.box(1.9, 0.04, 0.36, 0xb8bcc0, [2.1, 0.7 + j * 0.55, 2.3]); for (let i = 0; i < 4; i++) { if (j === 1) sk.ball(0.15, 1, 0xf0f0ec, [1.4 + i * 0.46, 1.43, 2.3]); else sk.box(0.3, 0.18 + (i % 2) * 0.06, 0.24, [0xe8e8e0, 0x4a5a8a, 0xc8ccd0, 0x8a2a2a][(i + j) % 4], [1.4 + i * 0.46, 0.82 + j * 0.55, 2.3]); } } for (const x of [1.15, 3.05]) sk.box(0.04, 1.9, 0.36, 0x8a8e92, [x, 0.95, 2.3]);
+      const fr = rackBank(sk, 3.05, 0.4, -Math.PI / 2, 3, { h: 1.5, seed: 12 }); if (fr) g.add(fr);
+      for (const z of [-1.9, 1.4]) { sk.cyl(0.11, 0.11, 1.3, 10, 0x2a6a3a, [2.85, 0.65, z]); sk.cyl(0.11, 0.11, 1.3, 10, 0x2a6a3a, [2.6, 0.65, z]); sk.box(0.6, 0.05, 0.3, 0x8a8e92, [2.72, 0.9, z]); }
+      extinguisher(sk, 3.1, 1.2, 1.9); g.add(sk.mesh(FLAT)); }
     const sign = picture(1.6, 0.4, (c, w, h) => { c.fillStyle = '#e8e4d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a5a'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText('SUIT ROOM  ·  MSOB', w / 2, h * 0.68); }, { frame: 0x5a5a5a, px: 512 });
     sign.position.set(0, 2.2, -2.47); g.add(sign);
     // the crew, suited, lying back in the lounges; helmets going on
@@ -194,6 +214,16 @@ export default class A11Morning extends Chapter3 {
     for (const [x, z] of [[9, -2], [-8, 4]]) { k.box(1.9, 0.8, 4.6, 0xe8e8e0, [x, 0.7, z]); k.box(1.7, 0.55, 2.4, 0x1a2a3a, [x, 1.35, z - 0.2]); k.box(0.4, 0.1, 0.2, 0xc02020, [x, 1.66, z - 0.2]); }
     for (let i = 0; i < 16; i++) k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, -12 + i * 2.6]);
     floodTower(k, -14, -8, 0.9, 12); floodTower(k, 14, 6, -2.3, 12);
+    // the rest of the industrial area: the building's roof plant and wings, the headquarters block across the
+    // road, a car park of press and staff cars, street lamps, the fence with its gate, palms and scrub beyond
+    k.box(62, 0.6, 17, 0xa8a498, [0, 14.3, -22]); for (let i = 0; i < 6; i++) k.box(4, 2.2, 3, 0x9a968c, [-24 + i * 9.5, 15.6, -24]); k.box(24, 9, 14, 0xc0bcb0, [-42, 4.5, -24]); k.box(24, 9, 14, 0xc0bcb0, [42, 4.5, -24]);
+    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) k.box(1.6, 1.2, 0.05, (i + j) % 4 === 0 ? 0xf0e0a8 : 0x2a3038, [sx * (32.5 + i * 3.4), 2.6 + j * 3.4, -16.97]);
+    k.box(70, 10, 14, 0xb8b4a8, [10, 5, 74]); for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) k.box(1.8, 1.3, 0.05, (i * 3 + j) % 5 === 0 ? 0xf0e0a8 : 0x2a3038, [-22 + i * 3.4, 3 + j * 3.6, 66.97]);
+    for (let i = 0; i < 28; i++) { const x = 24 + (i % 7) * 3.0, z = -6 + Math.floor(i / 7) * 7; const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a848][i % 7]; k.box(1.8, 0.7, 4.3, col, [x, 0.6, z]); k.box(1.6, 0.5, 2.2, 0x1a2a3a, [x, 1.2, z - 0.2]); }
+    for (let i = 0; i < 10; i++) { const x = -30 + i * 10; if (Math.abs(x) < 8) continue; k.cyl(0.07, 0.1, 6, 6, 0x6a6e72, [x, 3, 34]); k.box(1.4, 0.08, 0.08, 0x6a6e72, [x, 6, 33.4]); k.box(0.5, 0.12, 0.3, 0xfff0c0, [x, 5.92, 32.9]); }
+    k.box(200, 0.06, 8, 0x3a3a3c, [0, 0.03, 40]); for (let i = 0; i < 24; i++) k.box(2.4, 0.07, 0.16, 0xd8d0a0, [-92 + i * 8, 0.04, 40]);
+    for (let i = 0; i < 50; i++) { const z = -12 + i * 2.6; if (i > 15) { k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, z]); } } k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 1.75, 53]); k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 0.9, 53]);
+    g.add(capeDressing({ at: { x: 0, z: 10 }, r: 46, seaX: 3000, road: null, gear: false, seed: 22, keep: [{ x: 0, z: -24, r: 60 }, { x: 10, z: 74, r: 44 }, { x: 36, z: 6, r: 22 }] }));
     g.add(k.mesh(FLAT));
     // the crew walking out, carrying their portable air conditioners; workers and photographers either side
     const box = () => { const b = new Kit(); b.box(0.28, 0.2, 0.14, 0xc8ccd0, [0, -0.1, 0]); b.box(0.06, 0.04, 0.02, 0x2a2a2a, [0, 0.02, 0]); return b.mesh(FLAT); };
@@ -235,6 +265,7 @@ export default class A11Morning extends Chapter3 {
       color: (x, z, c) => { const m = N(x / 8, z / 8), d = Math.hypot(x, z); if (d < 120) c.setRGB(0.5 + m * 0.06, 0.49 + m * 0.06, 0.46); else if (x > 470) c.setRGB(0.78, 0.72, 0.58); else if (N(x / 140, z / 140) > 0.62) c.setRGB(0.12, 0.2, 0.26); else c.setRGB(0.22 + m * 0.08, 0.3 + m * 0.07, 0.14); } }));
     const S = sea({ size: 9000, col: 0x24425e, sky: 0xe8b898, sun: V(0.9, 0.05, -0.44) }); S.position.set(5020, -1.4, 0); g.add(S); this.padSea = S;
     // the pad's slope and flame trench, lamps, the fuel and oxygen tank farms, a road out
+    g.add(kscDressing({ pad: { x: 0, z: 0 }, you: { x: 0, z: 30 }, seed: 29, site: false, basin: false, vab: { x: -2300, z: 700 }, crawler: [{ x: -60, z: 6 }, { x: -700, z: 40 }, { x: -1500, z: 420 }, { x: -2060, z: 640 }] }).group);
     k.box(80, 1.2, 70, 0x9a968c, [0, 0.6, -4]); k.box(14, 1.25, 40, 0x3a3836, [0, 0.62, 30]);
     for (const [x, z] of [[-90, -70], [90, -70], [-70, 80], [70, 80]]) floodTower(k, x, z, Math.atan2(-x, -z), 30);
     for (const [x, z, r, col] of [[-140, -60, 10, 0xe8e8e4], [140, -60, 12, 0xe8e8e4], [-160, 40, 8, 0xd8d8d0]]) { k.cyl(r, r, r * 1.6, 24, col, [x, r * 0.8 + 0.5, z]); k.ball(r, 2, col, [x, r * 1.6 + 0.5, z], 0, [1, 0.5, 1]); }
@@ -339,8 +370,10 @@ export default class A11Morning extends Chapter3 {
     k.box(1.4, 0.45, 0.4, 0xc8c8c0, [0.6, 0.225, -1.35]);
     k.box(0.2, 0.3, 0.12, 0x2a2a2a, [1.62, 1.4, -0.6]);
     g.add(k.mesh(FLAT));
-    const sky = quad(2.5, 1.5, new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(256, 160, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6a8ac8'); gr.addColorStop(0.55, '#f0c8a0'); gr.addColorStop(0.58, '#3a5a7a'); gr.addColorStop(1, '#2a4a6a'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,240,200,0.9)'; c.beginPath(); c.arc(w * 0.6, h * 0.5, 10, 0, 7); c.fill(); }) }));
-    sky.position.set(2.6, 1.45, 0.2); sky.rotation.y = -Math.PI / 2; g.add(sky);
+    outlook(g, { w: 3.4, d: 3.2 }, 'e', 'sea', { floor: 30, at: 0.2, seed: 6 });   // a hundred metres up, over the Atlantic
+    { const RM = { w: 3.4, d: 3.2 };
+      hang(g, wallArt('sign', { w: 1.2, h: 0.26, text: 'WHITE ROOM  ·  LEVEL 320', bg: '#1a2a5a', fg: '#f0ece0' }), RM, 'n', 0.5, 2.1); hang(g, wallArt('notice', { w: 0.6, h: 0.5, seed: 7 }), RM, 'n', 0.6, 1.5); hang(g, wallArt('sign', { w: 0.8, h: 0.22, text: 'CLOSEOUT CREW ONLY', bg: '#e8e8e4', fg: '#b02018' }), RM, 'w', 0.6, 2.0);
+      hang(g, wallArt('status', { w: 0.8, h: 0.6, seed: 9, text: 'HATCH CHECKLIST' }), RM, 'w', -0.5, 1.5); hang(g, wallArt('clock', { w: 0.3, seed: 8 }), RM, 'e', -1.0, 2.0); }
     // Guenter Wendt, a technician, Neil
     this.wendt = person(g, 'wendt', V(0.7, 0, 0.5), -Math.PI / 2 - 0.3); this.wendt.look = V(-0.3, 1.7, 0.4);
     this.tech2 = makeFolk({ kind: 'coverall', coat: 0xf4f4f0, hat: 'cap', seed: 2261 }); this.tech2.g.position.set(0.9, 0, 1.1); this.tech2.g.rotation.y = -2.4; g.add(this.tech2.g); this.tech2.look = V(0, 1.4, 1.5);

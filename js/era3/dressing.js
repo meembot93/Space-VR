@@ -208,7 +208,7 @@ DRAW.snapshot = (c, w, h, r, o) => {
 
 // A family living room's bare walls (room w × d, door/window sides are yours to avoid: pass `skip`).
 //   dressHome(group, { w: 5.5, d: 4.6 }, { seed: 3, skip: ['e'] })
-export function dressHome(g, RM, { seed = 1, skip = [], month = 'JULY 1969' } = {}) {
+export function dressHome(g, RM, { seed = 1, skip = [], month = 'JULY 1969', side = -1 } = {}) {
   const r = rng(seed * 7 + 1), k = new _Kit(), out = new THREE.Group(); out.name = 'home_dressing';
   const on = (s) => !skip.includes(s);
   if (on('s')) { hang(out, wallArt('landscape', { w: 1.3, h: 0.8, seed: seed + 1 }), RM, 's', 0, 1.75); for (let i = 0; i < 5; i++) hang(out, wallArt('snapshot', { w: 0.26 + (i % 2) * 0.06, h: 0.34, seed: seed + 10 + i, px: 128 }), RM, 's', (i < 3 ? -1.25 - i * 0.38 : 1.2 + (i - 3) * 0.4), 1.5 + ((i * 7) % 3) * 0.22); }
@@ -216,7 +216,7 @@ export function dressHome(g, RM, { seed = 1, skip = [], month = 'JULY 1969' } = 
   if (on('w')) { hang(out, wallArt('landscape', { w: 0.7, h: 0.9, seed: seed + 6 }), RM, 'w', 0.9, 1.7); for (let i = 0; i < 3; i++) hang(out, wallArt('snapshot', { w: 0.3, h: 0.3, seed: seed + 20 + i, px: 128 }), RM, 'w', 1.75, 1.3 + i * 0.4); }
   if (on('e')) { hang(out, wallArt('landscape', { w: 0.9, h: 0.6, seed: seed + 8 }), RM, 'e', -1.4, 1.75); }
   // a sideboard with a radio and a vase against the north wall, a potted plant in the corner, magazines
-  const sx = -RM.w / 2 + 0.75, sz = -RM.d / 2 + 0.3;
+  const sx = side * (RM.w / 2 - 0.75), sz = -RM.d / 2 + 0.3;
   k.box(1.2, 0.75, 0.42, 0x6a4428, [sx, 0.375, sz]); for (const dx of [-0.3, 0.3]) { k.box(0.52, 0.6, 0.02, 0x7a5232, [sx + dx, 0.38, sz + 0.215]); k.box(0.03, 0.1, 0.03, 0xc8b060, [sx + dx * 0.25, 0.4, sz + 0.235]); }
   k.box(0.36, 0.22, 0.16, 0x5a3a22, [sx - 0.3, 0.86, sz]); k.box(0.2, 0.14, 0.02, 0xc8b888, [sx - 0.36, 0.86, sz + 0.085]); k.cyl(0.025, 0.025, 0.02, 8, 0x1a1a1a, [sx - 0.18, 0.86, sz + 0.09], [Math.PI / 2, 0, 0]);
   k.cyl(0.05, 0.07, 0.24, 10, 0x4a7a9a, [sx + 0.35, 0.87, sz]); for (let i = 0; i < 5; i++) { k.cyl(0.004, 0.004, 0.22, 4, 0x3a6a3a, [sx + 0.35 + Math.cos(i * 1.3) * 0.03, 1.08, sz + Math.sin(i * 1.3) * 0.03], [Math.sin(i * 1.3) * 0.25, 0, -Math.cos(i * 1.3) * 0.25]); k.add(new THREE.SphereGeometry(0.035, 6, 5), [0xe8c040, 0xd85a4a, 0xf0e8e0][i % 3], [sx + 0.35 + Math.cos(i * 1.3) * 0.06, 1.2, sz + Math.sin(i * 1.3) * 0.06]); }
