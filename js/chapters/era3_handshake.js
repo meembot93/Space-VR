@@ -332,13 +332,13 @@ export default class Handshake extends Chapter3 {
     s.guide = [-1.5, 2.6, -2];
     await D.say('ch35_03');
     const l4 = D.sayAsync('ch35_04');
-    await D.cue('lifts off'); this.soyuzR.ignite(G, { listener: V(0, 1.6, 0), puffs: this.bkPuffs });
+    await D.cue('lifts off'); await this.countdown(D, 3); this.soyuzR.ignite(G, { listener: V(0, 1.6, 0), puffs: this.bkPuffs });
     await l4;
     await D.wait(fast ? 1 : 5);
     await this.go(D, 'kennedy', yawTo(355), 0.8, { x: 0, z: 0 });
     s.guide = [-1.5, 2.6, -2];
     const l5 = D.sayAsync('ch35_05');
-    await D.cue('the very last Apollo'); this.ibR.ignite(G, { listener: V(0, 1.6, 0), puffs: this.kPuffs });
+    await D.cue('the very last Apollo'); await this.countdown(D, 3); this.ibR.ignite(G, { listener: V(0, 1.6, 0), puffs: this.kPuffs });
     await l5;
     await D.wait(fast ? 1 : 3);
     await this.go(D, 'cabin', 0, 0.8, { x: 0, z: 0 });
