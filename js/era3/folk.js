@@ -56,7 +56,7 @@ export function animate(P, t, dt) {
   animatePerson(P, t, dt);
   if (P.legs) { P.legs[0].visible = !P.sitting; P.legs[1].visible = !!P.sitting; }
   if (P.sitting) {
-    if (P.rig && !P._sat) { P._sat = true; sit(P, true); }
+    if (P.rig) sit(P, true);   // every frame: the pose code puts the legs back straight each time
     P.inner.position.y = -(P.sitDrop ?? 0.44) * (P.H || 1);   // hips down onto the seat
   }
   if (!P.head) return;

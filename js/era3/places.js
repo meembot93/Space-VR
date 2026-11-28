@@ -21,7 +21,7 @@ export function vbOffice(ch, name = 'office', { year = 1958, sunLon = 300, board
     const g = R.group, k = new Kit();
     desk(k, 0, -1.2, Math.PI, { w: 1.7, d: 0.85, col: 0x5a3a22 });
     chair(k, 0, -1.95, Math.PI, { seat: 0x3a2a22 });
-    for (const x of [-0.6, 0.6]) chair(k, x, 0.3, 0, { seat: 0x6a4a2a });
+    for (const x of [-0.6, 0.6]) chair(k, x, -0.25, Math.PI - x * 0.25, { seat: 0x6a4a2a });   // the visitors' chairs, facing the desk
     shelf(k, -2.65, -0.6, Math.PI / 2, { w: 1.6, h: 2.0, seed: 11 });
     const dl = deskLamp(k, -0.65, 0.76, -1.45, 0.3);
     k.box(0.4, 0.02, 0.3, 0xe8e4d8, [0.2, 0.775, -1.1]); k.box(0.3, 0.015, 0.22, 0xd8d0b8, [-0.2, 0.775, -0.95], [0, 0.3, 0]);   // papers
@@ -36,9 +36,35 @@ export function vbOffice(ch, name = 'office', { year = 1958, sunLon = 300, board
     board.position.set(0.6, 1.6, 2.44); board.rotation.y = Math.PI; g.add(board);
     // rocket models on the shelf and the desk: his V-2, the Redstone, the Juno
     Promise.all([loadE3('craft/juno1'), loadE3('craft/mercury_redstone'), loadE3('craft/saturn_s1c')]).then(([a, b, c]) => { for (const [MM, x, y, z, h] of [[a, -2.55, 1.46, -1.15, 0.5], [b, -2.55, 1.1, -0.2, 0.45], [year > 1962 ? c : null, -2.55, 0.74, 0.3, 0.3]]) { if (!MM) continue; const o = copy(MM); o.scale.setScalar(h / MM.size.y); o.position.set(x, y, z); g.add(o); } });
-    // outside: the green hills of north Alabama in the spring sun
-    const hills = canvasTex(1024, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9ac0e0'); gr.addColorStop(0.55, '#d8e8f0'); gr.addColorStop(0.56, '#6a8a4a'); gr.addColorStop(1, '#4a6a32'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#5a7a42'; c.beginPath(); c.moveTo(0, h * 0.6); for (let x = 0; x <= w; x += 32) c.lineTo(x, h * 0.5 - Math.sin(x / 90) * 18 - Math.sin(x / 37) * 6); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.fillStyle = '#8a8a80'; c.fillRect(620, h * 0.36, 10, 50); c.fillRect(600, h * 0.44, 50, 6); c.fillStyle = '#e8e8e0'; c.fillRect(640, h * 0.3, 6, 46); });
-    const bd = new THREE.Mesh(new THREE.PlaneGeometry(60, 15), new THREE.MeshBasicMaterial({ map: hills })); bd.position.set(0, 2, -24); g.add(bd);
+    // outside (the office is upstairs): Redstone Arsenal below. A lawn and a road, the workshops, a
+    // Redstone rocket standing in its red test stand, oaks, a water tower, the Alabama hills beyond
+    { const Y0 = -4.2, out = new THREE.Group(); g.add(out);
+      const lawn = quad(500, 320, surfMat('grass', '#5c8a40'), 5); lawn.rotation.x = -Math.PI / 2; lawn.position.set(0, Y0, -165); out.add(lawn);
+      const hills = canvasTex(1024, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8ab4dc'); gr.addColorStop(0.6, '#dce8f0'); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (const [y0, amp, col] of [[0.52, 26, '#8aa890'], [0.62, 20, '#6e9462'], [0.74, 14, '#587e44']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 16) c.lineTo(x, h * y0 - Math.sin(x / 110 + y0 * 9) * amp - Math.sin(x / 41 + y0 * 5) * amp * 0.35); c.lineTo(w, h); c.fill(); } });
+      const bd = new THREE.Mesh(new THREE.PlaneGeometry(700, 120), new THREE.MeshBasicMaterial({ map: hills, fog: false })); bd.position.set(0, Y0 + 38, -330); out.add(bd);
+      const ok = new Kit(), kc2 = new Kit(), r = rng(71);
+      ok.box(500, 0.06, 7, 0x4a4a4c, [0, Y0 + 0.03, -38]); for (let x = -120; x <= 120; x += 8) ok.box(3, 0.02, 0.18, 0xe8e4d0, [x, Y0 + 0.07, -38]);   // the road
+      ok.box(7, 0.06, 90, 0x4a4a4c, [-34, Y0 + 0.03, -84]);
+      // the workshops: long brick sheds with saw-tooth roofs and rows of windows
+      for (const [x, z, w, d, h] of [[-62, -70, 44, 18, 8], [44, -112, 60, 22, 10], [-20, -150, 70, 24, 11]]) {
+        ok.box(w, h, d, 0x9a5a44, [x, Y0 + h / 2, z]); ok.box(w + 0.6, 0.5, d + 0.6, 0x5a5a58, [x, Y0 + h + 0.25, z]);
+        for (let i = 0; i < Math.floor(w / 6); i++) { const wx = x - w / 2 + 3 + i * 6; ok.box(3.4, h * 0.42, 0.1, 0x2a3a44, [wx, Y0 + h * 0.56, z + d / 2 + 0.05]); ok.box(3.6, 0.2, 0.2, 0xd8d4c8, [wx, Y0 + h * 0.33, z + d / 2 + 0.08]); ok.add(new THREE.CylinderGeometry(2.6, 2.6, d, 3, 1), 0x6a6a68, [wx, Y0 + h + 1.2, z], [Math.PI / 2, 0, 0], [1, 1, 0.5]); }
+        ok.box(4, 4.4, 0.12, 0x3a4a3a, [x + w * 0.3, Y0 + 2.2, z + d / 2 + 0.06]);
+      }
+      // the static test stand with a Redstone in it
+      const TX = 14, TZ = -74; kc2.box(22, 1.2, 18, 0xb0aca0, [TX, Y0 + 0.6, TZ]);
+      lattice(ok, TX + 5, TZ, 6, 6, 30, { step: 3.4, col: 0xb8452a, floors: true, y0: Y0 + 1.2 });
+      ok.box(7, 0.4, 3, 0xb8452a, [TX + 1.5, Y0 + 24, TZ]); ok.box(7, 0.4, 3, 0xb8452a, [TX + 1.5, Y0 + 12, TZ]);
+      loadE3('craft/mercury_redstone').then((MM) => { if (!MM) return; const o = copy(MM); o.scale.setScalar(25 / MM.size.y); o.position.set(TX - 1, Y0 + 1.2, TZ); out.add(o); });
+      // a water tower, a flagpole on the lawn, parked cars along the road
+      const WX = -96, WZ = -120; ok.add(new THREE.SphereGeometry(6, 14, 8), 0xd8dcd8, [WX, Y0 + 24, WZ], null, [1, 0.7, 1]); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; ok.cyl(0.25, 0.3, 21, 6, 0xb8bcb8, [WX + Math.cos(a) * 4, Y0 + 10.5, WZ + Math.sin(a) * 4], [Math.sin(a) * 0.08, 0, -Math.cos(a) * 0.08]); } ok.cyl(0.6, 0.6, 20, 8, 0xb8bcb8, [WX, Y0 + 10, WZ]);
+      ok.cyl(0.06, 0.09, 11, 6, 0xd8d8d8, [-8, Y0 + 5.5, -22]); ok.box(1.8, 1.1, 0.04, 0xb82a2a, [-7.05, Y0 + 10.3, -22]); ok.box(0.75, 0.6, 0.05, 0x2a3a7a, [-7.58, Y0 + 10.55, -22]);
+      for (let i = 0; i < 9; i++) { const x = -40 + i * 9 + r() * 3, col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0][i % 6]; ok.box(4.6, 0.75, 1.8, col, [x, Y0 + 0.62, -43.5]); ok.box(2.3, 0.6, 1.6, col, [x - 0.2, Y0 + 1.25, -43.5], null, null); ok.box(2.2, 0.42, 1.62, 0x22303a, [x - 0.2, Y0 + 1.27, -43.5]); for (const dx of [-1.5, 1.5]) ok.cyl(0.33, 0.33, 1.85, 10, 0x1a1a1a, [x + dx, Y0 + 0.33, -43.5], [Math.PI / 2, 0, 0]); }
+      out.add(ok.mesh(FLAT)); out.add(texSolid(kc2.mesh(FLAT), 'concrete', { scale: 4, ground: 0 }));
+      // oaks across the lawn and along the road
+      const spots = []; for (let i = 0; i < 44; i++) { const x = -150 + r() * 300, z = -18 - r() * 190; if (Math.abs(z + 38) < 9 || (Math.abs(x - TX) < 22 && Math.abs(z - TZ) < 20) || (Math.abs(x + 34) < 8) || [[-62, -70, 26, 13], [44, -112, 34, 15], [-20, -150, 39, 16]].some(([bx, bz, hw, hd]) => Math.abs(x - bx) < hw && Math.abs(z - bz) < hd) || (z > -34 && Math.abs(x) < 9)) continue; spots.push({ x, y: Y0, z, s: 0.7 + r() * 0.6, yaw: r() * 6 }); }
+      out.add(grove('deciduousTree', spots, { seed: 72, detail: 'low', variants: 4, height: 13 }).group);
+    }
     ch.vb = person(g, 'von_braun', V(1.2, 0, -2.0), Math.PI);
     ch.people.push(ch.vb);
     ch.addScene(name, { group: g, bounds: 1.2, place: { lat: 34.7, year, sunLon }, amb: 0.05, fogFar: 400,

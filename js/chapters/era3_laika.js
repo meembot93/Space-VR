@@ -98,8 +98,9 @@ export default class Laika extends Chapter3 {
     k.cyl(0.14, 0.11, 0.3, 10, 0x6a7a7a, [-1.2, 0.15, -3.0]);
     // birches round about, yellow with autumn
     const r = rng(41);
-    for (let i = 0; i < 14; i++) { let x, z; do { x = (r() - 0.5) * 60; z = -8 + (r() - 0.5) * 40; } while (Math.abs(x) < 11 && z > -12 && z < 8); birch(k, x, z, { h: 8 + r() * 5, seed: i + 3 }); }
-    birch(k, 6.5, 3.8, { h: 10, seed: 91 }); birch(k, -5.5, -8.6, { h: 9, seed: 92, bare: 0 });
+    { const spots = [[6.5, 3.8, 1.0], [-5.5, -8.6, 0.9]].map(([x, z, sc]) => ({ x, y: 0, z, s: sc, yaw: r() * 6 }));
+      for (let i = 0; i < 14; i++) { let x, z; do { x = (r() - 0.5) * 60; z = -8 + (r() - 0.5) * 40; } while (Math.abs(x) < 11 && z > -12 && z < 8); spots.push({ x, y: 0, z, s: 0.8 + r() * 0.5, yaw: r() * 6 }); }
+      g.add(grove('birch', spots, { seed: 41, detail: 'mid', variants: 5, height: 10, autumn: true, bare: 0.15, shadows: true }).group); }
     g.add(k.mesh(FLAT));
     // puddles that reflect the grey sky
     const pud = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.08, metalness: 0.6, envMap: envMap('day'), envMapIntensity: 0.5 });
@@ -148,7 +149,9 @@ export default class Laika extends Chapter3 {
     const g = R.group, k = new Kit();
     rug(k, 0, -0.5, 0, { w: 2.6, d: 1.8, col: 0x7a2420, border: 0xc89a50 });
     sofa(k, -0.2, -1.85, 0, { col: 0x4a5a42, w: 1.9 });
-    armchair(k, 1.75, -1.0, -2.2, { col: 0x6a3a2a });
+    armchair(k, 1.85, -0.9, -1.25, { col: 0x6a3a2a });
+    // the door to the hall, shut: panelled wood, a brass handle
+    k.box(0.9, 2.1, 0.06, 0x5a3a22, [-1.8, 1.05, 2.2]); for (const y of [0.55, 1.5]) k.box(0.62, y < 1 ? 0.7 : 0.85, 0.02, 0x4a2e1a, [-1.8, y, 2.16]); k.cyl(0.02, 0.02, 0.1, 8, 0xc8a040, [-1.48, 1.02, 2.14], [Math.PI / 2, 0, 0]);
     table(k, 1.6, 1.3, 0.2, { w: 1.0, d: 0.7, cloth: 0xe8dcc8 });
     for (const [x, z, y] of [[1.15, 1.6, 0.1], [2.1, 1.1, -2.9]]) chair(k, x, z, y, {});
     shelf(k, -2.3, 1.2, Math.PI / 2, { w: 1.1, h: 1.9, seed: 7 });
@@ -171,8 +174,7 @@ export default class Laika extends Chapter3 {
       sky: () => { this.G.sky.set(235, -6); this.dim(0.15, 0.3); this.lamp.position.copy(lp); this.lamp.intensity = 2.2; this.lamp.distance = 9; this.lamp2.position.set(0.6, 2.6, 0); this.lamp2.intensity = 0.9; this.lamp2.distance = 8; },
       update: (dt, t) => this.homeUpdate(dt, t) });
     this.dog2 = animal(g, 'laika', V(0.1, 0, -0.5), Math.PI * 0.85);
-    this.yaz = person(g, 'yazdovsky', V(1.72, 0, -0.98), -2.2); sit(this.yaz);
-    this.yaz.g.position.y = 0.05;
+    this.yaz = person(g, 'yazdovsky', V(1.82, 0, -0.88), -1.25); sit(this.yaz);   // in the armchair, turned to the children
     this.kid1 = makeFolk({ kind: 'kid', seed: 31, coat: 0x3a5a8a, height: 1.22, hair: 0x6a4a2a }); this.kid1.g.position.set(-0.75, 0, -0.85); this.kid1.g.rotation.y = 0.9; g.add(this.kid1.g);
     this.kid2 = makeFolk({ kind: 'dress', girl: true, seed: 33, coat: 0xb83a3a, height: 1.1, hair: 0xb88a4a }); this.kid2.g.position.set(0.85, 0, 0.0); this.kid2.g.rotation.y = -2.1; g.add(this.kid2.g);
     this.people.push(this.dog2, this.yaz, this.kid1, this.kid2);
@@ -182,7 +184,7 @@ export default class Laika extends Chapter3 {
     const s = this.s, D = this.dog2;
     // Laika plays between the two children; a pat makes her wriggle
     if (s.pat === 2) { D.mode = 'wag'; D.to = null; }
-    else if (!D.to && Math.sin(t * 0.5) > 0.6) D.to = (D.g.position.x < 0 ? V(0.45, 0, -0.45) : V(-0.35, 0, -0.7));
+    else if (!D.to && Math.sin(t * 1.1) > 0.6) D.to = (D.g.position.x < 0 ? V(0.45, 0, -0.45) : V(-0.35, 0, -0.7));
     else if (!D.to) D.mode = Math.sin(t * 1.3) > 0 ? 'wag' : 'idle';
     for (const K of [this.kid1, this.kid2]) { K.look = D.g.getWorldPosition(new THREE.Vector3()).setY(0.3); K.pose = Math.sin(t * 0.7 + K.phase) > 0.5 ? 'beckon' : 'idle'; }
     this.yaz.look = D.g.getWorldPosition(new THREE.Vector3());
@@ -472,8 +474,8 @@ export default class Laika extends Chapter3 {
     await this.go(D, 'home', 0, 0.9, { x: 0, z: 1.1 });
     s.guide = [-1.0, 1.7, -1.4];
     await D.say('ch15_06');
-    await this.ask(D, 'pat', { hint: this.patIt.hint, deskHint: this.patIt.deskHint, after: 1.2, timeout: 18 });
-    s.pat = 2; await D.wait(fast ? 0.3 : 3);
+    await this.ask(D, 'pat', { hint: this.patIt.hint, deskHint: this.patIt.deskHint, after: 1.2, timeout: 8 });
+    s.pat = 2; await D.wait(fast ? 0.3 : 1.5);
     // 3. Baikonur, dawn on the 3rd of November
     await this.go(D, 'pad', 0, 1.0, { x: 0, z: 0 });
     s.guide = [-5, 3, -12];
