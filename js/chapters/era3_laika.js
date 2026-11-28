@@ -474,6 +474,9 @@ export default class Laika extends Chapter3 {
       const face = Math.atan2(mouth.x - P.g.position.x, mouth.z - P.g.position.z); P.g.rotation.y = damp(P.g.rotation.y, face, 5, dt);
       P.pose = i === 0 && s.rec === 2 ? 'work' : s.rec >= 4 && i !== 1 ? 'cheer' : 'idle';
     });
+    // (Adults pull the hatch off themselves: a soft glow on it shows where to reach)
+    if (!this.hatchGlow) { this.hatchGlow = glowSprite(0xfff0b0, 0.9, 0); this.capsule.parent.add(this.hatchGlow); this.hatchIt = this.touchable('hatch', () => this.cap.mouth(_b, 1.1), { hint: 'Reach out to the round hatch and pull it off (TRIGGER)', deskHint: 'Click the round hatch to pull it off', r: 0.55 }); }
+    this.hatchGlow.position.copy(mouth); this.hatchGlow.material.opacity = s.want === 'hatch' ? 0.45 + 0.3 * Math.sin(t * 5) : 0;
     // the hatch comes off: there they are
     if (s.rec >= 3) { this.hatchK = Math.min(1, (this.hatchK || 0) + dt * 0.9); this.cap.open(ease(this.hatchK)); }
     for (const A of this.cap.dogs) A.mode = 'wag';
@@ -696,7 +699,7 @@ export default class Laika extends Chapter3 {
     s.guide = [-5, 3, -12];
     await D.say('ch15_07');
     await D.wait(fast ? 0.2 : 1);
-    await this.countdown(D, 10);
+    await this.countdown(D, 10, { voice: 'ru' });
     this.r7.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 2.2, secs: 30 });
     await D.until(() => this.r7.T > 22, fast ? 6 : 40);
     // quietly, Sputnik 2 above the Earth at sunrise
@@ -755,9 +758,19 @@ export default class Laika extends Chapter3 {
     this.team.forEach((P, i) => { P.g.position.set(LAND.x - 13 - i * 1.6, 0, LAND.z + 3 + i * 1.4); });
     await this.go(D, 'field', yawTo(bearing(LAND.x - CLOSE.x, LAND.z - CLOSE.z)), 0.8, { x: CLOSE.x, z: CLOSE.z });
     s.rec = 1; s.guide = [LAND.x - 2.4, 2.3, LAND.z + 1];
-    const l16b = D.sayAsync('ch15_16b');
+    let l16b = D.kids ? D.sayAsync('ch15_16b') : null;
     await D.until(() => this.team[0].there, fast ? 2 : 9);
     s.rec = 2; for (let i = 0; i < 3; i++) { clank(G, this.root.localToWorld(LAND.clone().setY(1.2)), 0.3); await D.wait(fast ? 0.1 : 0.8); }
+    if (!D.kids) {
+      // Adults: step right up beside the opener and pull the hatch off yourself
+      const f = _c.subVectors(CLOSE, LAND).normalize(), near = V(LAND.x + f.x * 2.55 + f.z * 0.7, 0, LAND.z + f.z * 2.55 - f.x * 0.7);
+      await this.go(D, 'field', yawTo(bearing(LAND.x - near.x, LAND.z - near.z)), 0.5, { x: near.x, z: near.z });
+      s.guide = [LAND.x - 2.4, 2.3, LAND.z + 1];
+      await D.say('ch15_16c');
+      await this.ask(D, 'hatch', { hint: this.hatchIt.hint, deskHint: this.hatchIt.deskHint, after: 1, timeout: 20 });
+      clank(G, this.root.localToWorld(LAND.clone().setY(1.2)), 0.4);
+      l16b = D.sayAsync('ch15_16b');
+    }
     s.rec = 3; hiss(G, this.root.localToWorld(LAND.clone().setY(1.2)), 0.2, 1.0);
     await D.wait(fast ? 0.3 : 2.6);
     s.rec = 4; await l16b;
