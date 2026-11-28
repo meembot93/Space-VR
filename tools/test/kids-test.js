@@ -31,7 +31,7 @@ const ASKS = /\b(walk|touch|click|point|turn|pull|grab|ring|hold|press|look|foll
       window.__skip = setInterval(() => G.narration.skip(), 200);
       window.__ended = false; G.events.on('chapterEnd', () => { window.__ended = true; });
       window.__music = []; const mo = G.music.moment.bind(G.music);
-      G.music.moment = (name, v) => { if (name.startsWith('ch')) __music.push(`${name} during ${G.narration.cur?.id || G.director.chapter?.s?.phase}`); return mo(name, v); };
+      G.music.moment = (name, ...rest) => { if (name.startsWith('ch')) __music.push(`${name} during ${G.narration.cur?.id || G.director.chapter?.s?.phase}`); return mo(name, ...rest); };
     });
     const kids = await page.evaluate(() => G.kids);
     // Meem's rule: Wernher von Braun is at the Sputnik launch and in the final circle, in his own model
@@ -47,7 +47,7 @@ const ASKS = /\b(walk|touch|click|point|turn|pull|grab|ring|hold|press|look|foll
     const asks = r.hints.filter((h) => ASKS.test(h));
     check(kids && ok, `Chapter ${n} plays to the end by itself in Kids mode (${Math.round((Date.now() - t0) / 1000)} s${ok ? '' : ', stuck at ' + r.phase})`);
     check(asks.length === 0, `Chapter ${n} never asks the player to do anything${asks.length ? ': ' + asks.join(' | ') : ''}`);
-    check(r.music.length === (n === 15 ? 2 : 1), `Chapter ${n}: music plays once at each of its moments (ch15 has two: Laika's lament, then the homecoming) (${r.music.join(', ') || 'never'})`);
+    check(r.music.length === ({ 15: 2, 17: 4 }[n] || 1), `Chapter ${n}: music plays once at each of its moments (ch15 has two: Laika's lament, then the homecoming; ch17 four: Shepard, Glenn's launch, the fireflies, the parade) (${r.music.join(', ') || 'never'})`);
     check(errors.length === 0, `Chapter ${n}: no errors in the page${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
     await page.close();
   }
