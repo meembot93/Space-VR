@@ -47,7 +47,7 @@ export class Chapter3 {
     const g = def.group || new THREE.Group(); g.visible = false; if (!g.parent) this.root.add(g);
     this.scenes[name] = { name, height: () => 0, bounds: 4, amb: 0.4, fogFar: 2500, mist: 0, ...def, group: g };
     // a spacecraft cabin's buttons can be pressed whenever you like (Adults; interactables are off in Kids mode)
-    const cabins = this.scenes[name].cabins = g.children.filter((c) => c.userData.C).map((c) => c.userData.C);
+    const cabins = this.scenes[name].cabins = []; g.traverse((c) => { if (c.userData.C) cabins.push(c.userData.C); });
     for (const C of cabins) if (!C.wired) { C.wired = true; C.buttons.forEach((B) => this.freeButton(name, B)); }
     return g;
   }
