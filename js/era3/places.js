@@ -105,7 +105,7 @@ export function riceStadium(ch, name = 'stadium') {
   // the crowd: people (sitting, fanning) on the nearest rows only (each is ~2k tris: 1,050 of them drew
   // 2.2 million); the rows behind are painted
   const r = rng(31), spots = [];
-  for (let i = 0; i < 3; i++) { const d = 24 + i * tread + 0.4, y = 0.6 + i * rise; for (let x = -22; x <= 22; x += 0.62) if (r() < 0.9 && (i > 1 || Math.abs(x) > 5.5)) spots.push({ x: x + (r() - 0.5) * 0.15, y, z: STAGE_Z - d, yaw: (r() - 0.5) * 0.3 }); }
+  for (let i = 0; i < 3; i++) { const d = 24 + i * tread + 0.4, y = 0.6 + i * rise; for (let x = -16; x <= 16; x += 0.62) if (r() < 0.9 && (i > 1 || Math.abs(x) > 5.5)) spots.push({ x: x + (r() - 0.5) * 0.15, y, z: STAGE_Z - d, yaw: (r() - 0.5) * 0.3 }); }
   for (const sx of [-1, 1]) for (let i = 0; i < 0; i++) { const d = 6 + i * tread + 0.4, y = 0.6 + i * rise; for (let z = -2; z >= -30; z -= 0.62) if (r() < 0.85) spots.push({ x: sx * (42 - d), y, z, yaw: -sx * Math.PI / 2 + (r() - 0.5) * 0.3 }); }
   R.ricers = new Crowd(spots, { seed: 33, sit: true, who: ['man_casual', 'woman_dress', 'man_suit', 'woman_summer', 'woman_office', 'woman_older', 'eng_white_shirt', 'girl', 'boy'] });
   g.add(R.ricers.group);
@@ -130,9 +130,38 @@ export function riceStadium(ch, name = 'stadium') {
       }
     }
   }); far.map.wrapS = far.map.wrapT = THREE.RepeatWrapping; far.map.repeat.set(3, 30 / 16);
-  const farRows = (cx, cz, yaw, w, d0, i0) => { const len = (stepsN - i0) * Math.hypot(tread, rise); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, len), far); const dmid = d0 + (i0 + (stepsN - i0) / 2) * tread, ymid = 0.6 + (i0 + (stepsN - i0) / 2) * rise + 0.55; const o = V(0, ymid, -dmid).applyAxisAngle(V(0, 1, 0), yaw); p.position.set(cx + o.x, o.y, cz + o.z); p.rotation.set(-Math.PI / 2 + Math.atan2(tread, rise), yaw, 0, 'YXZ'); g.add(p); };
+  const painted = [];
+  const farRows = (cx, cz, yaw, w, d0, i0) => { const len = (stepsN - i0) * Math.hypot(tread, rise); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, len), far); const dmid = d0 + (i0 + (stepsN - i0) / 2) * tread, ymid = 0.6 + (i0 + (stepsN - i0) / 2) * rise + 0.55; const o = V(0, ymid, -dmid).applyAxisAngle(V(0, 1, 0), yaw); p.position.set(cx + o.x, o.y, cz + o.z); p.rotation.set(-Math.PI / 2 + Math.atan2(tread, rise), yaw, 0, 'YXZ'); g.add(p); painted.push(p); };
   far.emissiveMap = far.map; far.emissive = new THREE.Color(0.42, 0.42, 0.42);   // (a stand in shade still reads as a crowd)
   farRows(0, STAGE_Z, 0, 120, 24, 3); farRows(0, 0, Math.PI, 120, 30, 0);
+  // ...until the real crowd models have loaded: then every seat in the bowl gets a person, as a small
+  // picture of one of those same models sitting (taken here, once), 2 tris each: about 19,000 people
+  // for 38k tris. (Real 3D figures cost ~2k tris each, so only the nearest rows can have those.)
+  R.ricers.ready.then(() => {
+    const kinds = R.ricers.kinds, K = kinds.length, rd = ch.G.renderer; if (!K || !rd) return;
+    const COLS = 8, ROWS = Math.ceil(K / COLS), CW = 64, CH = 128;
+    const rt = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH, { depthBuffer: true }); rt.texture.anisotropy = 4;
+    const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.4, 0.4, 1.1, -0.5, 0.1, 10); cam.position.set(0, 0.3, 4); cam.lookAt(0, 0.3, 0);
+    sc.add(new THREE.AmbientLight(0xffffff, 2.2)); const dl = new THREE.DirectionalLight(0xfff4e0, 2.0); dl.position.set(1, 3, 2); sc.add(dl);
+    const xr = rd.xr.enabled, prev = rd.getRenderTarget(), cc = rd.getClearColor(new THREE.Color()), ca = rd.getClearAlpha(), ac = rd.autoClear, vp = new THREE.Vector4(), st = rd.getScissorTest();
+    rd.xr.enabled = false; rd.setRenderTarget(rt); rd.setClearColor(0x000000, 0); rd.autoClear = false; rd.clear(); rd.setScissorTest(true);
+    kinds.forEach((kd, i) => { const m = new THREE.Mesh(kd.idle.geometry, kd.idle.material); sc.add(m); const x = (i % COLS) * CW, y = Math.floor(i / COLS) * CH; rt.viewport.set(x, y, CW, CH); rt.scissor.set(x, y, CW, CH); rt.scissorTest = true; rd.setRenderTarget(rt); rd.render(sc, cam); sc.remove(m); });
+    rt.scissorTest = false; rd.setScissorTest(st); rd.setRenderTarget(prev); rd.setClearColor(cc, ca); rd.autoClear = ac; rd.xr.enabled = xr;
+    const pos = [], uv = [], nor = [], col = [], cr = rng(57), W2 = 0.4;
+    const seat = (cx, cz, yaw, u, y, d) => {
+      const kd = Math.floor(cr() * K), u0 = (kd % COLS) / COLS, v0 = Math.floor(kd / COLS) / ROWS, du = 1 / COLS, dv = 1 / ROWS, h = 0.94 + cr() * 0.12, flip = cr() < 0.5, t = 0.82 + cr() * 0.18;
+      const a = at(cx, cz, yaw, u - W2 * h, y - 0.5 * h, d), b = at(cx, cz, yaw, u + W2 * h, y - 0.5 * h, d), top = y + 1.1 * h, n = V(0, 0.75, 0.66).applyAxisAngle(Y, yaw);
+      const P = [[a[0], a[1], a[2], 0, 0], [b[0], b[1], b[2], 1, 0], [b[0], top, b[2], 1, 1], [a[0], a[1], a[2], 0, 0], [b[0], top, b[2], 1, 1], [a[0], top, a[2], 0, 1]];
+      for (const q of P) { pos.push(q[0], q[1], q[2]); uv.push(u0 + (flip ? 1 - q[3] : q[3]) * du, v0 + q[4] * dv); nor.push(n.x, n.y, n.z); col.push(t, t, t); }
+    };
+    const fill = (cx, cz, yaw, w, r0, i0, skip) => { for (let i = i0; i < stepsN; i++) for (let u = -w / 2 + 0.5; u < w / 2 - 0.4; u += 0.62) { if (cr() < 0.07 || (skip && skip(i, u))) continue; seat(cx, cz, yaw, u + (cr() - 0.5) * 0.12, 0.6 + i * rise, r0 + i * tread + 0.3); } };
+    fill(0, STAGE_Z, 0, 120, 24, 0, (i, u) => i < 3 && Math.abs(u) < 16.5);   // (the nearest rows there are the 3D people)
+    fill(-42, -20, Math.PI / 2, 80, 6, 0); fill(42, -20, -Math.PI / 2, 80, 6, 0); fill(0, 0, Math.PI, 120, 30, 0);
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const cm = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: rt.texture, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, emissive: 0x2a2a2a, emissiveMap: rt.texture }));
+    cm.name = 'rice_far_crowd'; cm.userData.noShadow = true; cm.userData.kind = 'characters'; g.add(cm); R.farCrowd = cm;
+    for (const p of painted) g.remove(p);
+  });
   // tall trees outside, over the rim and through the corner gaps
   { const tr = rng(77), spots = []; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + tr() * 0.1, rad = 92 + tr() * 40; spots.push({ x: Math.cos(a) * rad, y: 0, z: -15 + Math.sin(a) * rad * 0.95, s: 1 + tr() * 0.45, yaw: tr() * 6 }); }
     g.add(grove('deciduousTree', spots, { seed: 78, detail: 'low', variants: 3, height: 17 }).group); } farRows(-42, -20, Math.PI / 2, 80, 6, 0); farRows(42, -20, -Math.PI / 2, 80, 6, 0);
