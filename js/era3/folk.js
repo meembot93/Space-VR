@@ -4,7 +4,7 @@
 // two in a scene look alike. Big crowds (Red Square, the beaches, Rice Stadium) are one instanced
 // crowd: four draw calls for hundreds of people, who cheer, wave and turn to look.
 import * as THREE from 'three';
-import { makePerson, animatePerson, findRig } from '../people.js';
+import { makePerson, animatePerson, findRig, seatLegs } from '../people.js';
 import { loadModel, modelList } from '../models.js';
 import { rng } from '../shapes.js';
 import { clamp, damp } from '../util.js';
@@ -51,13 +51,18 @@ export function makeFolk(look = {}) {
   return P;
 }
 // Move a person this frame; folk also turn their head toward P.look (within what a neck can do)
+const _hw = new THREE.Vector3();
 export function animate(P, t, dt) {
   if (P.animal) { animateAnimal(P, t, dt); return; }
   animatePerson(P, t, dt);
   if (P.legs) { P.legs[0].visible = !P.sitting; P.legs[1].visible = !!P.sitting; }
   if (P.sitting) {
-    if (P.rig) sit(P, true);   // every frame: the pose code puts the legs back straight each time
-    P.inner.position.y = -(P.sitDrop ?? 0.44) * (P.H || 1);   // hips down onto the seat
+    if (P.rig) {
+      sit(P, true);   // every frame: the pose code puts the legs back straight each time
+      // hips onto the seat, measured on this model's own skeleton (people differ: Gagarin is short)
+      if (P._hip == null && P.rig.bones.Hips) { P.inner.position.y = 0; P.g.updateWorldMatrix(true, true); P._hip = P.rig.bones.Hips.getWorldPosition(_hl).y - P.g.getWorldPosition(_hw).y; }
+    }
+    P.inner.position.y = P.sitDrop != null ? -P.sitDrop * (P.H || 1) : P._hip != null ? -(P._hip - (P.seatH ?? 0.57)) : -0.4 * (P.H || 1);   // seatH: the hips' height when sat (a chair: 0.57)
   }
   if (!P.head) return;
   let yaw = Math.sin(t * 0.3 + P.phase) * 0.15, pitch = 0;
@@ -68,14 +73,7 @@ export function animate(P, t, dt) {
 // rigged models bend their legs with the 'sit' trick below)
 export function sit(P, on = true) {
   P.sitting = on;
-  const B = P.rig?.bones;
-  if (B) {
-    for (const side of ['Left', 'Right']) {
-      const up = B[side + 'UpLeg'], low = B[side + 'Leg'];
-      if (up) { up.quaternion.copy(P.rig.rest.get(up)); if (on) up.rotateX(-1.45); }
-      if (low) { low.quaternion.copy(P.rig.rest.get(low)); if (on) low.rotateX(1.45); }
-    }
-  }
+  if (P.rig) seatLegs(P, on);
 }
 
 // ---------- A big crowd of real people ----------

@@ -118,6 +118,22 @@ function armDirs(pose, t, ph, w) {
     default: return [[[-0.18, -1, 0.05], [0.18, -1, 0.05]]];
   }
 }
+// Seat a rigged figure's legs: thighs forward along the seat, shins down, whatever way this rig's
+// leg bones happen to be turned (aimed in the figure's own space, like the arms). on = false: stand.
+export function seatLegs(P, on = true) {
+  const { bones: B, rest } = P.rig;
+  P.inner.updateWorldMatrix(true, false);
+  ['Left', 'Right'].forEach((side, i) => {
+    const up = B[side + 'UpLeg'], low = B[side + 'Leg'], foot = B[side + 'Foot'];
+    if (!up || !low) return;
+    up.quaternion.copy(rest.get(up)); low.quaternion.copy(rest.get(low));
+    if (!on) return;
+    _arm.set(i ? -0.1 : 0.1, -0.1, 1).normalize().transformDirection(P.inner.matrixWorld);
+    aimBone(up, low, _arm, 1);
+    if (foot) { _fore.set(0, -1, 0.04).normalize().transformDirection(P.inner.matrixWorld); aimBone(low, foot, _fore, 1); }
+    else low.rotateX(1.45);
+  });
+}
 function poseRig(P, t, dt) {
   const { bones: B, rest } = P.rig, ph = P.phase + t;
   for (const [b, q] of rest) if (b === B.Spine || b === B.Hips || b === B.Neck || b === B.Head) b.quaternion.copy(q);
