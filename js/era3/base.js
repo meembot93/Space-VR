@@ -75,10 +75,19 @@ export class Chapter3 {
     G.events.emit('placePlayers', { x: pos.x, z: pos.z, yaw });
     await G.ui.fadeIn(secs * 1.4); D.check();
   }
-  // A launch countdown: a tick each second, the number low in front of you, and on the scene's clock if it has one
-  async countdown(D, from = 10, { clock = null } = {}) {
-    for (let n = this.fast ? 3 : from; n >= 1; n--) { clock?.set('T-0:' + String(n).padStart(2, '0')); D.hint(String(n), 1.05); beep(this.G, null, 0.08, n <= 3 ? 990 : 660, 0.12); await D.wait(this.fast ? 0.05 : 1); }
-    clock?.set('LIFTOFF'); this.G.ui.showHint(''); beep(this.G, null, 0.1, 1320, 0.5);
+  // A launch countdown: the number low in front of you, on the scene's clock if it has one, and called
+  // out loud over the radio: voice 'ru' (clips cd1_10 .. cd1_01, cd1_00 = "Podyom!") or 'en' (cd2_..,
+  // cd2_00 = "Liftoff!"). A number with no recording yet gets a tick instead. each(n): the chapter's own doings.
+  async countdown(D, from = 10, { clock = null, voice = 'en', each = null } = {}) {
+    const N = this.G.narration, pre = voice === 'ru' ? 'cd1_' : 'cd2_', radio = voice === 'ru' ? 'ussr' : 'nasa';
+    const call = (n) => N?.blip?.(pre + String(n).padStart(2, '0'), radio);
+    N?.preload?.(pre);
+    for (let n = this.fast ? 3 : from; n >= 1; n--) {
+      clock?.set('T-0:' + String(n).padStart(2, '0')); D.hint(String(n), 1.05); each?.(n);
+      if (!call(n)) beep(this.G, null, 0.08, n <= 3 ? 990 : 660, 0.12);
+      await D.wait(this.fast ? 0.05 : 1);
+    }
+    clock?.set('LIFTOFF'); this.G.ui.showHint(''); if (!call(0)) beep(this.G, null, 0.1, 1320, 0.5);
   }
   // a line for Kids mode or for Adults mode
   pick(D, kidsId, adultsId) { return D.kids ? kidsId : adultsId; }

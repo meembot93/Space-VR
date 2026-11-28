@@ -38,7 +38,8 @@ const SIZE = {
   field_gate: { x: 3.5 }, cannon: { x: 3 }, apple_ladder: { h: 3 },
   goddard_rocket: { h: 3.5 }, farmhouse_clapboard: { h: 9 }, red_barn_silo: { h: 14 }, model_t: { x: 3.4 }, samovar: { h: 0.5 },
   chalkboard: { h: 1.8 }, bicycle_1900: { x: 1.8 }, film_camera_tripod: { h: 1.7 }, ww2_truck: { x: 7 },
-  soviet_truck: { x: 7 }, radio_receiver: { h: 1.9 }, family_radio: { h: 0.45 }, apartment_block: { h: 15 },
+  soviet_truck: { z: 6.7 },   // (its length runs along z: a ZIL lorry, 6.7 m)
+  radio_receiver: { h: 1.9 }, family_radio: { h: 0.45 }, apartment_block: { h: 15 },
 };
 
 const cache = new Map();

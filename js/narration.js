@@ -38,6 +38,18 @@ export class Narration {
     return this.buffers.get(id);
   }
 
+  // A short spoken clip on top of whatever else is going on (a countdown number): no subtitle, nothing
+  // stopped. Gives back false if there's no recording for it, so the caller can beep instead.
+  blip(id, radio = null, vol = 1) {
+    const ctx = this.G.audio.ctx;
+    if (!this.has(id) || !ctx || this.paused) return false;
+    this.load(id).then((buf) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = vol;
+      src.connect(g); g.connect(this.radioChain(radio) || this.G.audio.voiceBus); src.start();
+    }).catch(() => {});
+    return true;
+  }
+
   // Say a line. Resolves when it's finished (or cut off by stop()).
   async say(id) {
     this.stop();
