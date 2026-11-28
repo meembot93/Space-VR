@@ -162,7 +162,7 @@ export default class Mercury extends Chapter3 {
     const SP = this.SP = earthSpace(this.G, { earthR: 400 });
     const down = V(0, 1, 0).cross(wd).normalize();   // the axis to tip the look direction down by
     const toC = wd.clone().applyAxisAngle(down, -58 * D2R);
-    SP.earth.position.copy(toC).multiplyScalar(460).add(V(0, 1.6, 0)); SP.earth.rotation.set(0.5, 2.4, 0.2);
+    SP.earth.position.copy(toC).multiplyScalar(460).add(V(0, 1.6, 0)); SP.face(25, -76);   // Florida and the Bahamas
     this.winDir = wd; this.horizonAxis = down;
     // the Sun, rising over the horizon (Glenn), and the fireflies
     this.sunG = spaceSun(70); SP.group.add(this.sunG);

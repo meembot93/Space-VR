@@ -120,6 +120,7 @@ function armDirs(pose, t, ph, w) {
     case 'carry': return [[[-0.6, 0.55, 0.1], [0.6, 0.55, 0.1]], [[0.3, 1, 0], [-0.3, 1, 0]]];   // a jar or a bundle on the head
     case 'hold': return [[[-0.2, -0.75, 0.6], [0.2, -0.75, 0.6]], [[0.35, -0.05, 1], [-0.35, -0.05, 1]]];   // holding something up in front
     case 'write': { const k = Math.sin(t * 5 + ph) * 0.08; return [[[-0.2, -0.75, 0.55], [0.25, -0.8, 0.5]], [[0.35, -0.2, 1], [-0.25 + k, -0.45, 1]]]; }
+    case 'phone': { const c = Math.sin(ph + t * 1.3) * 0.05; return [[[-0.25, -0.8, 0.45], [0.42, -0.8, 0.3]], [[0.3, -0.1 + c, 1], [-0.64, 1, 0.1]]]; }   // a telephone held to the right ear, the other hand resting in front
     case 'beckon': return [[[-0.18, -1, 0.05], [0.35, -0.4, 0.9]], [null, [0.1, 0.35 + 0.5 * Math.max(0, Math.sin(t * 5 + ph)), 1]]];
     default: return [[[-0.18, -1, 0.05], [0.18, -1, 0.05]]];
   }
@@ -283,6 +284,7 @@ export function animatePerson(P, t, dt) {
       set(L, 0.4 * sw, -0.08); set(R, -0.4 * sw, 0.08);
       break;
     }
+    case 'phone': set(L, -0.5, -0.1); set(R, -0.6, 2.3); break;
     case 'talk': case 'hold': case 'write': case 'beckon': set(L, -0.9 + 0.15 * Math.sin(ph * 2.1), -0.15); set(R, -1.0 + 0.2 * Math.sin(ph * 2.7), 0.15); break;
     case 'work': { const k = Math.sin(t * 2.2 + P.phase); P.inner.rotation.x = 0.3; set(L, -0.8 + 0.4 * k, 0.1); set(R, -0.8 + 0.4 * k, -0.1); break; }
     case 'gasp': P.inner.rotation.x = -0.1; set(L, -2.4, -0.3); set(R, -2.4, 0.3); break;
