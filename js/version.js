@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 82;
-export const CHANGES = ['Seated people sit properly', 'Real birch trees', 'Von Braun window view', 'Laika home scene tidied'];
+export const VERSION = 83;
+export const CHANGES = ['Gagarin sits in his chair', 'Seated people fit every model'];
