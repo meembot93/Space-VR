@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { Journal, guideUpdate, label } from '../era2/common.js';
 import { Life } from '../life.js';
 import { canvasTex, damp } from '../util.js';
-import { animate } from './folk.js';
+import { animate, folkReset } from './folk.js';
 import { beep, click } from './fx.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -30,6 +30,7 @@ export class Chapter3 {
     this.s = { scene: null, phase: 'start', guide: null, journal: 0, want: null, done: {}, shake: 0 };
     this.t = 0; this.F = G.params.has('fast') ? 4 : 1; this.fast = G.params.has('fast');
     this.life = new Life(this.root);
+    folkReset();
     this.people = [];        // everyone animated each frame (people.js or folk.js figures)
     this.start = { pos: new THREE.Vector3(), yaw: 0 };
     // lights on the root, so their number never changes (no stutter when scenes switch)
@@ -44,6 +45,7 @@ export class Chapter3 {
   // def: { group, height(x, z), bounds, place: { lat, year, sunLon }, sky(dt, t), update(dt, t), enter(), exit(),
   //        amb (wind 0..1), fogFar, mist, indoors (no pointing at stars), space: a Space to show (it hides the sky's Sun and Moon) }
   addScene(name, def) {
+    folkReset();   // the next scene's people start from a clean list (nobody twice in one scene: js/era3/folk.js)
     const g = def.group || new THREE.Group(); g.visible = false; if (!g.parent) this.root.add(g);
     this.scenes[name] = { name, height: () => 0, bounds: 4, amb: 0.4, fogFar: 2500, mist: 0, ...def, group: g };
     // a spacecraft cabin's buttons can be pressed whenever you like (Adults; interactables are off in Kids mode)
@@ -185,16 +187,15 @@ export class Chapter3 {
 
 // ---------- The faded-film look (flashbacks to Rice Stadium, 1962) ----------
 // A quad just in front of your eyes that multiplies the view by a warm, faded tone with a dark
-// edge, flickers like an old projector, and drifts specks and scratches across it.
+// edge, flickers like an old projector, with a little grain.
 const FILM_FS = `uniform float amt, t; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main(){ vec2 c = vUv - 0.5; float v = 1.0 - smoothstep(0.28, 0.75, length(c * vec2(1.25, 1.0)));
     float fl = 0.93 + 0.07 * h(vec2(floor(t * 18.0), 1.0));
     vec3 tone = mix(vec3(1.0), vec3(1.08, 0.92, 0.7) * fl, amt);
     float grain = (h(vUv * 400.0 + floor(t * 24.0)) - 0.5) * 0.18 * amt;
-    float sx = fract(0.3 + floor(t * 3.0) * 0.37); float scr = smoothstep(0.0015, 0.0, abs(vUv.x - sx)) * 0.5 * amt * step(0.6, h(vec2(floor(t * 3.0), 3.0)));
-    float speck = step(0.9993, h(floor(vUv * 220.0) + floor(t * 12.0))) * 0.7 * amt;
-    gl_FragColor = vec4(tone * mix(1.0, v * 0.85 + 0.15, amt) + grain - scr - speck, 1.0); }`;
+    // (no specks or scratches: on a quad this close to the eyes they read as a black dot floating in the headset. Meem, 2026-11-28)
+    gl_FragColor = vec4(tone * mix(1.0, v * 0.85 + 0.15, amt) + grain, 1.0); }`;
 class Film {
   constructor(G) {
     this.G = G; this.k = 0;

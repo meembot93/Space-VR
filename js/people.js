@@ -98,11 +98,12 @@ function armDirs(pose, t, ph, w) {
   const sw = Math.sin(w), b = Math.sin(t * 2.6);
   switch (pose) {
     case 'pull': return [[[0.12, -0.3 - 0.15 * b, 1], [-0.12, -0.35 - 0.15 * b, 1]]];
-    case 'cheer': {   // celebrating, each person their own way (never the stiff both-arms-straight-up jump)
+    case 'cheer': {   // celebrating, each person their own way (never both arms up or out: clap, pump a fist, or wave one arm)
       const style = Math.floor(ph * 1.7) % 4, c = Math.abs(Math.sin(t * 8 + ph * 3)), p = Math.max(0, Math.sin(t * 5.5 + ph * 2)), sw2 = Math.sin(t * 3 + ph);
       if (style === 0) return [[[-0.25, -0.62, 0.6], [0.25, -0.62, 0.6]], [[0.55 - 0.3 * c, 0.4, 1], [-0.55 + 0.3 * c, 0.4, 1]]];   // clapping
       if (style === 1) return [[[-0.18, -1, 0.05], [0.5, 0.15 + 0.45 * p, 0.45]], [null, [0.1, 1, 0.15]]];   // a fist pumped in the air
-      if (style === 2) return [[[-0.8, 0.45, 0.2], [0.8, 0.45, 0.2]], [[-0.3 + 0.12 * sw2, 1, 0.15], [0.3 + 0.12 * sw2, 1, 0.15]]];   // both arms up, elbows bent, swaying
+      // (Meem, 2026-11-28: NEVER both arms held up or out to the sides. Banned everywhere. A slower, bigger clap instead.)
+      if (style === 2) { const c2 = Math.abs(Math.sin(t * 5 + ph * 2)); return [[[-0.3, -0.5, 0.7], [0.3, -0.5, 0.7]], [[0.6 - 0.4 * c2, 0.55, 1], [-0.6 + 0.4 * c2, 0.55, 1]]]; }
       return [[[-0.3, -0.6, 0.55], [0.7, 0.4, 0.25]], [[0.4, 0.3, 1], [0.2 + 0.4 * Math.sin(t * 7 + ph), 1, 0.25]]];   // waving one arm high
     }
     case 'point': return [[[-0.18, -1, 0.05], null]];
@@ -111,7 +112,7 @@ function armDirs(pose, t, ph, w) {
       const a = Math.sin(ph * 2.3 + t * 2.1), c = Math.sin(ph + t * 1.6);
       return [[[-0.3, -0.75, 0.45 + 0.15 * c], [0.3, -0.7 + 0.1 * a, 0.5]], [[-0.35, -0.1 + 0.15 * c, 1], [0.3, 0.05 + 0.2 * a, 1]]];
     }
-    case 'gasp': return [[[-0.3, -0.45, 0.9], [0.3, -0.45, 0.9]], [[0.35, 1, 0.35], [-0.35, 1, 0.35]]];   // hands up to the face
+    case 'gasp': return [[[-0.18, -1, 0.05], [0.35, -0.25, 0.9]], [null, [-0.45, 0.95, 0.1]]];   // looking up in wonder: one hand shading the eyes, the other at the side (never both hands up)
     case 'wave': return [[[-0.18, -1, 0.05], [0.75, 0.35, 0.25]], [null, [0.25 + 0.45 * Math.sin(t * 7 + ph), 1, 0.25]]];
     case 'work': { // hoeing, digging, scrubbing: both arms down in front, swinging together
       const k = Math.sin(t * 2.2 + ph);
@@ -287,7 +288,7 @@ export function animatePerson(P, t, dt) {
     case 'phone': set(L, -0.5, -0.1); set(R, -0.6, 2.3); break;
     case 'talk': case 'hold': case 'write': case 'beckon': set(L, -0.9 + 0.15 * Math.sin(ph * 2.1), -0.15); set(R, -1.0 + 0.2 * Math.sin(ph * 2.7), 0.15); break;
     case 'work': { const k = Math.sin(t * 2.2 + P.phase); P.inner.rotation.x = 0.3; set(L, -0.8 + 0.4 * k, 0.1); set(R, -0.8 + 0.4 * k, -0.1); break; }
-    case 'gasp': P.inner.rotation.x = -0.1; set(L, -2.4, -0.3); set(R, -2.4, 0.3); break;
+    case 'gasp': P.inner.rotation.x = -0.1; set(L, 0, -0.08); set(R, -2.2, 0.5); break;
     case 'carry': set(L, -0.3, -2.7); set(R, -0.3, 2.7); break;
     case 'wave': set(L, 0, -0.08); set(R, -0.2, 2.4 + Math.sin(t * 7) * 0.4); break;
     case 'cheer': {
