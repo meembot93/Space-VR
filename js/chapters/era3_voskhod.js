@@ -152,7 +152,7 @@ export default class Voskhod extends Chapter3 {
     // the Earth under the porthole, the horizon a blue band across it
     // the Earth ahead and below: it fills the lower half of the big window, daylight on it
     const SP = this.SP = earthSpace(this.G, { earthR: 400 });
-    SP.earth.position.set(40, -306, -378); SP.earth.rotation.set(0.7, 1.2, 0.3);
+    SP.earth.position.set(40, -306, -378); SP.face(48, 60);   // over the Urals and the steppe
     SP.sunDir.set(0.35, 0.5, 0.8).normalize();
     this.addScene('cabin', { group: g, bounds: 0.25, space: SP, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
@@ -219,7 +219,7 @@ export default class Voskhod extends Chapter3 {
     // the valve (Adults turn it): a little knob on his suit, glowing to show you where
     this.valveSpot = glowSprite(0xffd080, 0.35, 0); ship.add(this.valveSpot);
     this.valveIt = this.touchable('valve', () => this.valveSpot.getWorldPosition(_a), { hint: 'Let some air out of his suit: reach out and turn the valve on his suit (TRIGGER)', deskHint: 'Click the glowing valve on Leonov\'s suit', r: 0.5 });
-    const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-60, -520, -220); SP.earth.rotation.set(0.3, 2.0, 0.1);
+    const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-60, -520, -220); SP.face(42, 30);   // Leonov stepped out over the Black Sea
     SP.sunDir.set(0.7, 0.35, 0.5).normalize();
     this.sun2 = spaceSun(60); SP.group.add(this.sun2);
     this.addScene('walk', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,

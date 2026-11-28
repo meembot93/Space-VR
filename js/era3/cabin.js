@@ -125,8 +125,27 @@ export function panelMesh(w, h, opts = {}) {
   }
   const spots = {};
   for (const [k, [u, v]] of Object.entries(info.spots)) { const x = (u - 0.5) * w, [bx, bz] = bend(x); spots[k] = new THREE.Vector3(bx, (v - 0.5) * h, bz + 0.01); }
-  return { group, mesh, spots, tex };
+  // a place on the panel's face: u, v 0..1 across and up; returns { pos, ry } (ry: the face's turn there)
+  const at = (u, v, lift = 0.01) => { const x = (u - 0.5) * w, [bx, bz] = bend(x); return { pos: new THREE.Vector3(bx, (v - 0.5) * h, bz + lift), ry: curve ? -x / curve : 0 }; };
+  return { group, mesh, spots, tex, at };
 }
+
+// A row of real push buttons along the bottom of a panel: square lit caps that dip and light when
+// pressed (again: off). Returns [{ mesh, on, press() }]; call pushUpdate(buttons, dt) each frame.
+const CAPS = [0xffb030, 0x40d060, 0xf0f0e8, 0xff4030, 0x50a0ff, 0xffb030, 0x40d060];
+function pushButtons(P, n, u0, u1, v) {
+  const out = [], geo = new THREE.BoxGeometry(0.034, 0.034, 0.018), bezel = new THREE.BoxGeometry(P.at(u0, v).pos.distanceTo(P.at(u0 + (u1 - u0) / (n - 1), v).pos) + 0.004, 0.052, 0.008),   // (the bezels join into one dark strip)
+    bm = new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 0.6, metalness: 0.4 });
+  for (let i = 0; i < n; i++) {
+    const { pos, ry } = P.at(u0 + (u1 - u0) * i / (n - 1), v, 0.004), col = CAPS[i % CAPS.length];
+    const holder = new THREE.Group(); holder.position.copy(pos); holder.rotation.y = ry; P.group.add(holder);
+    holder.add(new THREE.Mesh(bezel, bm));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.45), roughness: 0.45, emissive: col, emissiveIntensity: 0.05 })); m.position.z = 0.012; holder.add(m);
+    const B = { mesh: m, on: false, down: 0, press() { B.down = 1; B.on = !B.on; } }; out.push(B);
+  }
+  return out;
+}
+function pushUpdate(buttons, dt) { for (const B of buttons) { B.down = Math.max(0, B.down - dt * 3); B.mesh.position.z = 0.012 - Math.min(1, B.down * 2) * 0.008 - (B.on ? 0.003 : 0); B.mesh.material.emissiveIntensity = B.on ? 0.9 : 0.05; } }
 
 // ---------- Shells ----------
 // A lathed wall round the z axis (profile [radius, z] from back to front), painted: padding,
@@ -344,8 +363,11 @@ export function cabin(kind, opts = {}) {
   const glow = new THREE.PointLight(0xffa060, 0.0, 1.2, 2); glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
 
   const fit = kind === 'vostok' ? vostokFittings(inner, P) : {};
+  // buttons you can really press (Adults): Vostok's keypad, or a row of lit push buttons on the panel
+  const row = { mercury: [5, 0.3, 0.7, 0.07], gemini: [5, 0.06, 0.34, 0.07], apollo: [6, 0.5 - (inner.position.x / 2.3) - 0.12, 0.5 - (inner.position.x / 2.3) + 0.12, 0.06], lm: [5, 0.26, 0.74, 0.07] }[kind];
+  const buttons = kind === 'vostok' ? fit.keys.map((K) => ({ mesh: K.mesh, press: () => K.press() })) : row ? pushButtons(P, ...row) : [];
   const C = {
-    ...fit, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
+    ...fit, buttons, tick(dt) { fit.update?.(dt); if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
     windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY, 0)).applyQuaternion(wall.quaternion).add(wall.position).sub(new THREE.Vector3(0, EYE, 0)) })),
     // look direction through a window, in world space (after the group's been placed)
     dirOf(name) { const w = C.windows.find((x) => x.name === name) || C.windows[0]; group.updateMatrixWorld(true); const p = w.local.clone().add(inner.position).add(new THREE.Vector3(0, EYE, 0)).applyMatrix4(group.matrixWorld); const e = new THREE.Vector3(0, EYE, 0).applyMatrix4(group.matrixWorld); return p.sub(e).normalize(); },
@@ -355,7 +377,7 @@ export function cabin(kind, opts = {}) {
     // the panel's event timer, master alarm etc. as 3D labels over the paint
     overlay(name, mesh) { const v = P.spots[name]; if (!v) return; mesh.position.copy(v).add(new THREE.Vector3(0, 0, 0.004)); P.group.add(mesh); },
   };
-  C.lights(true);
+  C.lights(true); group.userData.C = C;
   return C;
 }
 

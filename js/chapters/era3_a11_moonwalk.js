@@ -270,10 +270,13 @@ export default class A11Moonwalk extends Chapter3 {
     const tv = this.ovalTV = tvSet((c, w, h, t) => drawGhost(c, w, h, t, 1), { w: 0.6, legs: true }); tv.g.position.set(2.2, 0, -0.6); tv.g.rotation.y = -1.0; g.add(tv.g);
     this.nixon = person(g, 'nixon', V(0.4, 0, -2.1), 0); sit(this.nixon); this.nixon.look = V(2.2, 1.0, -0.6);
     this.people.push(this.nixon);
+    // the telephone's handset in his hand, at his ear
+    { const hk = new Kit(); hk.box(0.035, 0.19, 0.03, 0x161616, [0, 0, 0]); hk.cyl(0.026, 0.026, 0.03, 12, 0x161616, [0, 0.085, 0.02], [Math.PI / 2, 0, 0]); hk.cyl(0.026, 0.026, 0.03, 12, 0x161616, [0, -0.085, 0.02], [Math.PI / 2, 0, 0]);
+      holdProp(this.nixon, hk.mesh(FLAT), 'Right', [0, 0.07, -0.035]); }
     this.addScene('oval', { group: g, bounds: 0.8, indoors: true, place: { lat: 38.9, year: 1969, sunLon: 118 }, amb: 0.05, fogFar: 300,
       sky: () => { this.G.sky.set(270, -20); this.lamp.position.set(0, 3.0, 0.5); this.lamp.intensity = 2.2; this.lamp.distance = 9; this.lamp2.position.set(2.0, 1.0, -0.3); this.lamp2.color.setHex(0xc8d4ff); this.lamp2.intensity = 0.6; this.lamp2.distance = 3; },
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },
-      update: (dt, t) => { this.ovalTV.pic.update(dt, t); this.nixon.pose = 'talk'; } });
+      update: (dt, t) => { this.ovalTV.pic.update(dt, t); this.nixon.pose = 'phone'; } });
   }
 
   act(a) {

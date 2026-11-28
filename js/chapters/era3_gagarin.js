@@ -213,7 +213,7 @@ export default class Gagarin extends Chapter3 {
     this.envIt = this.touchable('envelope', () => E.getWorldPosition(_a), { hint: 'Open the sealed envelope above the keypad (TRIGGER)', deskHint: 'Click the envelope to open it', r: 0.1 });
     this.keyIt = {}; for (const K of C.keys) this.keyIt[K.n] = this.touchable('key' + K.n, () => K.mesh.getWorldPosition(_a), { hint: `Press ${K.n} on the keypad (TRIGGER)`, deskHint: `Click key ${K.n}`, r: 0.03, grab: false });
     // the Earth, ahead and below: it fills the lower half of the big window, its edge curving against the black
-    this.SP = earthSpace(this.G, { earthR: 400 }); this.SP.earth.position.set(-50, -306, -378); this.SP.earth.rotation.set(0.9, 0, 0.3);
+    this.SP = earthSpace(this.G, { earthR: 400 }); this.SP.earth.position.set(-50, -306, -378); this.SP.face(-38, -68);   // coming up on South America
     this.SP.sunDir.set(-0.3, 0.5, 0.8).normalize();
     this.addScene('cabin', { group: g, bounds: 0.25, space: null, cabin: true, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },

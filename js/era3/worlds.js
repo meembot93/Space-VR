@@ -26,13 +26,26 @@ export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {
   // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
   // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
   const T = earthMaps();
-  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 } };
+  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 }, near: { value: 0 } };
   const old = SP.ball.material;
   SP.ball.geometry.dispose(); SP.ball.geometry = new THREE.SphereGeometry(earthR, earthR >= 100 ? 192 : 96, earthR >= 100 ? 128 : 64);
   SP.ball.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: EARTH_VS, fragmentShader: EARTH_FS, fog: false }); old.dispose();
   SP.cities = new THREE.Group(); SP.clouds = new THREE.Group(); SP.earth.add(SP.cities, SP.clouds);   // (kept for chapters that show or hide them)
   const up = SP.update.bind(SP);
-  SP.update = (dt) => { up(dt); if (SP.on) { U.drift.value = (U.drift.value + dt * 0.0003) % 1; U.lights.value = cities && SP.cities.visible ? 1 : 0; } };
+  // the air is a thin bright line at the edge of the world, not a thick glow
+  SP.atmo.scale.setScalar(1.014 / 1.035); SP.atmo2.visible = false;
+  // In low orbit the Earth fills the view and its edge is almost straight. Chapters put its middle about
+  // 1.15 radii away (which looks like 950 km up); when you're that close, the ball grows so you're 9%
+  // of its radius up, the look of a real orbit (SP.low = false keeps the ball as placed).
+  SP.low = true;
+  // turn the world so a place (lat, lon in degrees) is right below you (or below `from`)
+  SP.face = (lat, lon, from = new THREE.Vector3(0, 1.6, 0)) => { const v = lonLat(lat, lon), t = from.clone().sub(SP.earth.position).normalize(); SP.earth.quaternion.setFromUnitVectors(v, t); return SP; };
+  const _c = new THREE.Vector3(), _e = new THREE.Vector3();
+  SP.update = (dt) => { up(dt); if (SP.on) {
+    U.drift.value = (U.drift.value + dt * 0.0003) % 1; U.lights.value = cities && SP.cities.visible ? 1 : 0;
+    const d = G.camera.getWorldPosition(_c).distanceTo(SP.earth.getWorldPosition(_e)) / (earthR * SP.earth.scale.x), close = SP.low && d > 1.02 && d < 1.7;
+    const k = close ? Math.max(1, d / 1.09) : 1; SP.ball.scale.setScalar(k); SP.atmo.scale.setScalar(k * 1.014 / 1.035); U.near.value = close ? 1 : 0;
+  } };
   return SP;
 }
 let MAPS = null;
@@ -42,16 +55,31 @@ function earthMaps() {
   const load = (f, srgb) => { const t = L.load(at(f)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
   return (MAPS = { day: load('earth_day.jpg', true), night: load('earth_night.jpg', true), clouds: load('earth_clouds.jpg', false), water: load('earth_water.jpg', false) });
 }
-const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW;
-  void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy;
-  varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
+  void main(){ vUv = uv; vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy, near;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
+  float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm(vec3 p){ return vn(p) * 0.5 + vn(p * 2.03) * 0.3 + vn(p * 4.1) * 0.2; }
   void main(){
     vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
     float nd = dot(N, sun), diff = max(nd, 0.0), dayK = smoothstep(-0.1, 0.22, nd);
     vec3 alb = texture2D(day, vUv).rgb; float sea = texture2D(water, vUv).r;
     vec2 cuv = vec2(vUv.x + drift, vUv.y);
     float c = texture2D(clouds, cuv).r * cloudy, cs = texture2D(clouds, cuv + vec2(0.0015, 0.001)).r * cloudy;   // (cs: the clouds' shadows)
+    // close up (low orbit) the maps run out of detail: break the clouds into puffs and wisps, and give the land and sea fine grain
+    if (near > 0.5) {
+      vec3 q = vP + vec3(drift * 6.2832, 0.0, 0.0);
+      float n1 = fbm(q * 150.0), n2 = fbm(q * 520.0);
+      float edge = smoothstep(0.02, 0.3, c) * (1.0 - smoothstep(0.75, 1.0, c));
+      float cells = smoothstep(0.56, 0.74, fbm(q * 210.0) * 0.75 + n2 * 0.25) * smoothstep(0.42, 0.62, fbm(q * 28.0));   // fields of small puffs where the map shows clear air
+      c = clamp(c + (n1 - 0.5) * 0.7 * edge + (n2 - 0.5) * 0.45 * edge, 0.0, 1.0); c = max(smoothstep(0.08, 0.7, c) * mix(0.72, 1.0, n1 * 0.5 + n2 * 0.5), cells * 0.6);
+      cs = clamp(cs + (fbm((q + vec3(0.0012)) * 150.0) - 0.5) * 0.7 * edge, 0.0, 1.0); cs = max(smoothstep(0.1, 0.8, cs), smoothstep(0.56, 0.74, fbm((q + vec3(0.0012)) * 210.0)) * smoothstep(0.42, 0.62, fbm(q * 28.0)) * 0.5);
+      alb *= mix(0.86 + 0.28 * fbm(vP * 700.0), 0.95 + 0.1 * n1, sea);
+    }
     vec3 col = alb * (diff * 1.25 * (1.0 - cs * 0.35) + 0.012);
     vec3 H = normalize(sun + V); col += vec3(1.0, 0.94, 0.82) * pow(max(dot(N, H), 0.0), 70.0) * sea * 0.7 * dayK * (1.0 - c);
     col = mix(col, vec3(1.0) * (diff * 1.2 + 0.02), smoothstep(0.05, 0.75, c) * 0.95);
@@ -60,7 +88,7 @@ const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun;
     // the air: a blue veil that thickens toward the edge of the world, and a warm band where day meets night
     float rim = 1.0 - max(dot(N, V), 0.0);
     vec3 haze = mix(vec3(0.28, 0.52, 1.0), vec3(0.62, 0.8, 1.0), rim);
-    col = mix(col, haze * (0.2 + diff * 1.1), pow(rim, 2.4) * 0.8 * smoothstep(-0.2, 0.15, nd));
+    col = mix(col, haze * (0.2 + diff * 1.1), (pow(rim, 3.6) * 0.75 + pow(rim, 14.0) * 0.25) * smoothstep(-0.2, 0.15, nd));
     float band = smoothstep(-0.16, 0.0, nd) * (1.0 - smoothstep(0.0, 0.22, nd)); col += vec3(1.0, 0.4, 0.15) * band * 0.1 * (0.5 + c);
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>

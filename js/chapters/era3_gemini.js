@@ -77,7 +77,7 @@ export default class Gemini extends Chapter3 {
     holdProp(this.white, gun, 'Right');
     this.puff = glowSprite(0xffffff, 0.5, 0); gun.add(this.puff); this.puff.position.set(0, 0.06, 0.25);
     this.umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.03, 5), new THREE.MeshLambertMaterial({ color: 0xd8c060 })); g.add(this.umb);
-    const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.earth.rotation.set(0.4, 0.8, 0.2);
+    const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.face(26, -100);   // White floated out over Texas and the Gulf
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
     this.sun = spaceSun(60); SP.group.add(this.sun);
     this.addScene('eva', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
@@ -135,7 +135,7 @@ export default class Gemini extends Chapter3 {
     this.winDir = C.dirOf('left');
     const SP = this.SPc = earthSpace(this.G, { earthR: 400 });
     const ax = V(0, 1, 0).cross(this.winDir).normalize();
-    SP.earth.position.copy(this.winDir).applyAxisAngle(ax, -60 * D2R).multiplyScalar(470).add(V(0, 1.6, 0)); SP.earth.rotation.set(0.4, 2.2, 0.1);
+    SP.earth.position.copy(this.winDir).applyAxisAngle(ax, -60 * D2R).multiplyScalar(470).add(V(0, 1.6, 0)); SP.face(18, -135);
     SP.sunDir.set(0.4, 0.6, 0.4).normalize();
     this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 0.98, -0.32))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
     this.addScene('cabin', { group: g, bounds: 0.25, space: null, amb: 0, fogFar: 9000,
@@ -167,7 +167,7 @@ export default class Gemini extends Chapter3 {
     // the BEAT ARMY sign held up in Gemini 6's window
     this.sign = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), new THREE.MeshBasicMaterial({ map: canvasTex(256, 110, (c, w, h) => { c.fillStyle = '#f4f0e4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a6a'; c.font = 'bold 48px sans-serif'; c.textAlign = 'center'; c.fillText('BEAT', w / 2, 48); c.fillText('ARMY', w / 2, 98); }), transparent: true, opacity: 0, toneMapped: false }));
     this.sign.position.set(-1.6, 1.05, -5.2); this.sign.rotation.y = 0.35; g.add(this.sign);
-    const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-30, -480, -320); SP.earth.rotation.set(0.5, 3.0, 0.2);
+    const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-30, -480, -320); SP.face(20, -115);   // off Baja California
     SP.sunDir.set(0.4, 0.45, 0.6).normalize(); this.sun2 = spaceSun(60); SP.group.add(this.sun2);
     // little thruster puffs as they keep station
     this.jets = [glowSprite(0xffffff, 0.4, 0), glowSprite(0xffffff, 0.4, 0)]; g6.add(this.jets[0]); g7.add(this.jets[1]); this.jets.forEach((j) => j.position.set(1.1, 2.0, 0));
@@ -188,7 +188,7 @@ export default class Gemini extends Chapter3 {
     const gm = new THREE.Group(); gm.add(copy(M.gemini, envMap('space'), 1.1)); gm.rotation.z = -Math.PI / 2; gm.position.x = -6.8; stack.add(gm); this.g8 = gm;
     const ag = new THREE.Group(); ag.add(copy(M.agena, envMap('space'), 1.1)); ag.rotation.z = Math.PI / 2; ag.position.x = -6.8 + 5.62 + 7.98; stack.add(ag); this.agena = ag;
     this.stuck = glowSprite(0xffffff, 0.8, 0); this.stuck.position.set(0.9, 1.6, 1.0); gm.add(this.stuck);
-    const SP = this.SP3 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(60, -470, -300); SP.earth.rotation.set(0.3, 1.4, 0.2);
+    const SP = this.SP3 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(60, -470, -300); SP.face(28, 118);   // Gemini 8 docked passing China's coast
     SP.sunDir.set(-0.3, 0.5, 0.6).normalize(); this.sun3 = spaceSun(60); SP.group.add(this.sun3);
     this.addScene('g8', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
       update: (dt, t) => {
