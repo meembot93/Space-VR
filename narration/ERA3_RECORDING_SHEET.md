@@ -54,9 +54,15 @@ Put the clips in your project folder under `narration/fl3`, `narration/ch15`, `n
 | ch15_13 | Astra | Explorer 1 made a real discovery: belts of invisible radiation wrapped around the Earth. They're named after the scientist who found them, James Van Allen. |
 | ch15_14 | Astra | That night in Washington, Pickering, Van Allen and von Braun lifted a full-size Explorer over their heads for the cameras. Want to help them? Lift it up high! |
 | ch15_15 | Astra | August 1960. Two more dogs, Belka and Strelka, ride into orbit, and spend a whole day going around the Earth. |
+| ch15_15b | Astra (NEW, v86) | And look who is at the window. Belka, and Strelka, watching the whole world go by. |
 | ch15_16 | Astra | And then... a striped parachute, opening in the sunrise. Belka and Strelka are coming home. The first living things ever to return safely from orbit. |
+| ch15_16b | Astra (NEW, v86) | The recovery team comes running. Off comes the hatch... and there they are. Two wagging tails, safe and sound. |
 | ch15_17 | Astra | Strelka later had puppies. One of them, named Pushinka, was sent as a gift to the daughter of the American president. |
 | ch15_18 | Astra | January 1961. In America, a chimpanzee named Ham rides a rocket up into space and back, and is pulled out of the sea, hungry but fine. He gets an apple for his trouble. |
+| ch15_18a | Astra (NEW, v86) | There he is, at his little window. Ham has a job up here: when the blue light blinks, pull the lever. He gets it right nearly every time. |
+| ch15_18b | Astra (NEW, v86) | Sixteen minutes after liftoff, down he comes under a red and white parachute, into the Atlantic. |
+| ch15_18c | Astra (NEW, v86) | The ship comes alongside, and the crane lifts his capsule out of the sea and sets it down on the deck. Then they open the hatch. |
+| ch15_18d | Astra (NEW, v86) | Hungry, but fine. Go on. He has earned it. |
 | ch15_19 | Astra | Dogs, chimps... they had shown the way. Next, a person. |
 
 ## Era 3, Chapter 2: "Let's Go!" (files ch16_..)
@@ -71,6 +77,7 @@ Put the clips in your project folder under `narration/fl3`, `narration/ch15`, `n
 | ch16_06 | Astra | But a light says the hatch isn't sealed. So the engineers undo all thirty-two bolts, and close it again, one by one. |
 | ch16_07 | Gagarin | While you're fixing that, how about some music up here? |
 | ch16_08 | Astra (Adults only) | There's a sealed envelope on the panel. Inside is a secret code that lets the pilot take control by hand. Go ahead, open it. |
+| ch16_08b | Astra (Adults only) (NEW, v86) | One, two, five. Now key it in on the keypad: one... two... five. If the radio ever goes quiet, the ship is his to fly. |
 | ch16_09 | Korolev | Cedar, this is Dawn. Stand by. |
 | ch16_10 | Gagarin (Russian) | Poyekhali! |
 | ch16_11 | Astra | Poyekhali! It means, Let's go! |

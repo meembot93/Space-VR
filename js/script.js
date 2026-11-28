@@ -198,9 +198,15 @@ export const LINES = {
   ch15_13: "Explorer 1 made a real discovery: belts of invisible radiation wrapped around the Earth. They're named after the scientist who found them, James Van Allen.",
   ch15_14: "That night in Washington, Pickering, Van Allen and von Braun lifted a full-size Explorer over their heads for the cameras. Want to help them? Lift it up high!",
   ch15_15: "August 1960. Two more dogs, Belka and Strelka, ride into orbit, and spend a whole day going around the Earth.",
+  ch15_15b: "And look who is at the window. Belka, and Strelka, watching the whole world go by.",
   ch15_16: "And then... a striped parachute, opening in the sunrise. Belka and Strelka are coming home. The first living things ever to return safely from orbit.",
+  ch15_16b: "The recovery team comes running. Off comes the hatch... and there they are. Two wagging tails, safe and sound.",
   ch15_17: "Strelka later had puppies. One of them, named Pushinka, was sent as a gift to the daughter of the American president.",
   ch15_18: "January 1961. In America, a chimpanzee named Ham rides a rocket up into space and back, and is pulled out of the sea, hungry but fine. He gets an apple for his trouble.",
+  ch15_18a: "There he is, at his little window. Ham has a job up here: when the blue light blinks, pull the lever. He gets it right nearly every time.",
+  ch15_18b: "Sixteen minutes after liftoff, down he comes under a red and white parachute, into the Atlantic.",
+  ch15_18c: "The ship comes alongside, and the crane lifts his capsule out of the sea and sets it down on the deck. Then they open the hatch.",
+  ch15_18d: "Hungry, but fine. Go on. He has earned it.",
   ch15_19: "Dogs, chimps... they had shown the way. Next, a person.",
   ch16_01: "Baikonur, the night of the eleventh of April, 1961. In this little wooden cottage beside the launch pad, two young pilots are asleep: Yuri Gagarin, and his backup, Gherman Titov.",
   ch16_02: "Only one of them will fly tomorrow. And outside, under the stars, the Chief Designer can't sleep at all.",
@@ -210,6 +216,7 @@ export const LINES = {
   ch16_06: "But a light says the hatch isn't sealed. So the engineers undo all thirty-two bolts, and close it again, one by one.",
   ch16_07: "While you're fixing that, how about some music up here?",
   ch16_08: "There's a sealed envelope on the panel. Inside is a secret code that lets the pilot take control by hand. Go ahead, open it.",
+  ch16_08b: "One, two, five. Now key it in on the keypad: one... two... five. If the radio ever goes quiet, the ship is his to fly.",
   ch16_09: "Cedar, this is Dawn. Stand by.",
   ch16_10: "Poyekhali!",
   ch16_11: "Poyekhali! It means, Let's go!",
@@ -518,4 +525,4 @@ export const SPEAKERS = { ch7_09: 'Aristarchus', ch9_02: 'Tycho', ch11_07: 'Gali
 // Era 3 lines spoken in another language (Astra gives the meaning right after)
 export const RUSSIAN = new Set(["ch16_10", "ch18_04", "ch35_09"]);
 // Era 3 lines that play only in Kids mode or only in Adults mode (the chapter picks; listed for the tests)
-export const ONLY = {"ch15_08": "kids", "ch15_09": "adults", "ch16_08": "adults", "ch16_17": "kids", "ch16_18": "adults", "ch17_06": "adults", "ch17_13": "adults", "ch18_16": "adults", "ch19_02": "kids", "ch19_03": "adults", "ch19_11": "adults", "ch20_05": "kids", "ch20_06": "adults", "ch20_07": "adults", "ch20_16": "adults", "ch21_13": "adults", "ch22_08": "adults", "ch24_06": "adults", "ch24_10": "adults", "ch26_10": "adults", "ch26_19": "adults", "ch26_20": "kids", "ch27_11": "adults", "ch27_17": "adults", "ch27_20": "adults", "ch32_05": "adults", "ch33_06": "adults", "ch34_03": "adults"};
+export const ONLY = {"ch15_08": "kids", "ch15_09": "adults", "ch16_08": "adults", "ch16_08b": "adults", "ch16_17": "kids", "ch16_18": "adults", "ch17_06": "adults", "ch17_13": "adults", "ch18_16": "adults", "ch19_02": "kids", "ch19_03": "adults", "ch19_11": "adults", "ch20_05": "kids", "ch20_06": "adults", "ch20_07": "adults", "ch20_16": "adults", "ch21_13": "adults", "ch22_08": "adults", "ch24_06": "adults", "ch24_10": "adults", "ch26_10": "adults", "ch26_19": "adults", "ch26_20": "kids", "ch27_11": "adults", "ch27_17": "adults", "ch27_20": "adults", "ch32_05": "adults", "ch33_06": "adults", "ch34_03": "adults"};

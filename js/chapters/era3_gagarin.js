@@ -23,21 +23,21 @@ import { Chapter3, D2R, yawTo, bearing, label, Journal } from '../era3/base.js';
 import { person, makeFolk, animal, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
-import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breath } from '../era3/fx.js';
+import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breath, beep, click } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, shadeHex, rot } from '../era3/sets.js';
 import { vbOffice } from '../era3/places.js';
 import { redSquare, SPASS } from '../era3/redsquare.js';
 import { glowSprite, glowPoints, shimmer, whoosh, awe, rumble } from '../wow/fx.js';
 import { loadProps } from '../props.js';
-import { holdProp } from '../people.js';
+import { holdProp, walkToward } from '../people.js';
 import { INK } from '../era2/common.js';
 import { canvasTex, clamp, lerp, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
 
 const M = await loadAll(['craft/r7_vostok', 'craft/vostok', 'props/helmet_sk1']);
-const PROPS = await loadProps(['house_log', 'tiled_stove']);
+const PROPS = await loadProps(['house_log', 'tiled_stove', 'soviet_truck']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -46,13 +46,15 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ROCKET_FAR = V(520, 0, -900);   // the rocket from the cottage
 const DECK = 31.2;                    // the top platform of the service tower, by Vostok's hatch
 const LAND = V(10, 0, -34);           // where Gagarin comes down in the farm field
+const R7_AT = V(0, 0, -78);          // the rocket, seen from outside as it lifts off
+const MEET = V(0.9, 0, -5.8);         // where he stops to talk to Anna and Rita
 
 export default class Gagarin extends Chapter3 {
   constructor(G) {
     super(G, 16);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { korolev: 0, wave: 0, fairing: 0, orbitT: 0, bolts: 0, envelope: 0, chute: 0, walk: 0, tumble: 0, glow: 0 });
-    this.buildNight(); this.buildPrep(); this.buildTower(); this.buildCabin(); this.buildOutside(); this.buildFarm(); this.buildSquare();
+    Object.assign(this.s, { korolev: 0, wave: 0, fairing: 0, count: null, unlocked: 0, orbitT: 0, bolts: 0, envelope: 0, chute: 0, walk: 0, tumble: 0, glow: 0 });
+    this.buildNight(); this.buildPrep(); this.buildTower(); this.buildCabin(); this.buildLiftoff(); this.buildOutside(); this.buildFarm(); this.buildSquare();
     vbOffice(this, 'office', { year: 1961, sunLon: 22, boardLine: 'Mercury-Redstone: 23 days' });
     this.journal = new Journal(this, drawJournal);
     // the radio voices
@@ -174,20 +176,29 @@ export default class Gagarin extends Chapter3 {
     const C = this.C = cabin('vostok', { russian: true }); g.add(C.group);
     // the nose cover round the ship: the windows see only its dark inside until it blows away
     this.fairing = new THREE.Mesh(new THREE.SphereGeometry(1.75, 24, 16), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8, side: THREE.BackSide })); this.fairing.position.y = 1.5; g.add(this.fairing);
-    // the little globe on the panel (it turns as he goes round)
-    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), new THREE.MeshStandardMaterial({ map: new THREE.TextureLoader().load(new URL('../../data/earth.jpg', import.meta.url).href), roughness: 0.6 }));
-    const sp = C.spots.globe; if (sp) { gl.position.copy(sp).add(V(0, 0, 0.03)); C.panel.add(gl); } this.globe = gl;
-    gl.material.map.colorSpace = THREE.SRGBColorSpace;
-    this.timer = panelLamp(0.12, 0.04, { text: '00:00', col: '#200800', mono: true }); C.overlay('timer', this.timer);
-    // the sealed envelope with the code, taped to the panel
-    const env = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.006), new THREE.MeshLambertMaterial({ map: canvasTex(128, 80, (c, w, h) => { c.fillStyle = '#e8dcc0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a6a3a'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w / 2, h * 0.55); c.lineTo(w, 0); c.stroke(); c.fillStyle = '#a02020'; c.beginPath(); c.arc(w / 2, h * 0.55, 9, 0, 7); c.fill(); }) }));
-    env.position.set(0.24, 0.12, 0.02); C.panel.add(env); this.envelope = env;
-    this.code = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ map: canvasTex(128, 72, (c, w, h) => { c.fillStyle = '#f4f0e4'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a2a2a'; c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.fillText('1 2 5', w / 2, 46); }), transparent: true, opacity: 0 }));
-    this.code.position.set(0.24, 0.22, 0.03); C.panel.add(this.code);
-    this.envIt = this.touchable('envelope', () => env.getWorldPosition(_a), { hint: 'Open the sealed envelope on the panel (TRIGGER)', deskHint: 'Click the envelope to open it', r: 0.12 });
-    this.SP = earthSpace(this.G, { earthR: 400 }); this.SP.earth.position.set(-260, -260, -330); this.SP.earth.rotation.set(0.9, 0, 0.3);
+    // the little globe at the left of the panel (it turns as he goes round)
+    const gmap = new THREE.TextureLoader().load(new URL('../../data/earth_day.jpg', import.meta.url).href); gmap.colorSpace = THREE.SRGBColorSpace;
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 20), new THREE.MeshStandardMaterial({ map: gmap, roughness: 0.6, emissive: 0xffffff, emissiveMap: gmap, emissiveIntensity: 0.25 }));
+    const sp = C.spots.globe; if (sp) { gl.position.copy(sp).add(V(0, 0, 0.035)); C.panel.add(gl); } this.globe = gl;
+    this.timer = panelLamp(0.14, 0.046, { text: '00:00', col: '#200800', mono: true }); C.overlay('timer', this.timer);
+    // the sealed envelope with the code, clipped to the panel above the keypad: a flap that opens, a sheet that comes out
+    const paperTex = (draw) => { const t = canvasTex(256, 160, draw); t.anisotropy = 8; return t; };
+    const E = this.env = new THREE.Group(); E.position.set(0.3, 0.125, 0.016); C.panel.add(E);
+    E.add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.006), new THREE.MeshLambertMaterial({ map: paperTex((c, w, h) => { c.fillStyle = '#e4d8b8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a08a5a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, h); c.lineTo(w / 2, h * 0.45); c.lineTo(w, h); c.stroke(); c.fillStyle = '#5a4a2a'; c.font = 'bold 20px serif'; c.textAlign = 'center'; c.fillText('СЕКРЕТНО', w / 2, h * 0.85); }) })));
+    const flap = this.flap = new THREE.Group(); flap.position.set(0, 0.05, 0.004); E.add(flap);
+    { const sh = new THREE.Shape(); sh.moveTo(-0.08, 0); sh.lineTo(0.08, 0); sh.lineTo(0, -0.058); sh.closePath(); const f = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({ color: 0xd8caa4, side: THREE.DoubleSide })); flap.add(f); const seal = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), new THREE.MeshLambertMaterial({ color: 0xa01c1c })); seal.position.set(0, -0.046, 0.001); flap.add(seal); }
+    const sheet = this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.0875), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, map: paperTex((c, w, h) => { c.fillStyle = '#f6f1e2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#b8ae90'; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#6a2018'; c.font = 'bold 20px serif'; c.textAlign = 'center'; c.fillText('КОД  ·  CODE', w / 2, 36); c.fillStyle = '#1a1a1a'; c.font = 'bold 84px "Courier New", monospace'; c.fillText('1 2 5', w / 2, 118); c.fillStyle = '#6a665a'; c.font = '14px serif'; c.fillText('ручное управление', w / 2, 146); }) }));
+    sheet.visible = false; C.inner.add(sheet);
+    C.group.updateMatrixWorld(true);
+    this.sheetFrom = C.inner.worldToLocal(E.localToWorld(V(0, 0, -0.001))); this.sheetUp = C.inner.worldToLocal(E.localToWorld(V(0, 0.11, 0.004)));
+    this.sheetRead = V(0.02, 1.6 - 0.07, -0.4); this.sheetRest = V(0.2, 1.6 - 0.235, -0.705);
+    this.sheetQ0 = C.panel.quaternion.clone(); this.sheetQ1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0)); this.sheetQ2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, -0.25, 0));
+    this.envIt = this.touchable('envelope', () => E.getWorldPosition(_a), { hint: 'Open the sealed envelope above the keypad (TRIGGER)', deskHint: 'Click the envelope to open it', r: 0.1 });
+    this.keyIt = {}; for (const K of C.keys) this.keyIt[K.n] = this.touchable('key' + K.n, () => K.mesh.getWorldPosition(_a), { hint: `Press ${K.n} on the keypad (TRIGGER)`, deskHint: `Click key ${K.n}`, r: 0.03, grab: false });
+    // the Earth, ahead and below: it fills the lower half of the big window, its edge curving against the black
+    this.SP = earthSpace(this.G, { earthR: 400 }); this.SP.earth.position.set(-50, -306, -378); this.SP.earth.rotation.set(0.9, 0, 0.3);
     this.SP.sunDir.set(-0.3, 0.5, 0.8).normalize();
-    this.addScene('cabin', { group: g, bounds: 0.25, space: null, amb: 0, fogFar: 9000,
+    this.addScene('cabin', { group: g, bounds: 0.25, space: null, cabin: true, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
       exit: () => { this.SP.exit(); },
       sky: () => { if (!this.s.fairing) { this.G.sky.set(110, 25); this.G.sky.sunLight.intensity = 0; this.G.sky.hemi.intensity = 0.1; } },
@@ -208,13 +219,54 @@ export default class Gagarin extends Chapter3 {
       this.key.position.copy(SP.sunDir).multiplyScalar(50); this.key.intensity = 1.8 * clamp01(Math.cos(a) + 0.3);
     }
     this.globe.rotation.y += dt * (SP.on ? 0.12 : 0) * this.F;
-    // the panel's clock counts the minutes from launch
-    const mins = Math.floor((this.launchClock || 0) / 60), secs = Math.floor((this.launchClock || 0) % 60);
-    if (this.launchClock != null) { this.launchClock += dt * (SP.on ? 40 : 1) * this.F; this.timer.userData.set(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`, '#200800', true); }
-    // the envelope opens
-    if (s.envelope === 2) { this.codeK = Math.min(1, (this.codeK || 0) + dt); this.code.material.opacity = this.codeK; this.envelope.rotation.x = -this.codeK * 0.6; }
+    // the panel's clock: the countdown, then the minutes from launch
+    if (s.count != null) this.timer.userData.set('-00:' + String(s.count).padStart(2, '0'), '#200800', true);
+    else if (this.launchClock != null) { const mins = Math.floor(this.launchClock / 60), secs = Math.floor(this.launchClock % 60); this.launchClock += dt * (SP.on ? 40 : 1) * this.F; this.timer.userData.set(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`, '#200800', true); }
+    // the envelope: the flap lifts, the sheet slides out and comes up to your eyes, then stands on the glare shield
+    if (s.envelope >= 2) {
+      const T = this.envT = (this.envT || 0) + dt * this.F, sh = this.sheet; sh.visible = T > 0.5;
+      this.flap.rotation.x = -ease(T / 0.6) * 2.7;
+      const a = ease((T - 0.6) / 0.7), b = ease((T - 1.4) / 0.9), c = s.envelope >= 3 ? (this.restK = Math.min(1, (this.restK || 0) + dt * 1.2)) : 0;
+      sh.position.lerpVectors(this.sheetFrom, this.sheetUp, a).lerp(this.sheetRead, b).lerp(this.sheetRest, ease(c));
+      sh.quaternion.copy(this.sheetQ0).slerp(this.sheetQ1, b).slerp(this.sheetQ2, ease(c)); sh.scale.setScalar(1 + b * 0.9 - ease(c) * 0.6);
+    }
+    C.update(dt); C.keyLamp.userData.set('РУЧНОЕ УПР.', s.unlocked ? '#1a8a3a' : '#3a1a10', !!s.unlocked);
     // launch: the cabin shakes, the lights flicker
     C.lights(true, s.shaking ? 0.8 + 0.2 * Math.sin(t * 31) : 1);
+  }
+
+  // ---------- Liftoff, from outside ----------
+  buildLiftoff() {
+    const g = new THREE.Group(), k = new Kit(), N = noise2(51);
+    g.add(groundPlane({ size: 6000, seg: 150, h: (x, z) => (N(x / 300, z / 300) - 0.5) * 6 * clamp01((Math.hypot(x, z - R7_AT.z) - 120) / 400) * clamp01((Math.hypot(x, z) - 30) / 150), color: (x, z, c) => { const m = N(x / 40, z / 40), g2 = N(x / 7, z / 7); c.setRGB(0.56 + m * 0.12, 0.5 + m * 0.1, 0.34 + g2 * 0.05); if (g2 > 0.62) c.lerp(new THREE.Color(0x7a8a4a), 0.5); } }));
+    // the pad: a concrete table over the great flame pit, the rails the rocket came in on, floodlight masts
+    k.box(70, 0.5, 56, 0x9a968c, [R7_AT.x, 0.25, R7_AT.z]); k.box(26, 6, 30, 0x4a4844, [R7_AT.x, -2.4, R7_AT.z + 40], [0.2, 0, 0]);
+    for (const sx of [-0.75, 0.75]) k.box(0.12, 0.14, 300, 0x4a4642, [R7_AT.x + sx, 0.57, R7_AT.z - 180]);
+    for (let i = 0; i < 40; i++) k.box(2.6, 0.1, 0.24, 0x5a4a38, [R7_AT.x, 0.52, R7_AT.z - 40 - i * 7]);
+    for (const [x, z] of [[-48, -30], [48, -30], [-48, 36], [48, 36]]) floodTower(k, R7_AT.x + x, R7_AT.z + z, Math.atan2(-x, -z), 26);
+    lattice(k, R7_AT.x + 30, R7_AT.z - 14, 5, 5, 30, { step: 3.1, floors: true, col: 0x5a6a5a });
+    for (const [x, z, w, d, h] of [[-150, -420, 40, 16, 7], [170, -520, 26, 22, 10], [-80, -300, 14, 9, 4.5], [120, -260, 18, 11, 5], [-260, -380, 30, 12, 6]]) { k.box(w, h, d, 0x9a9488, [x, h / 2, z]); k.box(w + 0.6, 0.4, d + 0.6, 0x5a5650, [x, h + 0.2, z]); }
+    // the bank you watch from: a rail, a truck, cable drums, a field telephone on a post
+    for (let i = 0; i < 8; i++) k.box(0.06, 0.95, 0.06, 0x4a4a48, [-5.6 + i * 1.6, 0.48, -2.0]); k.box(11.4, 0.06, 0.06, 0x4a4a48, [0, 0.95, -2.0]);
+    for (const [x, z] of [[-6.5, -5], [-7.9, -6.4]]) { k.cyl(0.6, 0.6, 0.5, 14, 0x6a5a3a, [x, 0.6, z], [0, 0.4, Math.PI / 2]); k.cyl(0.25, 0.25, 0.56, 10, 0x2a2a2a, [x, 0.6, z], [0, 0.4, Math.PI / 2]); }
+    // dry steppe grass and the first spring flowers all round you
+    { const r = rng(77); for (let i = 0; i < 1600; i++) { const a = r() * 6.28, d = 2.5 + Math.pow(r(), 0.7) * 45, x = Math.cos(a) * d, z = Math.sin(a) * d - 12; for (let j = 0; j < 3; j++) k.box(0.016, 0.25 + r() * 0.4, 0.004, [0xb8a860, 0xa89850, 0x8a9a50][j], [x + (r() - 0.5) * 0.2, 0.18, z + (r() - 0.5) * 0.2], [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5]); if (i % 8 === 0) k.ball(0.03, 0, [0xd03030, 0xe8d040][i % 2], [x, 0.28 + r() * 0.1, z]); } }
+    g.add(k.mesh(FLAT));
+    // the four arms that hold the rocket, which fall back like a flower opening as it goes
+    this.arms = []; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, A = new THREE.Group(); A.position.set(R7_AT.x + Math.cos(a) * 7, 0.5, R7_AT.z + Math.sin(a) * 7); A.rotation.y = -a; const ak = new Kit(); lattice(ak, -1.2, -1.2, 2.4, 2.4, 20, { step: 2.5, col: 0x6a7a6a }); const m = ak.mesh(FLAT); const tip = new THREE.Group(); tip.add(m); A.add(tip); g.add(A); this.arms.push(tip); }
+    this.watchers = [];
+    for (const [x, z, look] of [[-2.8, -0.6, { kind: 'greatcoat', hat: 'ushanka', coat: 0x3a3a3c }], [2.8, -0.4, { kind: 'uniform', hat: 'peaked', coat: 0x4a5a3a }], [4.1, 0.5, { kind: 'coverall', hat: 'cap', coat: 0x3a4a5a }]]) { const P = makeFolk({ ...look, seed: 260 + this.watchers.length }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.atan2(R7_AT.x - x, R7_AT.z - z); P.look = R7_AT.clone().setY(18); g.add(P.g); this.watchers.push(P); this.people.push(P); }
+    this.puffsL = new Puffs(1400); g.add(this.puffsL.mesh);
+    this.r7 = new Rocket(g, { parts: [{ M: M.r7_vostok, y: 1.3 }], engines: [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].map(([x, z]) => ({ x, z, y: -1.2, len: 10, width: 1.4, kind: 'kero' })), size: 1, hold: 2.6, accel: 8, az: 60, tilt: 35, tiltAt: 1400, env: envMap('day'), trench: 0, glowEnd: 60, trailEnd: 50 });
+    this.r7.place(R7_AT.x, 0.8, R7_AT.z);
+    this.addScene('liftoff', { group: g, bounds: 2.5, place: { lat: 45.9, year: 1961, sunLon: 22 }, amb: 0.6, fogFar: 5000, mist: 0.02,
+      sky: () => { this.G.sky.set(118, 22); },
+      update: (dt, t) => {
+        this.r7.update(dt, t, this.F); this.puffsL.update(this.G, dt * this.F, [3, 0, 1], this.r7.flash || 0);
+        const open = ease(((this.r7.T || 0) - 2.2) / 2.5); for (const A of this.arms) A.rotation.z = 0.16 - open * 0.75;
+        for (const P of this.watchers) { P.pose = this.r7.rising ? 'gasp' : 'idle'; }
+        if (this.r7.light === null) this.r7.light = this.flameLight;
+      } });
   }
 
   // ---------- 6. Outside: retrofire, the tumble, the fall into the air ----------
@@ -250,13 +302,15 @@ export default class Gagarin extends Chapter3 {
     const r = rng(6);
     g.add(grove('bareTree', Array.from({ length: 16 }, () => ({ x: -200 + r() * 400, z: -200 - r() * 80, s: 0.8 + r() * 0.5 })), { seed: 2 }).group);
     // a fence and a cart track
-    for (let i = 0; i < 30; i++) k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-30 + i * 2.2, 0.55, -12]);
-    for (const y of [0.5, 0.95]) k.box(66, 0.05, 0.05, 0x6a5a42, [3, y, -12]);
+    // (with a gate standing open where the track goes through: his way to the two of them)
+    for (let i = 0; i < 31; i++) if (i !== 15) k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-30 + i * 2.2, 0.55, -12]);
+    for (const y of [0.5, 0.95]) { k.box(30.8, 0.05, 0.05, 0x6a5a42, [-14.6, y, -12]); k.box(30.8, 0.05, 0.05, 0x6a5a42, [20.6, y, -12]); }
+    for (const y of [0.35, 0.65, 0.95]) k.box(2.3, 0.06, 0.04, 0x6a5a42, [0.8 - 0.75, y, -12 + 0.85], [0, 0.85, 0]); for (const u of [0.15, 2.2]) k.box(0.06, 0.9, 0.05, 0x5a4a3a, [0.8 - u * 0.66, 0.6, -12 + u * 0.75]);
     g.add(k.mesh(FLAT));
     // Anna and Rita, and their calf
-    this.anna = person(g, 'takhtarova', V(-1.3, 0, -4.2), 0.5);
-    this.rita = person(g, 'takhtarova_rita', V(-0.4, 0, -3.8), 0.4);
-    this.calf = animal(g, 'animal_cow', V(-3.2, 0, -5.0), 1.2, { scale: 0.6 });
+    this.anna = person(g, 'takhtarova', V(-2.3, 0, -5.4), 0.6);
+    this.rita = person(g, 'takhtarova_rita', V(-1.5, 0, -4.7), 0.6);
+    this.calf = animal(g, 'animal_cow', V(-4.6, 0, -6.8), 1.2, { scale: 0.6 });
     // Gagarin under his own parachute, coming down
     this.yuri3 = person(g, 'gagarin', LAND.clone().setY(260), -2.6);
     this.helmet = wear(this.yuri3, copy(M.helmet_sk1), { lift: -0.05, size: 1 });
@@ -277,9 +331,12 @@ export default class Gagarin extends Chapter3 {
         }
         chute.visible = s.chute >= 1; chute.position.copy(s.chute >= 2 ? LAND : Y.g.position);   // once down, the chute stays where it fell
         if (s.chute >= 2) { this.sagF = damp(this.sagF || 0, 1, 0.8, dt); chute.rotation.z = this.sagF * 1.35; chute.position.x += this.sagF * 4.5; chute.position.y -= this.sagF * 2.5; chute.scale.y = 1 - this.sagF * 0.5; }
-        if (s.walk === 1) { const to = V(0.6, 0, -6.4), d = _a.subVectors(to, Y.g.position).setY(0), L = d.length(); if (L > 0.15) { Y.pose = 'walk'; Y.g.position.addScaledVector(d.normalize(), Math.min(L, 1.2 * dt)); Y.g.rotation.y = Math.atan2(d.x, d.z); } else { s.walk = 2; } }
-        if (s.walk === 2) { Y.pose = s.friend ? 'wave' : 'idle'; Y.look = V(-0.9, 1.3, -4); Y.g.rotation.y = damp(Y.g.rotation.y, Math.atan2(-1.6, 2.4), 3, dt); }
-        this.anna.look = Y.g.getWorldPosition(_b).setY(Y.g.position.y + 1.6); this.rita.look = this.anna.look;
+        // he walks up through the gate (real steps: js/people.js walkToward), and they turn to face each other
+        if (s.walk === 1) { Y.g.rotation.z = 0; const via = Y.g.position.z < -12.6 ? V(2.9, 0, -12) : MEET; if (walkToward(Y, via.x, via.z, dt, { speed: 1.25, stop: via === MEET ? 0.15 : 0.5 }) && via === MEET) s.walk = 2; }
+        const face = (P, at, k = 3) => { P.g.rotation.y = damp(P.g.rotation.y, Math.atan2(at.x - P.g.position.x, at.z - P.g.position.z), k, dt); };
+        if (s.walk === 2) { Y.pose = s.friend ? 'wave' : 'idle'; Y.look = this.rita.g.position.clone().setY(1.2); face(Y, this.rita.g.position); }
+        const yAt = Y.g.position; this.anna.look = _b.copy(yAt).setY(yAt.y + 1.6).clone(); this.rita.look = this.anna.look;
+        if (s.chute >= 1) { face(this.anna, yAt, 2); face(this.rita, yAt, 2); }
         this.anna.pose = s.walk === 2 && !s.friend ? 'gasp' : 'idle'; this.rita.pose = s.friend ? 'wave' : 'idle';
         this.calf.mode = 'eat';
       } });
@@ -344,25 +401,41 @@ export default class Gagarin extends Chapter3 {
     await l6;
     await D.say('ch16_07');
     if (!D.kids) {
+      // the sealed envelope: open it, read the code, and key it in
       await D.say('ch16_08');
       await this.ask(D, 'envelope', { hint: this.envIt.hint, deskHint: this.envIt.deskHint, after: 1, timeout: 18 });
-      s.envelope = 2; G.audio.chime?.(null, 0.25);
-      await D.wait(fast ? 0.3 : 2.5);
+      s.envelope = 2; click(G, null, 0.25);
+      await D.wait(fast ? 0.4 : 3.2);
+      const l8b = D.sayAsync('ch16_08b');
+      for (const n of [1, 2, 5]) { await this.ask(D, 'key' + n, { hint: this.keyIt[n].hint, deskHint: this.keyIt[n].deskHint, after: 1.2, timeout: 14 }); this.C.keys[n - 1].press(); click(G, null, 0.3); beep(G, null, 0.07, 700 + n * 60, 0.1); await D.wait(fast ? 0.1 : 0.5); }
+      s.unlocked = 1; s.envelope = 3; G.audio.chime?.(null, 0.25);
+      await l8b; await D.wait(fast ? 0.3 : 1.5);
     }
     clearInterval(this.boltTimer);
     await D.say('ch16_09');
+    // the count: ten seconds on the panel's clock
+    for (let n = fast ? 3 : 10; n >= 1; n--) { s.count = n; D.hint(String(n), 1.05); beep(G, null, 0.07, n <= 3 ? 990 : 660, 0.1); if (n === 3) { cabinRumble(G, 8, 0.35); s.rumble = 0.002; } await D.wait(fast ? 0.05 : 1); }
+    s.count = null; G.ui.showHint(''); this.launchClock = 0; s.shaking = 1; s.rumble = 0.005; this.shake(0.01, 2);
     staticBurst(G, 0.3, 0.12);
     await D.say('ch16_10');
-    // liftoff: the shaking and the roar, a little shake under you (comfort: a centimetre)
-    s.shaking = 1; this.launchClock = 0; cabinRumble(G, 40, 0.8); s.rumble = 0.006; this.shake(0.012, 3);
-    await D.say('ch16_11');
+    // from outside: the arms fall back, and up it goes
+    s.rumble = 0;
+    await this.go(D, 'liftoff', yawTo(bearing(R7_AT.x, R7_AT.z)), 0.5, { x: 0, z: 0 });
+    s.guide = [-7, 5, -30];
+    this.r7.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffsL, roarVol: 2.2, secs: 26 });
+    const l11 = D.sayAsync('ch16_11');
+    await D.until(() => this.r7.T > 12, fast ? 5 : 22); await l11;
+    // and back inside: the shaking and the roar, a little shake under you (comfort: a centimetre)
+    await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.2, 1.6, -1.6)).toArray();
+    cabinRumble(G, 34, 0.8); s.rumble = 0.006; this.shake(0.012, 3);
     await D.say('ch16_12');
     await D.wait(fast ? 0.5 : 4);
     s.rumble = 0.003;
     // 5. The nose cover blows away: the Earth
     const l13 = D.sayAsync('ch16_13');   // the music begins here, to the end (js/music.js)
     await D.cue('the nose cover'); bang(G, null, 0.5); s.fairing = 1; s.rumble = 0; s.shaking = 0; whoosh(G, 2, 0.25); this.shake(0.006, 0.6);
-    s.guide = this.C.group.localToWorld(V(-2.4, 1.0, -2.6)).toArray();
+    s.guide = this.C.group.localToWorld(V(-2.2, 2.6, -3.2)).toArray();
     await l13;
     await D.say('ch16_14');
     // round the world: Siberia, the Pacific, night, sunrise

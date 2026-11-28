@@ -146,6 +146,10 @@ function poseRig(P, t, dt) {
   // A gentle lean (hauling leans back, working bends forward, gasping rocks back)
   if (B.Spine) B.Spine.rotateX(P.pose === 'pull' ? -0.25 - 0.1 * Math.sin(t * 2.6) : P.pose === 'work' ? 0.3 + 0.08 * Math.sin(t * 2.2 + P.phase) : P.pose === 'gasp' ? -0.12 : Math.sin(ph * 0.7) * 0.02);
   P.inner.updateWorldMatrix(true, false);
+  // anyone a chapter moves along while "walking" takes steps to match the ground they cover (no gliding)
+  { const p = P.g.position, d = Math.hypot(p.x - (P._px ?? p.x), p.z - (P._pz ?? p.z)); P._px = p.x; P._pz = p.z;
+    if (P.pose === 'walk' && P.stride === P._st && d > 0 && d < 1) P.stride = (P.stride || 0) + d / (0.62 * (P.H || 1)) * Math.PI;
+    P._st = P.stride; }
   const w = P.stride || 0;
   const [dirs, fores] = armDirs(P.pose, t, P.phase, w);
   ['Left', 'Right'].forEach((side, i) => {
