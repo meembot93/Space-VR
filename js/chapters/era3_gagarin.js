@@ -44,6 +44,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const ROCKET_FAR = V(520, 0, -900);   // the rocket from the cottage
+const _snowCol = new THREE.Color(0xe8ecf0);
 const DECK = 31.2;                    // the top platform of the service tower, by Vostok's hatch
 const LAND = V(10, 0, -34);           // where Gagarin comes down in the farm field
 const R7_AT = V(0, 0, -78);          // the rocket, seen from outside as it lifts off
@@ -153,7 +154,23 @@ export default class Gagarin extends Chapter3 {
     g.add(k.mesh(FLAT));
     this.rocket = copy(M.r7_vostok, envMap('day'), 0.9); this.rocket.position.y = 1.8; g.add(this.rocket);
     // the hatch, opened in the nose cover beside the walkway
-    const hatch = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.9), new THREE.MeshBasicMaterial({ color: 0x101010 })); hatch.position.set(1.33, DECK + 1.0, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
+    // up close the nose cover is real metal: riveted panels, seams, СССР and ВОСТОК stencilled on it, the round
+    // hatch with its bolted ring open on the lit cabin, the cable mast's plugs, a red REMOVE-BEFORE-FLIGHT cover
+    { const skinT = canvasTex(2048, 1024, (c, w, h) => { c.fillStyle = '#e4e6e2'; c.fillRect(0, 0, w, h); const rr = rng(61);
+        for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${rr() < 0.5 ? '120,124,120' : '255,255,255'},${0.03 + rr() * 0.05})`; c.fillRect(rr() * w, rr() * h, 4 + rr() * 40, 30 + rr() * 200); }
+        c.strokeStyle = 'rgba(70,74,72,0.7)'; c.lineWidth = 3; for (let i = 0; i <= 12; i++) { c.beginPath(); c.moveTo(i * w / 12, 0); c.lineTo(i * w / 12, h); c.stroke(); } for (const y of [0.18, 0.5, 0.82]) { c.beginPath(); c.moveTo(0, h * y); c.lineTo(w, h * y); c.stroke(); }
+        c.fillStyle = 'rgba(60,64,62,0.8)'; for (let i = 0; i <= 12; i++) for (let y = 8; y < h; y += 22) { c.beginPath(); c.arc(i * w / 12 + 9, y, 2.4, 0, 7); c.fill(); c.beginPath(); c.arc(i * w / 12 - 9, y, 2.4, 0, 7); c.fill(); } for (const y of [0.18, 0.5, 0.82]) for (let x = 6; x < w; x += 22) { c.beginPath(); c.arc(x, h * y + 9, 2.4, 0, 7); c.fill(); }
+        c.fillStyle = '#b0241c'; c.font = 'bold 150px Georgia, serif'; c.textAlign = 'center'; for (const u of [0.25, 0.75]) c.fillText('СССР', w * u, h * 0.42); c.font = 'bold 84px Georgia, serif'; for (const u of [0.25, 0.75]) c.fillText('ВОСТОК', w * u, h * 0.7);
+        c.fillStyle = '#2a2a2a'; c.font = 'bold 22px sans-serif'; for (let i = 0; i < 12; i++) c.fillText(['ЛЮК', 'НЕ БРАТЬСЯ', 'ЗАПРАВКА', 'КОНТРОЛЬ'][i % 4] + ' ' + (i + 3), (i + 0.5) * w / 12, h * 0.9); });
+      skinT.wrapS = THREE.RepeatWrapping; skinT.offset.x = 0.5;
+      const skin = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.345, 5.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: skinT, roughness: 0.55, metalness: 0.15 })); skin.position.set(0, DECK + 1.2, 0); g.add(skin);
+      const hk = new Kit(), HX = 1.36, HY = DECK + 1.05;
+      hk.cyl(0.52, 0.52, 0.07, 28, 0x8a8e90, [HX, HY, 0], [0, 0, Math.PI / 2]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; hk.cyl(0.022, 0.022, 0.05, 6, 0x4a4e50, [HX + 0.04, HY + Math.cos(a) * 0.47, Math.sin(a) * 0.47], [0, 0, Math.PI / 2]); }
+      hk.cyl(0.5, 0.5, 0.06, 28, 0xc8ccc8, [HX + 0.45, HY - 0.05, -0.95], [0.5, 0.9, Math.PI / 2]); hk.cyl(0.03, 0.03, 0.5, 6, 0x6a6e70, [HX + 0.2, HY, -0.62], [Math.PI / 2, 0.5, 0]);     // the hatch cover swung aside on its arm
+      for (const [dy, dz] of [[1.9, 0.7], [1.9, -0.7], [-1.2, 0.9]]) { hk.box(0.14, 0.3, 0.22, 0x5a5e60, [HX + 0.02, HY + dy, dz]); hk.cyl(0.035, 0.035, 2.4, 6, 0x1a1a1a, [HX + 1.2, HY + dy - 0.2, dz], [0, 0, Math.PI / 2 - 0.15]); }
+      hk.box(0.05, 0.34, 0.5, 0xc02018, [HX, HY - 1.7, 0.2]); hk.box(0.02, 0.6, 0.06, 0xc02018, [HX + 0.04, HY - 2.1, 0.2]);
+      g.add(hk.mesh(FLAT)); }
+    const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.45, 28), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#0c0e0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.42, 4, w * 0.5, h * 0.5, w * 0.5); gl.addColorStop(0, '#5a5a48'); gl.addColorStop(1, '#0c0e0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3e34'; c.fillRect(w * 0.28, h * 0.5, w * 0.44, h * 0.4); c.fillStyle = '#6a5a3a'; c.fillRect(w * 0.33, h * 0.42, w * 0.34, h * 0.12); c.fillStyle = '#1a1c1a'; c.fillRect(w * 0.12, h * 0.2, w * 0.3, h * 0.2); for (let i = 0; i < 10; i++) { c.fillStyle = ['#e8c040', '#40d060', '#e04030'][i % 3]; c.fillRect(w * 0.15 + (i % 5) * w * 0.05, h * 0.24 + Math.floor(i / 5) * h * 0.08, 6, 6); } }) })); hatch.position.set(1.4, DECK + 1.05, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
     this.crowd = new Crowd(rows({ x0: 4, x1: 16, z0: 14, rows: 3, yaw: Math.PI, seed: 3 }), { seed: 9, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd.group); this.crowd.look = V(2, DECK, 0);
     this.yuri2 = person(g, 'gagarin', V(7.2, DECK, 0.3), -Math.PI / 2);
     this.tech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0x3a4a5a, seed: 210 }); this.tech.g.position.set(2.2, DECK, -1.0); this.tech.g.rotation.y = 0.4; g.add(this.tech.g);
@@ -296,7 +313,7 @@ export default class Gagarin extends Chapter3 {
   buildFarm() {
     const g = new THREE.Group(), k = new Kit(), N = noise2(31), N2 = noise2(32);
     // ploughed spring fields in stripes, last snow in the hollows, green coming through
-    g.add(groundPlane({ size: 5000, seg: 150, h: (x, z) => (N(x / 400, z / 400) - 0.5) * 24 * clamp01((Math.hypot(x, z) - 100) / 500), color: (x, z, c) => { const row = Math.sin((x * 0.8 + z * 0.3) * 1.6) * 0.5 + 0.5, m = N2(x / 15, z / 15); if (x + z * 0.4 > 30) c.setRGB(0.36 + m * 0.1, 0.42 + m * 0.12, 0.24); else c.setRGB(0.32 + row * 0.08 + m * 0.05, 0.25 + row * 0.05, 0.18); if (N(x / 9, z / 9) > 0.72) c.lerp(new THREE.Color(0xe8ecf0), 0.8); } }));
+    g.add(groundPlane({ size: 5000, seg: 150, h: (x, z) => (N(x / 400, z / 400) - 0.5) * 24 * clamp01((Math.hypot(x, z) - 100) / 500), color: (x, z, c) => { const m = N2(x / 140, z / 140), gr = clamp01((x + z * 0.4 - 30) / 160 + 0.5); c.setRGB(lerp(0.34 + m * 0.05, 0.36 + m * 0.08, gr), lerp(0.27 + m * 0.04, 0.42 + m * 0.1, gr), lerp(0.18, 0.24, gr)); const sn = clamp01((N(x / 260, z / 260) - 0.62) * 5); if (Math.hypot(x, z) > 60) c.lerp(_snowCol, sn * 0.7); } }));
     // a village beyond: log houses and a few birches
     if (PROPS.has('house_log')) { const P = PROPS.fresh(); const r = rng(4); for (let i = 0; i < 7; i++) P.add('house_log', -140 + i * 26 + r() * 8, 0, -230 - r() * 30, r() * 0.4 - 0.2, { h: 6 }); g.add(P.build()); }
     const r = rng(6);

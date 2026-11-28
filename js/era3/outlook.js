@@ -79,7 +79,10 @@ function front(style, night, col) {
   const k = `${style}|${night}|${col || ''}`; if (TEX.has(k)) return TEX.get(k);
   const [w, h] = style === 'house' ? [512, 256] : [1024, 512];
   const m = new THREE.MeshLambertMaterial({ map: canvasTex(w, h, (c) => FRONT[style](c, w, h, rng(7), false, col)) });
-  if (night) { m.emissiveMap = canvasTex(w / 2, h / 2, (c) => FRONT[style](c, w / 2, h / 2, rng(7), true)); m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.9; }
+  if (night) {   // at night the front still reads (a dim copy of itself, as if by street light) and some windows are lit
+    m.emissiveMap = canvasTex(w, h, (c) => { FRONT[style](c, w, h, rng(7), false, col); c.fillStyle = 'rgba(6,8,16,0.8)'; c.fillRect(0, 0, w, h);
+      const o = document.createElement('canvas'); o.width = w; o.height = h; FRONT[style](o.getContext('2d'), w, h, rng(7), true); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; c.drawImage(o, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; });
+    m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.8; m.color.setScalar(0.35); }
   TEX.set(k, m); return m;
 }
 
@@ -197,4 +200,13 @@ export function outlook(g, room, side, kind = 'russia', opts = {}) {
   out.add(k.mesh(FLAT)); out.name = 'outlook_' + kind;
   g.add(out);
   return out;
+}
+
+// Rows of drawn building fronts for a street scene you stand in (not through a window): each item
+// { style: flats | mill | house | office | shops, x, z, w, h, d, yaw, roof, pitch }. One mesh per style.
+export function streetFronts(g, list, { night = false } = {}) {
+  const by = new Map(), k = new Kit(), out = new THREE.Group(); out.name = 'street_fronts';
+  for (const b of list) building(by, k, front(b.style, night, b.col), b.x, b.z, b.w, b.h, b.d, b.yaw || 0, b.roof ?? 0x4a4644, b.pitch || 0);
+  for (const [m, geos] of by) out.add(new THREE.Mesh(mergeGeometries(geos), m));
+  out.add(k.mesh(FLAT)); g.add(out); return out;
 }

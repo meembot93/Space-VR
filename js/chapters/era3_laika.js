@@ -19,6 +19,7 @@
 // 8. January 1961, the Atlantic: Ham the chimpanzee on the deck of the recovery ship beside his
 //    Mercury capsule. (Adults: hand him an apple.) "Next, a person." The journal page.
 import * as THREE from 'three';
+import { shipPiece } from '../era3/ships.js';
 import { Kit, FLAT, segs } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, label, Journal } from '../era3/base.js';
 import { person, makeFolk, animal, sit, Crowd, rows } from '../era3/folk.js';
@@ -545,8 +546,11 @@ export default class Laika extends Chapter3 {
     const deck = quad(18, 34, surfMat('deck', '#8a8e88'), 2); deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -6); g.add(deck);
     k.box(18, 5, 34, 0x5a6068, [0, -2.55, -6]);
     for (const sx of [-1, 1]) { for (let i = 0; i < 18; i++) k.cyl(0.03, 0.03, 1.0, 4, 0x8a8e92, [sx * 8.9, 0.5, -22 + i * 2]); for (const y of [0.5, 1.0]) k.box(0.05, 0.05, 34, 0x8a8e92, [sx * 8.9, y, -6]); }
-    k.box(12, 6, 7, 0x9a9ea0, [0, 3, -19]); k.box(8, 3, 5, 0x9a9ea0, [0, 7.5, -19.5]);
-    for (let i = 0; i < 5; i++) k.cyl(0.25, 0.25, 0.1, 12, 0x2a3a4a, [-4 + i * 2, 4, -15.45], [Math.PI / 2, 0, 0]);
+    { const dh = shipPiece('deckhouse', { z: -19 });      // the superstructure: bridge, portholes, funnel, mast (Blender set)
+      if (dh) g.add(dh); else { k.box(12, 6, 7, 0x9a9ea0, [0, 3, -19]); k.box(8, 3, 5, 0x9a9ea0, [0, 7.5, -19.5]); for (let i = 0; i < 5; i++) k.cyl(0.25, 0.25, 0.1, 12, 0x2a3a4a, [-4 + i * 2, 4, -15.45], [Math.PI / 2, 0, 0]); } }
+    // deck fittings: bollards, vents, hatches, a hose reel, life rafts on the rails, fire buckets
+    for (const sx of [-1, 1]) { for (const z of [-13, -2, 8]) { k.cyl(0.16, 0.2, 0.5, 8, 0x3a3e42, [sx * 8.1, 0.25, z]); k.cyl(0.16, 0.2, 0.5, 8, 0x3a3e42, [sx * 8.1, 0.25, z + 0.7]); k.box(0.5, 0.08, 1.3, 0x3a3e42, [sx * 8.1, 0.04, z + 0.35]); } for (const z of [-9, 4]) k.cyl(0.32, 0.32, 1.1, 10, 0xe8e4d8, [sx * 8.75, 1.0, z], [Math.PI / 2, 0, 0]); k.cyl(0.4, 0.5, 0.3, 10, 0xa8acb0, [sx * 6.8, 1.3, -14.4]); k.cyl(0.2, 0.2, 1.2, 8, 0xa8acb0, [sx * 6.8, 0.6, -14.4]); }
+    k.box(1.6, 0.14, 1.6, 0x4a4e52, [-4.6, 0.07, 6]); k.cyl(0.12, 0.12, 0.06, 8, 0x8a8e92, [-4.6, 0.17, 6]); k.cyl(0.45, 0.45, 0.3, 12, 0xb02a20, [7.6, 0.6, -15.2], [0, 0, Math.PI / 2]); for (let i = 0; i < 3; i++) k.cyl(0.14, 0.11, 0.3, 8, 0xb02a20, [-7.8 + i * 0.36, 0.15, -15.2]);
     // the crane: a yellow mast with a cab, and the cradle the capsule will sit in
     k.cyl(0.38, 0.5, 8, 10, 0xc8a040, [MAST.x, 4, MAST.z]); k.box(1.5, 1.3, 1.5, 0xb89030, [MAST.x, 1.2, MAST.z]); k.box(1.52, 0.5, 0.9, 0x2a3a4a, [MAST.x, 1.5, MAST.z + 0.31]); k.cyl(0.9, 0.9, 0.2, 14, 0x5a5e60, [MAST.x, 0.1, MAST.z]);
     k.cyl(1.0, 1.12, 0.3, 20, 0x3a3e42, [CRADLE.x, 0.15, CRADLE.z]); k.cyl(0.98, 0.98, 0.14, 20, 0x8a6a42, [CRADLE.x, 0.33, CRADLE.z]);
