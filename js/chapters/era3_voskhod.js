@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
+import { sovietTower, DECK } from '../era3/sovtower.js';
 import { person, makeFolk, animal, sit, wear } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
@@ -28,7 +29,7 @@ import { grove } from '../trees.js';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, coatRack, filingCabinets, extinguisher } from '../era3/dressing.js';
 
-const M = await loadAll(['craft/voskhod2', 'craft/vostok', 'props/helmet_berkut', 'craft/r7_vostok', 'craft/an2', 'craft/an2_prop', 'craft/parachute']);
+const M = await loadAll(['craft/voskhod2', 'craft/vostok', 'props/helmet_berkut', 'craft/r7_vostok', 'craft/an2', 'craft/an2_prop', 'craft/parachute', 'props/helmet_sk1']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(), _q = new THREE.Quaternion();
@@ -44,7 +45,8 @@ export default class Voskhod extends Chapter3 {
     super(G, 18);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, wolves: 0, rescue: 0, drawing: 0 });
-    this.buildMill(); this.buildJump(); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildLanding(); this.buildEasel();
+    this.buildMill(); this.buildJump();
+    this.T = sovietTower(this, M.r7_vostok, { name: 'tower', place: { lat: 45.9, year: 1963, sunLon: 85 }, sun: [120, 30], sets: { vostok6: { crew: ['tereshkova'], label: 'ВОСТОК', helmet: M.helmet_sk1 }, voskhod2: { crew: ['belyayev', 'leonov'], label: 'ВОСХОД', helmet: M.helmet_berkut } } }); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildLanding(); this.buildEasel();
     Object.assign(G.narration.radio, { ch18_04: 'ussr', ch18_06: 'ussr', ch18_12: 'ussr', ch18_15: 'ussr' });
   }
   dim(sun, hemi) { this.G.sky.sunLight.intensity *= sun; this.G.sky.hemi.intensity *= hemi; }
@@ -282,7 +284,7 @@ export default class Voskhod extends Chapter3 {
     const SP = this.SP2 = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-60, -520, -220); SP.face(42, 30);   // Leonov stepped out over the Black Sea
     SP.sunDir.set(0.7, 0.35, 0.5).normalize();
     this.sun2 = spaceSun(60); SP.group.add(this.sun2);
-    this.addScene('walk', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
+    this.addScene('walk', { group: g, bounds: 0.4, suit: 0xe8e8e4, suitRing: 0xb0b4b8, space: SP, amb: 0, fogFar: 9000,
       update: (dt, t) => this.walkUpdate(dt, t) });
   }
   // You ARE Leonov. You start inside the soft airlock tube looking at the outer hatch; it swings open on the
@@ -500,10 +502,14 @@ export default class Voskhod extends Chapter3 {
     s.guide = [3.2, 1.9, -5];
     await l2;
     await D.until(() => this.jumpT > 8.5);
-    // 2. Vostok 6
+    // 2. Vostok 6: up the tower at Baikonur, a wave, in through the hatch, and it is bolted shut behind her
+    this.T.use('vostok6');
+    await this.go(D, 'tower', yawTo(this.T.YAW), 1.0, this.T.YOU);
+    s.guide = [3.4, DECK + 2.6, -1.4];
+    const l3 = D.sayAsync('ch18_03');
+    await this.T.play(D); await l3;
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.0, 1.9, -1.4)).toArray(); this.vClock = 0;
-    await D.say('ch18_03');
     staticBurst(G, 0.3, 0.12);
     await D.say('ch18_04');
     await D.say('ch18_05');
@@ -515,6 +521,11 @@ export default class Voskhod extends Chapter3 {
     await D.say('ch18_08');
     s.korolev = 3;
     await D.say('ch18_09');
+    // 3b. Voskhod 2: Belyayev and Leonov board
+    this.T.use('voskhod2');
+    await this.go(D, 'tower', yawTo(this.T.YAW), 1.0, this.T.YOU);
+    s.guide = [3.4, DECK + 2.6, -1.4];
+    await this.T.play(D);
     // 4. The spacewalk
     s.out = 0; s.puff = 0; s.valve = 0; s.back = 0; this.outK = 0; this.backK = 0;
     await this.go(D, 'walk', 0, 1.2, { x: 0, z: 0 });

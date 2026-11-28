@@ -94,6 +94,11 @@ export class Player {
     for (const h of [...this.hands, this.deskHand]) this.release(h);
   }
 
+  // Suit sleeves on both hands (a colour, or null to take them off): spacewalks and the Moon, through your own eyes
+  sleeves(cloth = null, ring = 0x3a5aa0) {
+    for (const h of this.hands) { if (!h.sleeve) continue; h.sleeve.visible = cloth != null; if (cloth != null) { h.sleeve.userData.cloth.color.setHex(cloth); h.sleeve.userData.ring.color.setHex(ring); } }
+  }
+
   headPos(out) { return this.G.camera.getWorldPosition(out); }
 
   // ---------- VR ----------
@@ -103,7 +108,14 @@ export class Player {
       const ctrl = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
       this.dolly.add(ctrl, grip);
       const glove = buildGlove(); grip.add(glove); glove.position.z = 0.02;
-      const h = { i, ctrl, grip, glove, src: null, gp: null, side: '', trig: false, sq: false, evTrig: false, evSq: false,
+      // a pressure-suit sleeve behind the glove, for the scenes where you are the one in the suit (see sleeves())
+      const sleeve = new THREE.Group(); sleeve.visible = false; grip.add(sleeve);
+      { const cloth = new THREE.MeshLambertMaterial({ color: 0xe8e8e4 }), ring = new THREE.MeshStandardMaterial({ color: 0x3a5aa0, roughness: 0.4, metalness: 0.5 });
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.072, 0.34, 16, 4), cloth); { const P = arm.geometry.attributes.position; for (let j = 0; j < P.count; j++) { const y = P.getY(j), b = 1 + 0.06 * Math.sin(y * 60); P.setX(j, P.getX(j) * b); P.setZ(j, P.getZ(j) * b); } arm.geometry.computeVertexNormals(); }
+        arm.rotation.x = -Math.PI / 2 - 0.25; arm.position.set(0, -0.045, 0.27); sleeve.add(arm);
+        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 20), ring); cuff.rotation.x = -0.25; cuff.position.set(0, -0.004, 0.105); sleeve.add(cuff);
+        sleeve.userData = { cloth, ring }; }
+      const h = { i, ctrl, grip, glove, sleeve, src: null, gp: null, side: '', trig: false, sq: false, evTrig: false, evSq: false,
         held: null, hover: null, pos: new THREE.Vector3(), last: new THREE.Vector3() };
       ctrl.addEventListener('connected', (e) => { h.src = e.data; h.gp = e.data.gamepad || null; h.side = e.data.handedness; glove.userData.thumb.position.x = h.side === 'left' ? 0.045 : -0.045; this.sideGlove(h); });
       gloveModel().then((m) => {

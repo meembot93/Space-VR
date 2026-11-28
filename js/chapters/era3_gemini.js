@@ -81,7 +81,7 @@ export default class Gemini extends Chapter3 {
     const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.face(26, -100);   // White floated out over Texas and the Gulf
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
     this.sun = spaceSun(60); SP.group.add(this.sun);
-    this.addScene('eva', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
+    this.addScene('eva', { group: g, bounds: 0.4, suit: 0xe4e4e0, suitRing: 0xa8acb0, space: SP, amb: 0, fogFar: 9000,
       update: (dt, t) => {
         const s = this.s, W = this.white;
         SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir); this.sun.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));

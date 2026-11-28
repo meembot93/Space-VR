@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo } from '../era3/base.js';
+import { sovietTower, DECK } from '../era3/sovtower.js';
 import { person, sit, wear } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
@@ -79,7 +80,7 @@ export default class Handshake extends Chapter3 {
     G.renderer.localClippingEnabled = true;
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { rove: 0, climb: 0, soyuz: 0, apollo: 0, dock: 0, hatch: 0, shake: 0, gifts: 0, pass: 0, era: 0 });
-    this.buildMoon(); this.buildBaikonur(); this.buildKennedy(); this.buildCabin(); this.buildDock(); this.buildHatch(); this.buildGarden();
+    this.buildMoon(); this.T = sovietTower(this, M.r7_vostok, { name: 'tower', place: { lat: 45.9, year: 1975, sunLon: 113 }, sun: [250, 35], sets: { soyuz19: { crew: ['leonov', 'valeri_kubasov'], label: 'СОЮЗ' } } }); this.buildBaikonur(); this.buildKennedy(); this.buildCabin(); this.buildDock(); this.buildHatch(); this.buildGarden();
     Object.assign(G.narration.radio, { ch35_02: 'nasa', ch35_15: 'nasa' });
   }
 
@@ -373,9 +374,14 @@ export default class Handshake extends Chapter3 {
     await D.say('ch35_02');
     await D.wait(fast ? 0.5 : 2);
     // 2. Two launches
+    // 2a. Up the tower: Leonov and Kubasov climb aboard Soyuz 19
+    this.T.use('soyuz19');
+    await this.go(D, 'tower', yawTo(this.T.YAW), 0.8, this.T.YOU);
+    s.guide = [3.4, DECK + 2.6, -1.4];
+    const l3 = D.sayAsync('ch35_03');
+    await this.T.play(D); await l3;
     await this.go(D, 'baikonur', yawTo(5), 0.8, { x: 0, z: 0 });
     s.guide = [-1.5, 2.6, -2];
-    await D.say('ch35_03');
     const l4 = D.sayAsync('ch35_04');
     await D.cue('lifts off'); await this.countdown(D, 3, { voice: 'ru' }); this.soyuzR.ignite(G, { listener: V(0, 1.6, 0), puffs: this.bkPuffs });
     await l4;

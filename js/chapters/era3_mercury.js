@@ -633,10 +633,10 @@ export default class Mercury extends Chapter3 {
     this.driver = makeFolk({ kind: 'suit', hat: 'fedora', seed: 421 }); this.driver.g.position.set(0.42, 0.52, -0.3); sit(this.driver); car.add(this.driver.g);
     car.position.set(-2.2, 0, -62);
     this.people.push(this.glennP, this.annie, this.driver);
-    // the rest of the motorcade: people in the two follow cars, and four police outriders on motorcycles ahead
+    // the rest of the motorcade: people in the two follow cars, and a uniformed police outrider on his motorcycle leading the way
     this.motorcade = [];
     this.followCars.forEach((c, i) => { for (const [x, z, o] of [[0.42, 0.1, { kind: 'suit', hat: 'fedora' }], [-0.42, 0.1, { kind: i ? 'dress' : 'suit', coat: i ? 0x8a4a5a : 0x3a3a44 }], [0.4, -0.85, { kind: 'jacket', coat: 0x5a5244 }]]) { const P = makeFolk({ ...o, seed: 430 + i * 5 + this.motorcade.length }); P.g.position.set(c.position.x + x, 0.38, c.position.z + z); sit(P); car.add(P.g); if (z < 0) P.pose = 'wave'; this.motorcade.push(P); } });
-    this.bikes = [[-1.5, 6.5], [1.5, 6.5], [-1.5, 11], [1.5, 11]].map(([x, z], i) => { const b = copy(M.police_motorcycle, envMap('day')); b.position.set(x + 0.2, 0, z); car.add(b); const P = makeFolk({ kind: 'jacket', coat: 0x1a2236, hat: 'cap', seed: 450 + i }); P.g.position.set(x + 0.2, 0.36, z - 0.25); sit(P); P.pose = 'hold'; car.add(P.g); this.motorcade.push(P); return b; });
+    this.bikes = [[-0.2, 9]].map(([x, z], i) => { const b = copy(M.police_motorcycle, envMap('day')); b.position.set(x + 0.2, 0, z); car.add(b); const P = makeFolk({ kind: 'uniform', coat: 0x1a2236, hat: 'peaked', seed: 450 + i }); P.g.position.set(x + 0.2, 0.36, z - 0.25); sit(P); P.pose = 'hold'; car.add(P.g); this.motorcade.push(P); return b; });
     this.people.push(...this.motorcade);
     // the ticker tape: thousands of little paper strips fluttering down
     const N = 3600; this.tapeN = N;
