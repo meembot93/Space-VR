@@ -23,9 +23,13 @@ import { Kit, FLAT, segs } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, label, Journal } from '../era3/base.js';
 import { person, makeFolk, animal, sit, Crowd, rows } from '../era3/folk.js';
 import { loadAll, loadE3, copy, scaled, Rocket } from '../era3/craft.js';
-import { Puffs, envMap, setEnv, roar, flashPop, applause, wave, siren, beep, click } from '../era3/fx.js';
+import { Puffs, envMap, setEnv, roar, flashPop, applause, wave, siren, beep, click, clank, hiss } from '../era3/fx.js';
+import { dogShip, hamCapsule, orbitPath, countClock, aimTwo, VOSTOK } from '../era3/travellers.js';
+import { chute as redChute } from '../era3/a13.js';
+import { capeDressing } from '../era3/places.js';
+import { walkToward } from '../people.js';
 import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
-import { room, surfMat, quad, desk, chair, armchair, sofa, table, shelf, rug, lampStand, deskLamp, curtains, picture, wall, floodTower, birch, shadeHex, rot } from '../era3/sets.js';
+import { room, surfMat, quad, desk, chair, armchair, sofa, table, shelf, rug, lampStand, deskLamp, curtains, picture, wall, floodTower, birch, shadeHex, rot, lattice } from '../era3/sets.js';
 import { glowSprite, glowPoints, textSprite, shimmer, whoosh, awe } from '../wow/fx.js';
 import { loadProps } from '../props.js';
 import { vbOffice } from '../era3/places.js';
@@ -42,6 +46,7 @@ const R7 = scaled(M.r7, 30.5);
 const PROPS = await loadProps(['samovar', 'soviet_truck', 'film_camera_tripod', 'bookcase', 'tiled_stove']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const _c = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), WIN_N = new THREE.Vector3(0, Math.sin(Math.atan(0.535 / 1.75)), Math.cos(Math.atan(0.535 / 1.75)));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -49,14 +54,20 @@ const R7_AT = V(0, 0, -280);     // the R-7 on its pad, from where you watch at 
 const JUNO_AT = V(-20, 0, -150); // the Juno I at Launch Complex 26, from the blockhouse
 const CHUTE0 = V(40, 420, -140); // where Belka and Strelka's capsule comes into view
 const LAND = V(14, 0, -42);      // and where it lands
+const CLOSE = V(13.4, 0, -37.9); // where you stand to watch the hatch come off
+const HAM_AT = V(0, 0, -58);     // Ham's Mercury-Redstone on its pad
+const MAST = V(-7, 0, -8), REACH = 4.7, CRADLE = V(-3.8, 0, -4.6), HAM_SEAT = V(-1.5, 0.7, -2.3);   // on the recovery ship
+const SEA_ANG = Math.atan2(-4.5, 1.35), DECK_ANG = Math.atan2(CRADLE.x - MAST.x, CRADLE.z - MAST.z), HATCH_YAW = -0.83, HAM_YAW = Math.atan2(0.4 - HAM_SEAT.x, -HAM_SEAT.z);
+const SPLASH0 = V(-52, 70, -34), SPLASH = V(-40, -5.3, -24);   // where Ham's capsule comes down in the sea
+const YUP = V(0, 1, 0), YDOWN = V(0, -1, 0), ZF = V(0, 0, 1);
 
 export default class Laika extends Chapter3 {
   constructor(G) {
     super(G, 15);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    this.s.chute = 0; this.s.lift = 0; this.s.pat = 0; this.s.apple = 0; this.s.belts = 0; this.s.gate = 0;
+    this.s.chute = 0; this.s.rec = 0; this.s.sea = 0; this.s.orb = null; this.s.lift = 0; this.s.pat = 0; this.s.apple = 0; this.s.belts = 0; this.s.gate = 0;
     this.buildYard(); this.buildHome(); this.buildPad(); this.buildOrbit(); this.buildOffice();
-    this.buildCape(); this.buildBelts(); this.buildPress(); this.buildField(); this.buildShip();
+    this.buildCape(); this.buildBelts(); this.buildPress(); this.buildField(); this.buildHamPad(); this.buildShip();
     this.journal = new Journal(this, drawJournal);
   }
 
@@ -226,12 +237,47 @@ export default class Laika extends Chapter3 {
     const SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -470, -180); SP.earth.rotation.set(0.3, 2.2, 0);
     SP.sunDir.set(-0.8, 0.12, -0.6).normalize();
     this.orbitSP = SP;
-    const g = new THREE.Group();
-    this.sp2 = copy(M.sputnik2, envMap('space'), 1.2); this.sp2.position.set(2.2, 0.6, -10); this.sp2.rotation.z = 0.5; g.add(this.sp2);
-    this.ks2 = copy(M.vostok, envMap('space'), 1.2); this.ks2.position.set(-1.6, 0.8, -11); this.ks2.rotation.set(0.4, 0, 1.2); this.ks2.visible = false; g.add(this.ks2);
+    const g = new THREE.Group(), env = envMap('space');
+    this.sp2 = copy(M.sputnik2, env, 1.2); this.sp2.position.set(2.2, 0.6, -10); this.sp2.rotation.z = 0.5; g.add(this.sp2);
+    // Belka and Strelka's ship, with the two of them at its round window; Ham's capsule, with Ham at his
+    this.ks = dogShip(M.vostok, env, { at: 'port' }); this.ks.g.visible = false; g.add(this.ks.g);
+    this.hamCap = hamCapsule(M.mercury, env); this.hamCap.g.visible = false; g.add(this.hamCap.g);
+    // the paths they fly: round the Earth, and right past you
+    this.pathD = orbitPath(SP.earth.position, V(0.1, 1.42, -2.05), V(0.62, 0, 0.78)); this.pathH = orbitPath(SP.earth.position, V(0, 1.4, -1.45), V(-0.62, 0, 0.78));
+    this.lineD = this.pathD.line(); this.lineH = this.pathH.line(0xffd8a0); g.add(this.lineD, this.lineH);
     this.sunGlow = glowSprite(0xfff4e0, 60, 0.9); this.sunGlow.position.set(-160, 24, -120); g.add(this.sunGlow);
-    this.addScene('orbit', { group: g, bounds: 0.6, space: SP, amb: 0, fogFar: 9000,
-      update: (dt, t) => { this.sp2.rotation.y += dt * 0.05; this.ks2.rotation.y += dt * 0.07; SP.earth.rotation.y += dt * 0.004; this.key.position.set(-80, 20, -60); this.key.intensity = 2.6; } });
+    this.addScene('orbit', { group: g, bounds: 0.6, space: SP, amb: 0, fogFar: 9000, update: (dt, t) => this.orbitUpdate(dt, t) });
+  }
+  orbitUpdate(dt, t) {
+    const s = this.s, SP = this.orbitSP, G = this.G;
+    this.sp2.rotation.y += dt * 0.05; SP.earth.rotation.y += dt * (s.orb ? 0.011 : 0.004);
+    this.key.position.set(-80, 20, -60); this.key.intensity = 2.6;
+    this.sp2.visible = !s.orb; this.ks.g.visible = s.orb === 'dogs'; this.hamCap.g.visible = s.orb === 'ham';
+    this.lineD.visible = s.orb === 'dogs'; this.lineH.visible = s.orb === 'ham';
+    if (!s.orb) return;
+    this.lamp2.position.set(0.6, 2.0, 0.4); this.lamp2.intensity = 1.6; this.lamp2.distance = 9; this.lamp2.color.setHex(0xcfe0ff);   // earthshine on the side toward you
+    // it comes round the curve of the Earth along its orbit, then draws up beside you, window first
+    this.orbT = (this.orbT || 0) + dt * this.F;
+    const x = clamp01(this.orbT / (s.orb === 'dogs' ? 13 : 11)), a = -0.24 * Math.pow(1 - x, 1.9), near = ease(clamp01((x - 0.5) / 0.5));
+    const eye = G.camera.getWorldPosition(_a).sub(this.root.position), sway = Math.sin(t * 0.45) * 0.035;
+    if (s.orb === 'dogs') {
+      const S = this.ks, P = this.pathD.at(a, S.g.position); P.y += sway * near;
+      const far = _q.setFromUnitVectors(YUP, this.pathD.dir(a, _b));
+      const to = _b.copy(eye).sub(P).normalize();
+      aimTwo(_q2, VOSTOK.PORT, to, _c.set(0, 1, 0).applyQuaternion(S.seat.quaternion), YUP);   // window to you, the dogs the right way up
+      S.g.quaternion.copy(far).slerp(_q2, near);
+      this.lamp.position.copy(P).addScaledVector(to, 0.72); this.lamp.intensity = 0.4 + near * 1.3; this.lamp.distance = 3; this.lamp.color.setHex(0xfff0d8);
+      for (const A of S.dogs) A.mode = Math.sin(t * 0.6 + A.phase) > -0.3 ? 'wag' : 'idle';
+    } else {
+      const S = this.hamCap, P = this.pathH.at(a, _c); P.y += sway * near;
+      const far = _q.setFromUnitVectors(YDOWN, this.pathH.dir(a, _b));
+      const to = _b.copy(eye).sub(P).normalize();
+      aimTwo(_q2, WIN_N, to, YUP, YUP); _q2.multiply(_q3.setFromAxisAngle(YUP, Math.sin(t * 0.3) * 0.12));
+      S.g.quaternion.copy(far).slerp(_q2, near);
+      S.g.position.copy(P).sub(_b.copy(S.window).applyQuaternion(S.g.quaternion));   // his window comes to you
+      S.g.localToWorld(this.lamp.position.set(0, 1.25, 0.42)).sub(this.root.position); this.lamp.intensity = 0.3 + near * 1.1; this.lamp.distance = 2.4; this.lamp.color.setHex(0xfff0d8);
+      S.blink(t); S.ham.mode = Math.sin(t * 0.8) > 0 ? 'wag' : 'idle';
+    }
   }
 
   // ---------- 4. Von Braun's office, Huntsville ----------
@@ -375,15 +421,17 @@ export default class Laika extends Chapter3 {
     // tall dry grass in clumps round you
     const gk = new Kit(), r = rng(73);
     for (let i = 0; i < 600; i++) { const a = r() * 6.28, d = 2 + Math.pow(r(), 0.6) * 60, x = Math.cos(a) * d, z = Math.sin(a) * d - 10; for (let j = 0; j < 3; j++) gk.box(0.015, 0.4 + r() * 0.4, 0.004, [0xc8a860, 0xb89850, 0xd8b870][j], [x + (r() - 0.5) * 0.2, 0.25, z + (r() - 0.5) * 0.2], [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5]); }
+    // thicker grass and a scatter of steppe flowers where the capsule comes down
+    for (let i = 0; i < 1500; i++) { const a = r() * 6.28, d = 1.6 + Math.pow(r(), 0.7) * 26, x = LAND.x + Math.cos(a) * d, z = LAND.z + Math.sin(a) * d; if (Math.hypot(x - CLOSE.x, z - CLOSE.z) < 0.7) continue; for (let j = 0; j < 3; j++) gk.box(0.016, 0.3 + r() * 0.45, 0.004, [0xc8a860, 0xb89850, 0xd8b870][j], [x + (r() - 0.5) * 0.2, 0.2, z + (r() - 0.5) * 0.2], [(r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5]); if (i % 9 === 0) gk.ball(0.03, 0, [0xe8d040, 0xf0f0e8, 0xc86a8a][i % 3], [x, 0.3 + r() * 0.15, z]); }
     g.add(gk.mesh(FLAT));
     // the capsule under its striped parachute
     this.capsule = new THREE.Group(); g.add(this.capsule);
-    const cap = copy(M.vostok, envMap('dawn'), 0.9); this.capsule.add(cap); this.capsuleModel = cap;
+    this.cap = dogShip(M.vostok, envMap('dawn'), { at: 'hatch', scorched: true }); this.capsule.add(this.cap.g);
     const chute = new THREE.Group(); this.capsule.add(chute); this.chute = chute;
     const canopyTex = canvasTex(512, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f0ece0' : '#e8642a'; c.fillRect(i * w / 16, 0, w / 16 + 1, h); } });
     const canopy = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), new THREE.MeshLambertMaterial({ map: canopyTex, side: THREE.DoubleSide })); canopy.scale.y = 0.6; canopy.position.y = 26; chute.add(canopy);
     const lk = new Kit(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; lk.tube([[Math.cos(a) * 6.3, 26 + 0.6 * 9 * Math.cos(Math.PI * 0.42) * 0.6, Math.sin(a) * 6.3], [0, 6, 0]], 0.02, 0xd8d0c0, 3); }
-    chute.add(lk.mesh(FLAT));
+    lk.tube([[0, 6, 0], [0, 3.3, 0]], 0.03, 0xd8d0c0, 3); chute.add(lk.mesh(FLAT)); chute.position.y = -2.2;
     this.capsule.position.copy(CHUTE0); this.capsule.visible = false;
     // the recovery team and their truck, out in the grass
     if (PROPS.has('soviet_truck')) { const P = PROPS.fresh(); P.add('soviet_truck', -26, 0, -40, 0.8, {}); g.add(P.build()); }
@@ -396,28 +444,97 @@ export default class Laika extends Chapter3 {
     this.people.push(this.belka, this.strelka, ...this.pups);
     this.puffs3 = new Puffs(200); g.add(this.puffs3.mesh);
     this.addScene('field', { group: g, bounds: 3, place: { lat: 51.5, year: 1960, sunLon: 147 }, amb: 0.6, fogFar: 3500, mist: 0.03,
-      sky: () => { this.G.sky.set(68, -1.5 + (this.fieldT || 0) * 0.06); },
+      sky: () => { this.G.sky.set(68, -1.5 + (this.fieldT || 0) * 0.06 + (this.s.rec ? 5 : 0)); },
       update: (dt, t) => this.fieldUpdate(dt, t) });
   }
   fieldUpdate(dt, t) {
-    const s = this.s; this.fieldT = (this.fieldT || 0) + dt * this.F;
+    const s = this.s, F = this.F; this.fieldT = (this.fieldT || 0) + dt * F;
+    const f = _c.subVectors(CLOSE, LAND).normalize(), fx = f.x, fz = f.z;   // from the capsule toward you
+    const spot = (along, side, out = V(0, 0, 0)) => out.set(LAND.x + fx * along + fz * side, 0, LAND.z + fz * along - fx * side);
     // the capsule drifts down, swaying under its canopy, and lands with a thump and a puff of dust
     if (s.chute === 1) {
-      this.capsule.visible = true; this.chuteT = (this.chuteT || 0) + dt * this.F;
-      const k = clamp01(this.chuteT / 34), p = CHUTE0.clone().lerp(LAND, k);
-      p.y = lerp(CHUTE0.y, 0, ease(Math.min(1, k * 1.02)));
-      this.capsule.position.copy(p); this.capsule.rotation.z = Math.sin(t * 0.7) * 0.06 * (1 - k); this.capsule.rotation.x = Math.cos(t * 0.5) * 0.05 * (1 - k);
+      this.capsule.visible = true; this.chuteT = (this.chuteT || 0) + dt * F;
+      const k = clamp01(this.chuteT / 22), p = CHUTE0.clone().lerp(LAND, k);
+      p.y = lerp(CHUTE0.y, 1.0, ease(Math.min(1, k * 1.02)));
+      this.capsule.position.copy(p); this.capsule.rotation.set(Math.cos(t * 0.5) * 0.05 * (1 - k), Math.atan2(fx, fz), Math.sin(t * 0.7) * 0.06 * (1 - k));
       if (k >= 1) { s.chute = 2; this.G.audio.boom?.(this.root.localToWorld(LAND.clone())); for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28; this.puffs3.emit(LAND.x + Math.cos(a), 0.3, LAND.z + Math.sin(a), Math.cos(a) * 3, 0.6, Math.sin(a) * 3, 1, 4, 5, 0xc8b890, 0.5, 0.8); } }
     }
     if (s.chute >= 2) {
       // the canopy sags down onto the grass beside it
-      this.sag = damp(this.sag || 0, 1, 0.7, dt); this.chute.rotation.z = -this.sag * 1.3; this.chute.position.set(this.sag * 7, -this.sag * 4, 0); this.chute.scale.y = 1 - this.sag * 0.6;
-      // the team runs over; the dogs come out
-      this.team.forEach((P, i) => { const to = LAND.clone().add(V(-2.4 + i * 1.6, 0, 2.2 + (i % 2))); const d = _a.subVectors(to, P.g.position).setY(0), L = d.length(); if (L > 0.2) { P.pose = 'walk'; P.g.position.addScaledVector(d.normalize(), Math.min(L, 2.6 * dt)); P.g.rotation.y = Math.atan2(d.x, d.z); } else { P.pose = s.chute >= 3 ? 'cheer' : 'idle'; P.look = LAND.clone().setY(0.6); } });
+      this.sag = damp(this.sag || 0, 1, 0.7, dt); this.chute.rotation.z = -this.sag * 1.3; this.chute.position.set(this.sag * 7, -2.2 - this.sag * 2.4, 0); this.chute.scale.y = 1 - this.sag * 0.6;
     }
-    for (const A of [this.belka, this.strelka]) { A.g.visible = s.chute >= 3; if (s.chute >= 3) A.mode = 'wag'; }
-    for (const P of this.pups) { P.g.visible = s.pups; P.mode = 'wag'; }
+    // the recovery team runs over: one to the hatch, the doctor and the officer beside it
+    const [opener, doctor, officer] = this.team, spots = [spot(1.75, -0.8), spot(2.5, 1.7), spot(2.2, -2.4)];
+    const mouth = this.cap.mouth(_a, 0.5); this.capsule.parent.worldToLocal(mouth);
+    if (s.rec >= 1) this.team.forEach((P, i) => {
+      if (P.busy) return;
+      if (!walkToward(P, spots[i].x, spots[i].z, dt, { speed: 3.0 })) return;
+      P.there = true; P.look = s.rec >= 4 ? (i === 1 ? this.strelka : this.belka).g.position.clone().setY(0.3) : mouth.clone();
+      const face = Math.atan2(mouth.x - P.g.position.x, mouth.z - P.g.position.z); P.g.rotation.y = damp(P.g.rotation.y, face, 5, dt);
+      P.pose = i === 0 && s.rec === 2 ? 'work' : s.rec >= 4 && i !== 1 ? 'cheer' : 'idle';
+    });
+    // the hatch comes off: there they are
+    if (s.rec >= 3) { this.hatchK = Math.min(1, (this.hatchK || 0) + dt * 0.9); this.cap.open(ease(this.hatchK)); }
+    for (const A of this.cap.dogs) A.mode = 'wag';
+    this.lamp.position.copy(mouth); this.lamp.intensity = s.rec >= 3 && s.rec < 5 ? 1.2 : 0; this.lamp.distance = 2.5; this.lamp.color.setHex(0xffe8c8);
+    // out they come, one after the other: a hop down, then off through the grass
+    if (s.rec >= 4) {
+      this.outT = (this.outT || 0) + dt * F;
+      [[this.belka, this.cap.dogs[0], 0, [spot(3.2, 2.6), spot(4.6, -1.6), spot(CLOSE.distanceTo(LAND) - 1.25, 0.3)]], [this.strelka, this.cap.dogs[1], 1.3, [spot(3.0, 0.4), spot(2.9, 1.5)]]].forEach(([A, inside, t0, route]) => {
+        if (this.outT < t0) return;
+        if (!A.out) { A.out = 1; A.g.visible = true; inside.g.visible = false; A.from = mouth.clone(); A.land = spot(2.1, A === this.belka ? -0.2 : 0.3, V(0, 0, 0)); A.route = route; A.speed = 2.7; A.g.rotation.y = Math.atan2(fx, fz); }
+        if (A.out === 1) { const k = clamp01((this.outT - t0) / 0.6); A.g.position.lerpVectors(A.from, A.land, k); A.g.position.y += Math.sin(k * Math.PI) * 0.3; A.mode = 'walk'; if (k >= 1) A.out = 2; }
+        else if (A.out === 2 && !A.to) { if (A.route.length) A.to = A.route.shift(); else A.out = 3; }
+        else if (A.out === 3 && !A.held) { A.mode = 'wag'; A.g.rotation.y = damp(A.g.rotation.y, Math.atan2(CLOSE.x - A.g.position.x, CLOSE.z - A.g.position.z) + (A === this.strelka ? 0.8 : 0), 4, dt); }
+      });
+      // the doctor scoops Strelka up
+      const St = this.strelka;
+      if (St.out === 3 && doctor.there) {
+        St.held = Math.min(1, (St.held || 0) + dt * 0.9); doctor.busy = true; doctor.pose = 'hold'; doctor.look = St.g.position.clone();
+        const fwd = _b.set(Math.sin(doctor.g.rotation.y), 0, Math.cos(doctor.g.rotation.y));
+        doctor.g.rotation.y = damp(doctor.g.rotation.y, Math.atan2(CLOSE.x - doctor.g.position.x, CLOSE.z - doctor.g.position.z), 2, dt);
+        _a.copy(doctor.g.position).addScaledVector(fwd, 0.34).setY(1.02); St.g.position.lerp(_a, Math.min(1, dt * 5 * St.held + 0.02)); St.g.rotation.y = doctor.g.rotation.y + 1.2; St.mode = 'wag';
+      }
+    }
+    if (!this.belka.out) this.belka.g.visible = false; if (!this.strelka.out) this.strelka.g.visible = false;
+    // (later) Strelka's puppies come tumbling through the grass to you
+    this.pups.forEach((P, i) => {
+      P.g.visible = !!s.pups; if (!s.pups) return;
+      if (!P.out) { P.out = 1; P.speed = 1.6 + i * 0.3; P.g.position.copy(spot(6.5 + i, 6 + i * 0.8)); P.to = spot(CLOSE.distanceTo(LAND) - 1.3 - (i % 2) * 0.35, -0.5 + i * 0.75); }
+      if (!P.to) P.mode = 'wag';
+    });
     this.puffs3.update(this.G, dt, [1, 0, 0], 0);
+  }
+
+  // ---------- 8. Cape Canaveral, 31 January 1961: Ham's rocket ----------
+  buildHamPad() {
+    const g = new THREE.Group(), k = new Kit(), N = noise2(171);
+    g.add(groundPlane({ size: 4000, seg: 140, h: (x, z) => (x > 500 ? -2 : (N(x / 60, z / 60) - 0.5) * 0.7 * clamp01((Math.hypot(x, z) - 20) / 60)), color: (x, z, c) => { const m = N(x / 8, z / 8); if (x > 470) c.setRGB(0.78, 0.72, 0.56); else { c.setRGB(0.34 + m * 0.1, 0.4 + m * 0.1, 0.22); const sd = clamp01((N(x / 26 + 5, z / 26) - 0.56) * 9); c.r += (0.72 - c.r) * sd; c.g += (0.66 - c.g) * sd; c.b += (0.5 - c.b) * sd; } } }));
+    const S = sea({ size: 8000, col: 0x1a4a6a, sky: 0x9ac0e0, sun: V(0.5, 0.5, 0.4) }); S.position.set(4500, -1.2, 0); g.add(S); this.hamSea = S;
+    // the pad: a concrete apron, the launch stand, the red gantry rolled back, floodlight towers
+    k.box(60, 0.3, 50, 0xb0aca4, [HAM_AT.x, 0.15, HAM_AT.z]); k.box(3.2, 1.0, 3.2, 0x6a6e70, [HAM_AT.x, 0.8, HAM_AT.z]);
+    lattice(k, HAM_AT.x - 22, HAM_AT.z - 2, 6, 6, 26, { step: 3.2, floors: true });
+    for (const sz of [-1, 1]) k.box(60, 0.2, 0.3, 0x5a5a5a, [HAM_AT.x - 10, 0.35, HAM_AT.z - 2 + sz * 3]);
+    for (const [x, z] of [[-40, -40], [40, -40]]) floodTower(k, HAM_AT.x + x, HAM_AT.z + z, Math.atan2(-x, -z), 20);
+    // the road you watch from, its fence, and the van that brought Ham out to the pad
+    k.box(600, 0.06, 6, 0x4a4a48, [0, 0.03, 4]);
+    for (let i = 0; i < 40; i++) k.box(0.1, 1.0, 0.1, 0x8a8478, [-60 + i * 3, 0.5, -0.5]);
+    for (const y of [0.45, 0.9]) k.box(120, 0.04, 0.04, 0x9a948a, [0, y, -0.5]);
+    k.box(2.0, 1.9, 4.6, 0xe8e8e0, [-9, 1.25, 4.4]); k.box(2.02, 0.5, 1.2, 0x2a3a4a, [-9, 1.75, 6.1]); k.box(2.04, 0.25, 4.62, 0x2a5a9a, [-9, 1.0, 4.4]); for (const [x, z] of [[-10, 3], [-8, 3], [-10, 5.9], [-8, 5.9]]) k.cyl(0.36, 0.36, 0.25, 12, 0x1a1a1a, [x, 0.36, z], [0, 0, Math.PI / 2]);
+    g.add(k.mesh(FLAT));
+    const r = rng(112);
+    g.add(grove('palm', Array.from({ length: 12 }, () => ({ x: -60 + r() * 120, z: 10 + r() * 60, s: 0.8 + r() * 0.4 })), { seed: 14, detail: 'mid' }).group);
+    g.add(grove('bush', Array.from({ length: 30 }, () => ({ x: -90 + r() * 180, z: 8 + r() * 70, s: 0.7 + r() * 0.6 })), { seed: 16 }).group);
+    g.add(capeDressing({ at: HAM_AT, r: 48, seaX: 470, road: 4, seed: 15 }));
+    this.clock = countClock(3.0); this.clock.g.position.set(-6.5, 0, -6); this.clock.g.rotation.y = 0.5; g.add(this.clock.g);
+    this.hamFolk = [];
+    for (const [x, z, look] of [[-2.4, 1.2, { kind: 'labcoat', coat: 0xe8e8e0 }], [2.2, 1.5, { kind: 'shirt', coat: 0xe8e8e0, tie: 0x2a2a5a, hat: 'none' }], [3.5, 2.3, { kind: 'jacket', coat: 0x5a4a3a, hat: 'fedora' }]]) { const P = makeFolk({ ...look, seed: 440 + this.hamFolk.length }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.atan2(HAM_AT.x - x, HAM_AT.z - z); P.look = HAM_AT.clone().setY(18); g.add(P.g); this.hamFolk.push(P); this.people.push(P); }
+    this.puffsH = new Puffs(1000); g.add(this.puffsH.mesh);
+    this.redstone = new Rocket(g, { parts: [{ M: M.mercury_redstone, y: 1.17 }], engines: [{ x: 0, z: 0, y: 0.1, len: 6, width: 1.1, kind: 'kero' }], size: 0.6, hold: 1.0, accel: 7, az: 100, tilt: 25, tiltAt: 900, env: envMap('day'), trench: 0, glowEnd: 40, trailEnd: 35 });
+    this.redstone.place(HAM_AT.x, 1.3, HAM_AT.z);
+    this.addScene('hampad', { group: g, bounds: 2.5, place: { lat: 28.5, year: 1961, sunLon: 311 }, amb: 0.5, fogFar: 4500, mist: 0.02,
+      sky: () => { this.G.sky.set(150, 38); },
+      update: (dt, t) => { this.hamSea.userData.update?.(t); this.redstone.update(dt, t, this.F); this.puffsH.update(this.G, dt * this.F, [2, 0, 1], this.redstone.flash || 0); for (const P of this.hamFolk) { P.pose = this.redstone.rising ? 'gasp' : 'idle'; if (this.redstone.rising) P.look = this.redstone.group?.position.clone() || P.look; } if (this.redstone.light === null) this.redstone.light = this.flameLight; } });
   }
 
   // ---------- 8. The recovery ship, the Atlantic: Ham ----------
@@ -430,18 +547,28 @@ export default class Laika extends Chapter3 {
     for (const sx of [-1, 1]) { for (let i = 0; i < 18; i++) k.cyl(0.03, 0.03, 1.0, 4, 0x8a8e92, [sx * 8.9, 0.5, -22 + i * 2]); for (const y of [0.5, 1.0]) k.box(0.05, 0.05, 34, 0x8a8e92, [sx * 8.9, y, -6]); }
     k.box(12, 6, 7, 0x9a9ea0, [0, 3, -19]); k.box(8, 3, 5, 0x9a9ea0, [0, 7.5, -19.5]);
     for (let i = 0; i < 5; i++) k.cyl(0.25, 0.25, 0.1, 12, 0x2a3a4a, [-4 + i * 2, 4, -15.45], [Math.PI / 2, 0, 0]);
-    k.cyl(0.4, 0.5, 9, 8, 0xc8a040, [-5.5, 4.5, -14]); k.box(0.4, 0.4, 12, 0xc8a040, [-5.5, 9.2, -9], [0.55, 0, 0]);   // the crane
-    k.tube([[-5.5, 12.4, -3.6], [-5.5, 6, -4.2], [-4.2, 2.6, -4.2]], 0.02, 0x2a2a2a);
+    // the crane: a yellow mast with a cab, and the cradle the capsule will sit in
+    k.cyl(0.38, 0.5, 8, 10, 0xc8a040, [MAST.x, 4, MAST.z]); k.box(1.5, 1.3, 1.5, 0xb89030, [MAST.x, 1.2, MAST.z]); k.box(1.52, 0.5, 0.9, 0x2a3a4a, [MAST.x, 1.5, MAST.z + 0.31]); k.cyl(0.9, 0.9, 0.2, 14, 0x5a5e60, [MAST.x, 0.1, MAST.z]);
+    k.cyl(1.0, 1.12, 0.3, 20, 0x3a3e42, [CRADLE.x, 0.15, CRADLE.z]); k.cyl(0.98, 0.98, 0.14, 20, 0x8a6a42, [CRADLE.x, 0.33, CRADLE.z]);
+    k.box(0.9, 0.7, 0.7, 0x6a5a3a, [HAM_SEAT.x, 0.35, HAM_SEAT.z], [0, 0.5, 0]); k.box(0.94, 0.04, 0.74, 0x4a3e28, [HAM_SEAT.x, 0.68, HAM_SEAT.z], [0, 0.5, 0]);
     // crates, coiled ropes, a life ring
     for (const [x, z] of [[1.2, -2.0], [5, -8], [-6, -10]]) k.box(0.9, 0.7, 0.7, 0x6a5a3a, [x, 0.35, z]);
     for (const [x, z] of [[6.5, -2], [-7, 0]]) k.add(new THREE.TorusGeometry(0.35, 0.08, 4, 12), 0xc8b890, [x, 0.08, z], [Math.PI / 2, 0, 0]);
     k.add(new THREE.TorusGeometry(0.35, 0.09, 6, 14), 0xe8642a, [8.7, 1.2, -6], [0, Math.PI / 2, 0]);
     g.add(k.mesh(FLAT));
-    // the Mercury capsule, wet, on a cradle; Ham beside it
-    this.merc = copy(M.mercury, envMap('day'), 0.8); this.merc.position.set(-3.8, 0.45, -4.6); this.merc.rotation.y = 0.6; g.add(this.merc);
-    this.ham = animal(g, 'ham', V(-1.6, 0.7, -2.2), 0.5);
+    // the crane's boom swings on the mast; its cable runs down to the hook
+    this.boom = new THREE.Group(); this.boom.position.set(MAST.x, 8, MAST.z); g.add(this.boom);
+    { const bk = new Kit(), L = Math.hypot(REACH, 3); bk.box(0.34, 0.34, L, 0xc8a040, [0, 1.5, REACH / 2], [-Math.atan2(3, REACH), 0, 0]); bk.box(0.5, 0.5, 1.4, 0x8a6a20, [0, -0.1, -0.6]); bk.cyl(0.14, 0.14, 0.4, 10, 0x3a3a3a, [0, 3, REACH], [0, 0, Math.PI / 2]); bk.tube([[0, 0.4, -1.1], [0, 3.1, REACH]], 0.02, 0x2a2a2a, 3); this.boom.add(bk.mesh(FLAT)); }
+    this.boom.rotation.y = SEA_ANG;
+    this.cable = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), new THREE.MeshBasicMaterial({ color: 0x1a1a1a })); g.add(this.cable);
+    // Ham's capsule: down under its parachute, in the water, up on the hook, and onto the cradle
+    this.hc = hamCapsule(M.mercury, envMap('day'), { k: 0.8 }); g.add(this.hc.g); this.hc.g.visible = false;
+    { const sk = new Kit(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; sk.tube([[Math.cos(a) * 0.38, 2.0, Math.sin(a) * 0.38], [0, 3.6, 0]], 0.012, 0x2a2a2a, 3); } sk.add(new THREE.TorusGeometry(0.09, 0.02, 6, 12), 0x8a8a8a, [0, 3.66, 0]); this.hc.g.add(sk.mesh(FLAT)); this.sling = this.hc.g.children[this.hc.g.children.length - 1]; this.sling.visible = false; }
+    this.seaChute = redChute(4.5); this.seaChute.visible = false; g.add(this.seaChute);
+    this.drips = new Puffs(260, { floor: -6 }); g.add(this.drips.mesh);
+    this.ham = this.hc.ham;
     this.sailors = [];
-    for (const [x, z, y, look] of [[-2.6, -1.4, 0.6, { kind: 'sailor', hat: 'sailor', coat: 0xe8e8e0 }], [-0.6, -3.2, -0.8, { kind: 'uniform', hat: 'peaked', coat: 0x2a2a3a }], [2.6, -4.6, -1.6, { kind: 'sailor', hat: 'sailor', coat: 0x2a3a5a }], [-5.8, -2.0, 1.2, { kind: 'coverall', hat: 'hardhat', coat: 0x4a5a6a }]]) { const P = makeFolk({ ...look, seed: 150 + x * 3 }); P.g.position.set(x, 0, z); P.g.rotation.y = y; P.look = V(-1.6, 1.0, -2.2); g.add(P.g); this.sailors.push(P); this.people.push(P); }
+    for (const [x, z, y, look] of [[-2.6, -1.4, 0.6, { kind: 'sailor', hat: 'sailor', coat: 0xe8e8e0 }], [-0.6, -3.2, -0.8, { kind: 'uniform', hat: 'peaked', coat: 0x2a2a3a }], [2.6, -4.6, -1.6, { kind: 'sailor', hat: 'sailor', coat: 0x2a3a5a }], [-5.8, -2.0, 1.2, { kind: 'coverall', hat: 'hardhat', coat: 0x4a5a6a }]]) { const P = makeFolk({ ...look, seed: 150 + x * 3 }); P.g.position.set(x, 0, z); P.g.rotation.y = y; g.add(P.g); P.home = P.g.position.clone(); P.yaw0 = y; this.sailors.push(P); this.people.push(P); }
     this.people.push(this.ham);
     // the apple on the crate beside you
     const ak = new Kit(); ak.ball(0.045, 1, 0xc0281a, [0, 0, 0], 0, [1, 0.9, 1]); ak.cyl(0.004, 0.004, 0.03, 4, 0x4a3a1a, [0, 0.045, 0]); ak.box(0.03, 0.002, 0.015, 0x4a8a2a, [0.012, 0.05, 0], [0, 0, 0.5]);
@@ -449,15 +576,79 @@ export default class Laika extends Chapter3 {
     this.appleIt = this.touchable('apple', () => this.apple.getWorldPosition(_a), { hint: 'Pick up the apple and hand it to Ham (TRIGGER)', deskHint: 'Click the apple to give it to Ham', r: 0.3 });
     this.addScene('ship', { group: g, bounds: 1.5, place: { lat: 28, year: 1961, sunLon: 311 }, amb: 0.5, fogFar: 6000, mist: 0.02,
       sky: () => { this.G.sky.set(200, 34); },
-      update: (dt, t) => {
-        this.shipSea.userData.update(t);
-        g.rotation.z = Math.sin(t * 0.4) * 0.008; g.rotation.x = Math.sin(t * 0.31) * 0.006;   // a gentle roll (tiny: comfort)
-        const s = this.s;
-        if (s.apple === 1) { this.appleK = Math.min(1, (this.appleK || 0) + dt * 0.9); const to = V(-1.45, 1.05, -2.0); this.apple.position.lerpVectors(this.appleHome, to, ease(this.appleK)); this.apple.position.y += Math.sin(this.appleK * Math.PI) * 0.4; if (this.appleK >= 1) s.apple = 2; }
-        this.ham.mode = s.apple === 2 ? 'eat' : 'idle';
-        for (const P of this.sailors) P.pose = s.apple === 2 && P !== this.sailors[3] ? 'cheer' : 'idle';
-      },
+      update: (dt, t) => this.shipUpdate(dt, t, g),
       beds: [{ kind: 'surf', at: V(10, -4, -6), vol: 0.25, ref: 8 }] });
+  }
+  shipUpdate(dt, t, g) {
+    const s = this.s, F = this.F, G = this.G, C = this.hc, H = this.ham;
+    this.shipSea.userData.update(t);
+    g.rotation.z = Math.sin(t * 0.4) * 0.008; g.rotation.x = Math.sin(t * 0.31) * 0.006;   // a gentle roll (tiny: comfort)
+    const tip = (ang, out) => out.set(MAST.x + Math.sin(ang) * REACH, 11, MAST.z + Math.cos(ang) * REACH);
+    this.seaT = (this.seaT || 0) + dt * F; const T = this.seaT;
+    let hook = null;
+    if (s.sea === 1) {
+      // down it comes under the red and white parachute, and into the sea
+      C.g.visible = true; const k = clamp01(T / 9);
+      C.g.position.lerpVectors(SPLASH0, SPLASH, k); C.g.rotation.set(Math.sin(t * 0.8) * 0.08 * (1 - k), 0.4, Math.cos(t * 0.6) * 0.08 * (1 - k));
+      this.seaChute.visible = true; this.seaChute.position.copy(C.g.position).add(_a.set(0, 14.6, 0));
+      if (k >= 1) { s.sea = 2; this.seaT = 0; wave(G, this.root.localToWorld(SPLASH.clone()), 0.5); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; this.drips.emit(SPLASH.x + Math.cos(a) * 0.8, -4.6, SPLASH.z + Math.sin(a) * 0.8, Math.cos(a) * v, 5 + Math.random() * 6, Math.sin(a) * v, 0.5, 2.2, 1.8, 0xe8f4ff, 0.7, 0.3); } }
+    } else if (s.sea === 2) {
+      // bobbing in the swell, the parachute settling onto the water
+      C.g.position.copy(SPLASH).setY(SPLASH.y + Math.sin(t * 1.3) * 0.12); C.g.rotation.set(0.2 + Math.sin(t * 0.9) * 0.1, 0.4, Math.sin(t * 1.1) * 0.12);
+      const k = clamp01(T / 4); this.seaChute.position.set(SPLASH.x + k * 7, lerp(SPLASH.y + 14.6, -4.9, ease(k)), SPLASH.z - k * 3); this.seaChute.scale.set(1 + k * 0.3, 1 - k * 0.85, 1 + k * 0.3);
+    } else if (s.sea >= 3) {
+      this.seaChute.visible = false; C.g.visible = true; this.sling.visible = s.sea < 5 || this.boom.rotation.y < DECK_ANG - 0.01;
+      // alongside: the hook goes down, the capsule comes up streaming water, swings over the rail and onto its cradle
+      const kLift = ease(clamp01((T - 2.5) / 5)), kSwing = ease(clamp01((T - 7) / 6)), kDown = ease(clamp01((T - 13) / 3.5));
+      const ang = s.sea >= 5 ? DECK_ANG : lerp(SEA_ANG, DECK_ANG, kSwing); this.boom.rotation.y = ang;
+      hook = tip(ang, _b);
+      if (s.sea < 5) {
+        const y = lerp(lerp(-5.35 + Math.sin(t * 1.3) * 0.1 * (1 - kLift), 3.2, kLift), 0.42, kDown), sw = (1 - kDown) * kLift;
+        C.g.position.set(hook.x + Math.sin(t * 1.1) * 0.12 * sw, y, hook.z + Math.cos(t * 0.9) * 0.1 * sw);
+        C.g.rotation.set((1 - kLift) * 0.2 + Math.sin(t * 1.1) * 0.03 * sw, lerp(0.4, HATCH_YAW, kSwing), Math.sin(t * 0.9) * 0.03 * sw);
+        if (kLift > 0.02 && kDown < 0.9 && Math.random() < dt * 40) { const a = Math.random() * 6.28; this.drips.emit(C.g.position.x + Math.cos(a) * 0.85, y + 0.2, C.g.position.z + Math.sin(a) * 0.85, 0, -1, 0, 0.12, 0.2, 1.4, 0xd8ecff, 0.7, 0.05); }
+        if (kLift > 0 && !this.liftSnd) { this.liftSnd = 1; clank(G, this.root.localToWorld(C.g.position.clone()), 0.4); }
+        if (kDown >= 1) { s.sea = 5; this.seaT = 0; clank(G, this.root.localToWorld(CRADLE.clone()), 0.5); }
+      }
+    }
+    // the cable, from the boom's tip to the sling (or hanging loose)
+    { const top = hook || tip(this.boom.rotation.y, _b); const by = s.sea >= 3 && s.sea < 5 ? (T < 2.5 ? lerp(8, -1.6, ease(T / 2.5)) : C.g.position.y + 3.68) : 8.5; this.cable.position.set(top.x, (11 + by) / 2, top.z); this.cable.scale.y = Math.max(0.1, 11 - by); }
+    // on the deck: a sailor undoes the hatch, lifts Ham out, and sits him on a crate
+    const hand = this.sailors[0];
+    if (s.sea === 5) {
+      const door = _a.copy(CRADLE).add(_c.set(Math.cos(HATCH_YAW), 0, -Math.sin(HATCH_YAW)).multiplyScalar(1.5));
+      if (walkToward(hand, door.x, door.z, dt, { speed: 1.4 })) {
+        hand.g.rotation.y = damp(hand.g.rotation.y, Math.atan2(CRADLE.x - hand.g.position.x, CRADLE.z - hand.g.position.z), 6, dt); hand.pose = 'work';
+        this.doorT = (this.doorT || 0) + dt * F; if (this.doorT > 1 && !this.doorSnd) { this.doorSnd = 1; clank(G, null, 0.3); }
+        if (this.doorT > 2.4) { C.open(1); hiss(G, null, 0.15, 0.8); H.g.rotation.y = Math.PI / 2; s.sea = 6; this.seaT = 0; }
+      }
+    } else if (s.sea === 6) {
+      // there he is, looking out; then out he comes into the sailor's arms
+      hand.pose = T > 1.6 ? 'hold' : 'idle'; hand.look = H.g.getWorldPosition(V(0, 0, 0)).sub(this.root.position); H.mode = 'wag';
+      if (T > 2.2) { g.attach(H.g); H.from = H.g.position.clone(); s.sea = 7; this.seaT = 0; }
+    } else if (s.sea >= 7) {
+      const fwd = _c.set(Math.sin(hand.g.rotation.y), 0, Math.cos(hand.g.rotation.y)), arms = _a.copy(hand.g.position).addScaledVector(fwd, 0.36).setY(0.92);
+      if (s.sea === 7) { const k = ease(clamp01(T / 1.1)); H.g.position.lerpVectors(H.from, arms, k); H.g.position.y += Math.sin(k * Math.PI) * 0.25; H.g.rotation.y = hand.g.rotation.y + Math.PI * (1 - k) * 0.5; hand.pose = 'hold'; if (k >= 1) { s.sea = 8; this.seaT = 0; } }
+      else if (s.sea === 8) {
+        // carried across to the crate
+        const by = _b.set(HAM_SEAT.x - 0.62, 0, HAM_SEAT.z - 0.5); const there = walkToward(hand, by.x, by.z, dt, { speed: 1.0 }); hand.pose = 'hold';
+        H.g.position.copy(arms); H.g.rotation.y = hand.g.rotation.y; H.mode = 'idle';
+        if (there) { hand.g.rotation.y = damp(hand.g.rotation.y, Math.atan2(HAM_SEAT.x - hand.g.position.x, HAM_SEAT.z - hand.g.position.z), 6, dt); this.setT = (this.setT || 0) + dt * F; if (this.setT > 0.8) { H.from = H.g.position.clone(); s.sea = 9; this.seaT = 0; } }
+      } else if (s.sea === 9) {
+        const k = ease(clamp01(T / 1.0)); H.g.position.lerpVectors(H.from, HAM_SEAT, k); H.g.rotation.y = damp(H.g.rotation.y, HAM_YAW, 4, dt); hand.pose = 'hold';
+        if (k >= 1) { s.sea = 10; this.seaT = 0; }
+      } else {
+        H.g.position.copy(HAM_SEAT); H.g.rotation.y = damp(H.g.rotation.y, HAM_YAW, 4, dt);
+        if (!walkToward(hand, -2.9, -1.2, dt, { speed: 1.0 })) hand.look = null; else { hand.g.rotation.y = damp(hand.g.rotation.y, Math.atan2(HAM_SEAT.x - hand.g.position.x, HAM_SEAT.z - hand.g.position.z), 5, dt); hand.pose = s.apple === 2 ? 'cheer' : 'idle'; }
+      }
+    }
+    // everyone watches the capsule, then Ham
+    const watch = (s.sea >= 6 ? H.g.getWorldPosition(V(0, 0, 0)).sub(this.root.position).setY(1.0) : C.g.position.clone().setY(Math.max(1, C.g.position.y + 1)));
+    this.sailors.forEach((P, i) => { if (i === 0 && s.sea >= 5) { if (s.sea >= 10) P.look = watch; return; } P.look = watch; P.g.rotation.y = damp(P.g.rotation.y, Math.atan2(watch.x - P.g.position.x, watch.z - P.g.position.z), 2, dt); P.pose = s.apple === 2 && i !== 3 ? 'cheer' : s.sea === 1 && i === 1 ? 'point' : 'idle'; if (P.pose === 'point') P.pointAt = this.root.localToWorld(C.g.position.clone()); });
+    // the apple: from your crate to his hands
+    if (s.apple === 1) { this.appleK = Math.min(1, (this.appleK || 0) + dt * 0.9); const to = _a.copy(HAM_SEAT).add(_b.set(Math.sin(HAM_YAW) * 0.2, 0.5, Math.cos(HAM_YAW) * 0.2)); this.apple.position.lerpVectors(this.appleHome, to, ease(this.appleK)); this.apple.position.y += Math.sin(this.appleK * Math.PI) * 0.4; if (this.appleK >= 1) s.apple = 2; }
+    if (s.sea >= 10) H.mode = s.apple === 2 ? 'eat' : (Math.sin(t * 0.7) > 0.2 ? 'wag' : 'idle');
+    this.drips.update(G, dt, [0.3, 0, 0], 0);
   }
 
   // indoors and under grey skies: turn the Sun down (sun) and the sky's fill (fill)
@@ -501,6 +692,7 @@ export default class Laika extends Chapter3 {
     s.guide = [-5, 3, -12];
     await D.say('ch15_07');
     await D.wait(fast ? 0.2 : 1);
+    await this.countdown(D, 10);
     this.r7.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 2.2, secs: 30 });
     await D.until(() => this.r7.T > 22, fast ? 6 : 40);
     // quietly, Sputnik 2 above the Earth at sunrise
@@ -521,8 +713,8 @@ export default class Laika extends Chapter3 {
     const l12 = D.sayAsync('ch15_12');
     await D.cue('a tub'); s.spin = 1; s.guide = [-26, 20, -240];
     await l12;
-    await D.wait(fast ? 0.2 : 2);
-    beep(G, null, 0.1, 880, 0.3);
+    await D.wait(fast ? 0.2 : 1);
+    await this.countdown(D, 10);
     this.juno.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs2, roarVol: 1.8, secs: 26 });
     await D.until(() => this.juno.T > 16, fast ? 5 : 30);
     // Explorer 1 in orbit, and what it found
@@ -539,31 +731,69 @@ export default class Laika extends Chapter3 {
     await this.ask(D, 'lift', { hint: this.liftIt.hint, deskHint: this.liftIt.deskHint, after: 1.0, timeout: 20 });
     s.lift = 1; applause(G, null, 4, 0.25);
     await D.wait(fast ? 0.4 : 4);
-    // 7. Belka and Strelka
-    this.ks2.visible = true; this.sp2.visible = false;
-    await this.go(D, 'orbit', 0, 1.0, { x: 0, z: 0 });
-    s.guide = [1.8, 1.8, -5];
+    // 7. Belka and Strelka: round the Earth, and home
+    s.orb = 'dogs'; this.orbT = 0;
+    await this.go(D, 'orbit', yawTo(318), 1.0, { x: 0, z: 0 });
+    s.guide = [-3.4, 2.2, -4.2];
     await D.say('ch15_15');
+    await D.until(() => this.orbT > 10.5, fast ? 1 : 6);
+    s.guide = [1.5, 2.1, -2.6];
+    await D.say('ch15_15b');
+    await D.wait(fast ? 0.3 : 2.5);
     await this.go(D, 'field', yawTo(bearing(LAND.x, LAND.z) - 10), 1.2, { x: 0, z: 0 });
     s.chute = 1; s.guide = [4, 4, -18];
     await D.wait(fast ? 0.5 : 3);
     const l16 = D.sayAsync('ch15_16');   // the music comes in here (js/music.js)
     await l16;
-    await D.until(() => s.chute >= 2, fast ? 4 : 40);
-    await D.wait(fast ? 0.3 : 2.5);
-    s.chute = 3; s.guide = LAND.clone().add(V(-1.5, 1.8, 2.5)).toArray();
-    await D.wait(fast ? 0.3 : 3);
+    await D.until(() => s.chute >= 2, fast ? 4 : 30);
+    await D.wait(fast ? 0.3 : 1.5);
+    // up close: the team runs in, the hatch comes off, and out they come
+    this.team.forEach((P, i) => { P.g.position.set(LAND.x - 13 - i * 1.6, 0, LAND.z + 3 + i * 1.4); });
+    await this.go(D, 'field', yawTo(bearing(LAND.x - CLOSE.x, LAND.z - CLOSE.z)), 0.8, { x: CLOSE.x, z: CLOSE.z });
+    s.rec = 1; s.guide = [LAND.x - 2.4, 2.3, LAND.z + 1];
+    const l16b = D.sayAsync('ch15_16b');
+    await D.until(() => this.team[0].there, fast ? 2 : 9);
+    s.rec = 2; for (let i = 0; i < 3; i++) { clank(G, this.root.localToWorld(LAND.clone().setY(1.2)), 0.3); await D.wait(fast ? 0.1 : 0.8); }
+    s.rec = 3; hiss(G, this.root.localToWorld(LAND.clone().setY(1.2)), 0.2, 1.0);
+    await D.wait(fast ? 0.3 : 2.6);
+    s.rec = 4; await l16b;
+    await D.until(() => this.belka.out === 3, fast ? 2 : 10);
+    s.rec = 5; await D.wait(fast ? 0.3 : 3);
     const l17 = D.sayAsync('ch15_17');
     await D.cue('puppies'); s.pups = true; shimmer(G, 2, 0.1);
     await l17;
-    await D.wait(fast ? 0.3 : 2);
-    // 8. Ham, on the deck of the recovery ship
-    await this.go(D, 'ship', yawTo(330), 1.0, { x: 0.4, z: 0 });
-    s.guide = [-2.2, 2.0, -3.6];
+    await D.wait(fast ? 0.3 : 3);
+    // 8. Ham: the launch
+    await this.go(D, 'hampad', yawTo(bearing(HAM_AT.x, HAM_AT.z) - 6), 1.0, { x: 0, z: 2.5 });
+    s.guide = [5, 5, -30];
+    this.clock.set('T-0:20');
     await D.say('ch15_18');
+    await this.countdown(D, 10, { clock: this.clock });
+    this.redstone.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffsH, roarVol: 1.8, secs: 24 });
+    await D.until(() => this.redstone.T > 14, fast ? 4 : 26);
+    // up above the Earth, at his little window
+    s.orb = 'ham'; this.orbT = 0;
+    await this.go(D, 'orbit', yawTo(42), 1.2, { x: 0, z: 0 });
+    s.guide = [3.2, 2.2, -4];
+    await D.until(() => this.orbT > 6.5, fast ? 1 : 8);
+    s.guide = [-1.3, 2.1, -2.2];
+    await D.say('ch15_18a');
+    await D.wait(fast ? 0.3 : 3);
+    // down into the Atlantic, and up onto the ship
+    await this.go(D, 'ship', yawTo(bearing(SPLASH.x - 0.4, SPLASH.z)), 1.0, { x: 0.4, z: 0 });
+    s.sea = 1; this.seaT = 0; s.guide = [-5, 3, -5];
+    const l18b = D.sayAsync('ch15_18b');
+    await D.until(() => s.sea >= 2, fast ? 3 : 14); await l18b;
+    await D.wait(fast ? 0.3 : 2.5);
+    await G.ui.fadeOut(0.6); D.check(); s.sea = 3; this.seaT = 0; G.events.emit('placePlayers', { x: 0.4, z: 0, yaw: yawTo(310) }); await G.ui.fadeIn(0.9); D.check();
+    s.guide = [-2.4, 2.6, -5.6];
+    const l18c = D.sayAsync('ch15_18c');
+    await D.until(() => s.sea >= 10, fast ? 12 : 45); await l18c;
+    s.guide = [-2.4, 2.0, -3.4];
+    await D.say('ch15_18d');
     await this.ask(D, 'apple', { hint: this.appleIt.hint, deskHint: this.appleIt.deskHint, after: 1.0, timeout: 18 });
     s.apple = 1; await D.until(() => s.apple === 2, fast ? 1 : 4);
-    await D.wait(fast ? 0.3 : 2);
+    await D.wait(fast ? 0.3 : 3);
     await D.say('ch15_19');
     await this.journal.present(D);
   }

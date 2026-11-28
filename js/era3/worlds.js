@@ -23,37 +23,49 @@ export const CITIES = [[55.7, 37.6], [59.9, 30.3], [51.5, -0.1], [48.9, 2.3], [5
 // opts: { earthR (m), cities (true), clouds (true) }
 export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {}) {
   const SP = new Space(G, { earthR });
-  SP.ball.material.roughness = 0.9;
-  if (cities) {
-    const pts = [], r = rng(31);
-    for (const [la, lo] of CITIES) for (let i = 0; i < 8; i++) pts.push(lonLat(la + (r() - 0.5) * 2.2, lo + (r() - 0.5) * 3, new THREE.Vector3()).multiplyScalar(earthR * 1.003));
-    const C = glowPoints(pts.length, { sizeScale: 300 }); SP.earth.add(C);
-    pts.forEach((p, i) => { C.userData.pos.set([p.x, p.y, p.z], i * 3); C.userData.size[i] = 0.9 + r() * 1.4; });
-    SP.cityPts = pts; SP.cities = C;
-    // lights show only on the night side: dim each by the Sun
-    SP.updateCities = () => {
-      const U = C.userData, sun = SP.sunDir, q = SP.earth.getWorldQuaternion(new THREE.Quaternion());
-      pts.forEach((p, i) => { const d = _a.copy(p).normalize().applyQuaternion(q).dot(sun), k = clamp01((-d - 0.02) / 0.12) * 0.9; U.col.set([k, k * 0.78, k * 0.42], i * 3); });
-      U.commit();
-    };
-  }
-  if (clouds) {
-    const tex = canvasTex(1024, 512, (g, w, h) => {
-      g.clearRect(0, 0, w, h); const N = noise2(77), N2 = noise2(78), img = g.createImageData(w, h), d = img.data;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const lat = (0.5 - y / h) * Math.PI, band = 0.55 + 0.45 * Math.cos(lat * 3.2);
-        const v = N(x / 70, y / 50) * 0.6 + N2(x / 22, y / 18) * 0.4, a = clamp01((v * band - 0.42) * 3.2) * 0.9;
-        const i = (y * w + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = a * 255;
-      }
-      g.putImageData(img, 0, 0);
-    });
-    const cl = new THREE.Mesh(new THREE.SphereGeometry(earthR * 1.008, 64, 48), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 1, fog: false }));
-    SP.earth.add(cl); SP.clouds = cl;
-  }
+  // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
+  // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
+  const T = earthMaps();
+  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 } };
+  const old = SP.ball.material;
+  SP.ball.geometry.dispose(); SP.ball.geometry = new THREE.SphereGeometry(earthR, earthR >= 100 ? 192 : 96, earthR >= 100 ? 128 : 64);
+  SP.ball.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: EARTH_VS, fragmentShader: EARTH_FS, fog: false }); old.dispose();
+  SP.cities = new THREE.Group(); SP.clouds = new THREE.Group(); SP.earth.add(SP.cities, SP.clouds);   // (kept for chapters that show or hide them)
   const up = SP.update.bind(SP);
-  SP.update = (dt) => { up(dt); if (SP.on) { SP.updateCities?.(); if (SP.clouds) SP.clouds.rotation.y += dt * 0.002; } };
+  SP.update = (dt) => { up(dt); if (SP.on) { U.drift.value = (U.drift.value + dt * 0.0003) % 1; U.lights.value = cities && SP.cities.visible ? 1 : 0; } };
   return SP;
 }
+let MAPS = null;
+function earthMaps() {
+  if (MAPS) return MAPS;
+  const L = new THREE.TextureLoader(), at = (f) => new URL('../../data/' + f, import.meta.url).href;
+  const load = (f, srgb) => { const t = L.load(at(f)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
+  return (MAPS = { day: load('earth_day.jpg', true), night: load('earth_night.jpg', true), clouds: load('earth_clouds.jpg', false), water: load('earth_water.jpg', false) });
+}
+const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+  void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+  void main(){
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
+    float nd = dot(N, sun), diff = max(nd, 0.0), dayK = smoothstep(-0.1, 0.22, nd);
+    vec3 alb = texture2D(day, vUv).rgb; float sea = texture2D(water, vUv).r;
+    vec2 cuv = vec2(vUv.x + drift, vUv.y);
+    float c = texture2D(clouds, cuv).r * cloudy, cs = texture2D(clouds, cuv + vec2(0.0015, 0.001)).r * cloudy;   // (cs: the clouds' shadows)
+    vec3 col = alb * (diff * 1.25 * (1.0 - cs * 0.35) + 0.012);
+    vec3 H = normalize(sun + V); col += vec3(1.0, 0.94, 0.82) * pow(max(dot(N, H), 0.0), 70.0) * sea * 0.7 * dayK * (1.0 - c);
+    col = mix(col, vec3(1.0) * (diff * 1.2 + 0.02), smoothstep(0.05, 0.75, c) * 0.95);
+    vec3 nt = texture2D(night, vUv).rgb; float L = clamp((nt.r + nt.g) * 0.5 - nt.b * 0.95, 0.0, 1.0);
+    col += vec3(1.0, 0.76, 0.42) * L * 4.0 * (1.0 - dayK) * (1.0 - c * 0.8) * lights;
+    // the air: a blue veil that thickens toward the edge of the world, and a warm band where day meets night
+    float rim = 1.0 - max(dot(N, V), 0.0);
+    vec3 haze = mix(vec3(0.28, 0.52, 1.0), vec3(0.62, 0.8, 1.0), rim);
+    col = mix(col, haze * (0.2 + diff * 1.1), pow(rim, 2.4) * 0.8 * smoothstep(-0.2, 0.15, nd));
+    float band = smoothstep(-0.16, 0.0, nd) * (1.0 - smoothstep(0.0, 0.22, nd)); col += vec3(1.0, 0.4, 0.15) * band * 0.1 * (0.5 + c);
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 
 // ---------- The Moon as a globe ----------
 // The real near side, every crater's walls shaded by the light, the line between day and night

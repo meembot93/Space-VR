@@ -15,6 +15,7 @@ import { Journal, guideUpdate, label } from '../era2/common.js';
 import { Life } from '../life.js';
 import { canvasTex, damp } from '../util.js';
 import { animate } from './folk.js';
+import { beep } from './fx.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export const D2R = Math.PI / 180;
@@ -57,6 +58,7 @@ export class Chapter3 {
     if (S.place) G.sky.setPlace(S.place);
     if (S.space) S.space.enter(null);
     G.sky.indoors = !!S.indoors;   // no star-pointing under a roof
+    G.ui.near = (S.cabin ?? S.group.children.some((c) => c.userData.cabin)) ? 0.42 : 1;   // inside a spacecraft the captions come in close (inside the walls)
     G.sky.airless = !!(S.space || S.airless);
     G.sky.hideMoon?.();   // each scene shows its own Moon (sky() sets it every frame)
     this.key.intensity = 0; this.lamp.intensity = 0; this.lamp2.intensity = 0; this.flameLight.intensity = 0;
@@ -69,6 +71,11 @@ export class Chapter3 {
     s.scene = name; s.guide = null; this.setScene(name); G.world.center = { x: pos.x, z: pos.z };
     G.events.emit('placePlayers', { x: pos.x, z: pos.z, yaw });
     await G.ui.fadeIn(secs * 1.4); D.check();
+  }
+  // A launch countdown: a tick each second, the number low in front of you, and on the scene's clock if it has one
+  async countdown(D, from = 10, { clock = null } = {}) {
+    for (let n = this.fast ? 3 : from; n >= 1; n--) { clock?.set('T-0:' + String(n).padStart(2, '0')); D.hint(String(n), 1.05); beep(this.G, null, 0.08, n <= 3 ? 990 : 660, 0.12); await D.wait(this.fast ? 0.05 : 1); }
+    clock?.set('LIFTOFF'); this.G.ui.showHint(''); beep(this.G, null, 0.1, 1320, 0.5);
   }
   // a line for Kids mode or for Adults mode
   pick(D, kidsId, adultsId) { return D.kids ? kidsId : adultsId; }
@@ -145,6 +152,7 @@ export class Chapter3 {
     this.G.world.center = null; this.G.sky.indoors = false;
     const G = this.G;
     for (const S of Object.values(this.scenes)) { S.space?.dispose(); S.dispose?.(); }
+    this.G.ui.near = 1;
     this.film.dispose();
     G.scene.remove(this.root);
     this.root.traverse((o) => { o.geometry?.dispose(); });
