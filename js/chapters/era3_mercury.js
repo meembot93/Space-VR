@@ -76,7 +76,7 @@ export default class Mercury extends Chapter3 {
     // the seven, sitting at the table: four of Meem's models, three more in their suits
     this.seven = [];
     const who = ['slayton', 'shepard', null, 'glenn', 'schirra', null, null];
-    const folkLook = [null, null, { coat: 0x4a4a52, hair: 0x2a1e14, seed: 301 }, null, null, { coat: 0x5a5a5e, hair: 0x6a5038, seed: 302 }, { coat: 0x3a3a42, hair: 0x4a3420, seed: 303 }];
+    const folkLook = [null, null, { model: 'man_suit', seed: 301 }, null, null, { model: 'eng_black', seed: 302 }, { model: 'eng_white_shirt', seed: 303 }]   // three different men, bare-headed;
     who.forEach((m, i) => {
       const x = -2.7 + i * 0.9;
       let P;
@@ -85,7 +85,7 @@ export default class Mercury extends Chapter3 {
       P.look = V(x * 0.3, 1.5, 2); this.seven.push(P); this.people.push(P);
     });
     // the reporters in rows, the photographers at the front with their flashbulbs
-    this.pressCrowd = new Crowd(rows({ x0: -4.2, x1: 4.2, z0: 0.6, rows: 5, gap: 0.8, depth: 1.0, yaw: Math.PI, seed: 7, skip: (x, z) => Math.abs(x) < 0.9 }), { seed: 11, sit: true, who: ['reporter', 'man_suit', 'man_casual', 'woman_office', 'reporter'] });
+    this.pressCrowd = new Crowd(rows({ x0: -4.2, x1: 4.2, z0: 0.6, rows: 5, gap: 0.8, depth: 1.0, yaw: Math.PI, seed: 7, skip: (x, z) => Math.abs(x) < 0.9 }), { seed: 11, sit: true, who: ['reporter', 'man_casual', 'woman_office', 'eng_blue_shirt', 'reporter_b', 'woman_dress', 'man_casual_b', 'eng_white_shirt', 'woman_office_b', 'man_casual_c'] });
     g.add(this.pressCrowd.group);
     const ck = new Kit(); for (const s of this.pressCrowd.spots) chair(ck, s.x, s.z + 0.05, Math.PI, { seat: 0x5a1e1e, col: 0x3a2a1e }); g.add(ck.mesh(FLAT));
     this.snappers = [];
@@ -96,7 +96,7 @@ export default class Mercury extends Chapter3 {
     }
     for (const P of this.snappers) { const ck = new Kit(); ck.box(0.12, 0.1, 0.09, 0x1a1a1a, [0, 0, 0]); ck.cyl(0.03, 0.03, 0.06, 10, 0x2a2a2a, [0, 0, 0.07], [Math.PI / 2, 0, 0]); ck.cyl(0.07, 0.02, 0.05, 12, 0xd8d8d8, [0.1, 0.06, 0.02], [Math.PI / 2, 0, 0]); const cam = ck.mesh(FLAT); const w = new THREE.Group(); cam.rotation.x = Math.PI / 2; w.add(cam); holdProp(P, w, 'Right'); }
     this.flashes = this.snappers.map((P) => { const f = glowSprite(0xffffff, 0.9, 0); f.position.copy(P.g.position).add(V(0, 1.7, -0.35)); g.add(f); return f; });
-    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -4.8, 0, 2.6, Math.atan2(-5.90, -4.80), { h: 1.6 }); P.add('film_camera_tripod', 4.8, 0, 2.8, Math.atan2(-6.10, 4.80), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
+    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -4.8, 0, 2.6, Math.PI + Math.atan2(-5.90, -4.80), { h: 1.6 }); P.add('film_camera_tripod', 4.8, 0, 2.8, Math.PI + Math.atan2(-6.10, 4.80), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
     this.addScene('press', { group: g, bounds: 1.0, indoors: true, place: { lat: 38.9, year: 1959, sunLon: 19 }, amb: 0.04, fogFar: 300,
       sky: () => { this.G.sky.set(140, 40); this.dim(0.5, 0.6); this.lamp.position.set(0, 4.2, -2.2); this.lamp.intensity = 3.2; this.lamp.distance = 14; this.lamp2.position.set(0, 3.6, 2.5); this.lamp2.intensity = 1.4; this.lamp2.distance = 12; },
       update: (dt, t) => {

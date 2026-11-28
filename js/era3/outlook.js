@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, FLAT } from '../kit.js';
 import { canvasTex } from '../util.js';
-import { rng } from '../shapes.js';
+import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
 import { surface } from '../surfaces.js';
 
@@ -108,6 +108,52 @@ function building(by, k, mat, x, z, w, h, d, yaw = 0, roof = 0x5a5a58, pitch = 0
 const car = (k, x, y, z, yaw, col, long = 4.6) => { k.box(long, 0.62, 1.78, col, [x, y + 0.62, z], [0, yaw, 0]); const c = Math.cos(yaw), s = Math.sin(yaw); k.box(long * 0.48, 0.52, 1.62, col, [x - 0.2 * c, y + 1.18, z + 0.2 * s], [0, yaw, 0]); k.box(long * 0.5, 0.36, 1.66, 0x1e2c36, [x - 0.2 * c, y + 1.16, z + 0.2 * s], [0, yaw, 0]); for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.33, 0.33, 0.2, 10, 0x161616, [x + a * long * 0.32 * c + b * 0.85 * s, y + 0.33, z - a * long * 0.32 * s + b * 0.85 * c], [Math.PI / 2, yaw, 0]); k.box(0.1, 0.14, 1.8, 0xd8d8d8, [x + long / 2 * c, y + 0.5, z - long / 2 * s], [0, yaw, 0]); k.box(0.1, 0.14, 1.8, 0xd8d8d8, [x - long / 2 * c, y + 0.5, z + long / 2 * s], [0, yaw, 0]); };
 const CARS = { us: [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a850], su: [0x2a2a2e, 0xb8b4a4, 0x4a6a7a, 0x6a2a26, 0x8a9a8a] };
 
+// ---------- Winter (Meem, 2026-11-28: the white outside must clearly read as snow) ----------
+// A snowfield with soft blue hollows, wind ripples and sparkle; a trodden path with footprints.
+let _snowTex = null, _stepTex = null, _flake = null;
+function snowField(out, Y) {
+  if (!_snowTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), rr = rng(77);
+    g.fillStyle = '#e9eef4'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 90; i++) { const x = rr() * 512, y = rr() * 512, w = 40 + rr() * 110, gr = g.createRadialGradient(x, y, 2, x, y, w); const blue = rr() < 0.55; gr.addColorStop(0, blue ? 'rgba(150,172,205,0.30)' : 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { g.save(); g.translate(x + ox, y + oy); g.scale(1.8, 0.6); g.translate(-x, -y); g.fillRect(x - w, y - w, w * 2, w * 2); g.restore(); } }
+    g.strokeStyle = 'rgba(140,160,195,0.22)'; g.lineWidth = 1.2; for (let i = 0; i < 70; i++) { const x = rr() * 512, y = rr() * 512, L = 30 + rr() * 60; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y - 3 - rr() * 4, x + L, y); g.stroke(); }
+    for (let i = 0; i < 500; i++) { g.fillStyle = rr() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(170,188,215,0.5)'; g.fillRect(rr() * 512, rr() * 512, 1.5, 1.5); }
+    _snowTex = new THREE.CanvasTexture(c); _snowTex.colorSpace = THREE.SRGBColorSpace; _snowTex.wrapS = _snowTex.wrapT = THREE.RepeatWrapping; _snowTex.anisotropy = 8;
+    const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 512; const g2 = c2.getContext('2d');
+    g2.fillStyle = '#d3dbe6'; g2.fillRect(0, 0, 64, 512); g2.fillStyle = '#e4eaf1'; g2.fillRect(0, 0, 7, 512); g2.fillRect(57, 0, 7, 512);
+    for (let i = 0; i < 26; i++) for (const sx of [0, 1]) { const x = 20 + sx * 22 + (rr() - 0.5) * 6, y = i * 20 + sx * 10 + rr() * 4; g2.fillStyle = 'rgba(96,116,150,0.6)'; g2.beginPath(); g2.ellipse(x, y, 3.2, 6, (rr() - 0.5) * 0.4, 0, 6.3); g2.fill(); g2.fillStyle = 'rgba(255,255,255,0.7)'; g2.fillRect(x - 3, y + 6, 6, 1.5); }
+    _stepTex = new THREE.CanvasTexture(c2); _stepTex.colorSpace = THREE.SRGBColorSpace; _stepTex.wrapT = THREE.RepeatWrapping; _stepTex.anisotropy = 8;
+  }
+  // a gently rolling field (drifts you can see against the light), not a flat sheet
+  const N = noise2(91), geo = new THREE.PlaneGeometry(420, 300, 84, 60); geo.rotateX(-Math.PI / 2);
+  const P = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i) - 150.6; const street = Math.abs(z + 26) < 6 ? 0 : 1; P.setXYZ(i, x, (N(x / 7, z / 5) - 0.35) * 0.5 * street * Math.min(1, Math.max(0, (-z - 2.5) / 4)) * Math.min(1, Math.max(0, (Math.abs(x - 6) - 1.2) / 2.5)), z); uv.setXY(i, x / 9, z / 9); }
+  geo.computeVertexNormals();
+  const f = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: _snowTex })); f.position.y = Y; f.userData.noGroundTex = true; out.add(f);
+  const st = _stepTex.clone(); st.repeat.set(1, 6); st.needsUpdate = true;
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 22), new THREE.MeshLambertMaterial({ map: st })); path.rotation.x = -Math.PI / 2; path.position.set(6, Y + 0.055, -11.5); path.userData.noGroundTex = true; out.add(path);
+}
+// Snow that makes the trees and fences belong: a drift round every trunk, banks along the fence and the kerb,
+// caps on posts and parked cars, and flakes coming down past the window.
+function winter(out, k, r, Y, trunks) {
+  const S = 0xf2f5f9, SH = 0xcdd8e6;
+  for (const t of trunks) { k.ball(1, 1, S, [t.x, Y + 0.12, t.z], [0, r() * 6, 0], [1.5 + r() * 0.9, 0.34, 1.3 + r() * 0.8]); k.ball(1, 0, SH, [t.x + 1.6, Y + 0.05, t.z - 0.5], null, [2.6, 0.12, 1.1]); }   // the drift, and the tree's long blue shadow on the snow
+  for (let i = 0; i < 46; i++) { const x = -90 + r() * 180, z = -3.5 - r() * 15; if (Math.abs(x - 6) < 1.6) continue; k.ball(1, 1, i % 4 ? S : 0xe4eaf2, [x, Y + 0.05, z], [0, r() * 6, 0], [1.6 + r() * 2.6, 0.22 + r() * 0.25, 1.0 + r() * 1.4]); }
+  for (let i = 0; i < 30; i++) k.ball(1, 1, S, [-44 + i * 3 + r(), Y + 0.1, -18.2 + (r() - 0.5) * 0.5], null, [1.9, 0.3 + r() * 0.2, 0.8]);                                    // banked against the fence
+  k.box(88, 0.06, 0.12, S, [0, Y + 1.06, -18]); for (let i = 0; i < 22; i++) k.box(0.14, 0.07, 0.14, S, [-44 + i * 4, Y + 1.13, -18]);                                      // snow on the rail and post tops
+  for (let i = 0; i < 40; i++) k.ball(1, 0, 0xdfe5ec, [-130 + i * 6.6 + r() * 2, Y + 0.1, -21.6 + (i % 2) * -8.9], null, [2.4 + r() * 1.5, 0.35 + r() * 0.3, 0.8]);          // ploughed banks along both kerbs
+  for (const dx of [-0.75, 0.75]) for (const z of [-25, -28.5]) k.box(400, 0.02, 0.35, 0xb9c4d2, [0, Y + 0.06, z + dx * 0.9]);                                           // tyre tracks in the street
+  // falling snow: flakes in a box outside the window, drifting down and sideways for ever
+  if (!_flake) { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 1, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); _flake = new THREE.CanvasTexture(c); }
+  const n = 2200, pos = new Float32Array(n * 3), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos[i * 3] = -30 + r() * 60; pos[i * 3 + 1] = r() * 26; pos[i * 3 + 2] = -0.6 - Math.pow(r(), 1.6) * 44; ph[i] = r() * 100; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, map: { value: _flake }, y0: { value: Y } }, transparent: true, depthWrite: false,
+    vertexShader: 'attribute float ph; uniform float t, y0; varying float vA; void main(){ vec3 p = position; p.y = y0 + mod(p.y - t * (1.1 + fract(ph) * 0.9), 26.0); p.x += sin(t * 0.7 + ph) * 0.5 + t * 0.25 - 60.0 * floor((p.x + t * 0.25 + 30.0) / 60.0); p.z += cos(t * 0.5 + ph * 1.3) * 0.3; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(34.0 / -mv.z, 1.5, 9.0); vA = 0.9; }',
+    fragmentShader: 'uniform sampler2D map; varying float vA; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, texture2D(map, gl_PointCoord).a * vA); }' });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.onBeforeRender = () => { mat.uniforms.t.value = performance.now() / 1000; }; out.add(pts);
+}
+
 export function outlook(g, room, side, kind = 'russia', opts = {}) {
   const o = { at: 0, floor: 0, seed: 1, snow: false, night: false, dusk: false, ...opts };
   const out = new THREE.Group(), r = rng(o.seed * 13 + 5), Y = -o.floor, k = new Kit(), by = new Map(), trees = [], firs = [];
@@ -121,7 +167,7 @@ export function outlook(g, room, side, kind = 'russia', opts = {}) {
   const lampPost = (x, z, h = 6) => { k.cyl(0.07, 0.1, h, 6, 0x4a4e4a, [x, Y + h / 2, z]); k.box(0.9, 0.08, 0.08, 0x4a4e4a, [x + 0.4, Y + h, z]); const b = k.box(0.4, 0.12, 0.22, o.night ? 0xfff0c0 : 0xd8d8d0, [x + 0.8, Y + h - 0.08, z]); return b; };
 
   if (kind === 'russia') {
-    ground(snow ? null : 'grass', snow ? 0xe6eaee : '#3e6a2c', 420, 300, 0, -150.6, 0, 0.5);
+    if (snow) snowField(out, Y); else ground('grass', '#3e6a2c', 420, 300, 0, -150.6, 0, 0.5);
     ground(snow ? null : 'asphalt', snow ? 0xcfd4d8 : '#6a6a68', 420, 7, 0, -26, 0.03, 0.5);                  // the street
     ground(null, snow ? 0xd8dce0 : 0x9a968c, 2.2, 22, 6, -11.5, 0.04);                                         // a path to it
     for (let i = 0; i < 5; i++) building(by, k, front('flats', o.night), -150 + i * 74 + r() * 8, -52 - (i % 2) * 22, 60, 15.5, 12, 0, snow ? 0xe8ecf0 : 0x5e5a56);
@@ -131,7 +177,8 @@ export function outlook(g, room, side, kind = 'russia', opts = {}) {
     for (let i = 0; i < 22; i++) k.box(0.08, 1.1, 0.08, 0x5a4a38, [-44 + i * 4, Y + 0.55, -18]); k.box(88, 0.07, 0.05, 0x5a4a38, [0, Y + 1.0, -18]); k.box(88, 0.07, 0.05, 0x5a4a38, [0, Y + 0.55, -18]);
     for (let i = 0; i < 16; i++) { const x = -90 + r() * 180, z = -5 - r() * 12 - (Math.abs(x - 6) < 3 ? 6 : 0); if (z > -4 - Math.abs(x) * 0.02 && Math.abs(x) < 4) continue; (i % 3 ? trees : firs).push({ x, y: Y, z: z - 2, s: 0.8 + r() * 0.4, yaw: r() * 6 }); }
     for (let i = 0; i < 14; i++) (i % 2 ? trees : firs).push({ x: -150 + r() * 300, y: Y, z: -34 - r() * 12, s: 0.8 + r() * 0.5, yaw: r() * 6 });
-    if (trees.length) out.add(grove('birch', trees, { seed: o.seed + 3, detail: 'mid', variants: 4, height: 10, bare: snow ? 1 : 0, autumn: false }).group);
+    if (trees.length) out.add(snow ? grove('bareTree', trees, { seed: o.seed + 3, detail: 'mid', variants: 4, height: 10, snow: true }).group : grove('birch', trees, { seed: o.seed + 3, detail: 'mid', variants: 4, height: 10, autumn: false }).group);
+    if (snow) winter(out, k, r, Y, [...trees, ...firs]);
     if (firs.length) out.add(grove('conifer', firs, { seed: o.seed + 5, detail: 'mid', variants: 3, height: 11, snow }).group);
   } else if (kind === 'mill') {
     ground('cobbles', '#7a746a', 300, 200, 0, -100.6, 0, 0.6);

@@ -13,10 +13,44 @@ const _col = new THREE.Color(), _hl = new THREE.Vector3();
 
 // A real person (Meem's model), standing at pos facing yaw. look: makePerson look (height etc.)
 export function person(parent, model, pos, yaw = 0, look = {}) {
-  // pick: which recoloured copy, for everyday people (engineers, families); named people have one
-  const P = makePerson({ model, seed: 11 + (parent.children.length * 7) % 97, pick: parent.children.length + Math.round(pos.x * 3 + pos.z * 5), ...look });
+  // everyday people (engineers, families) are never repeated within a scene: see unique() below; named people have one model
+  const exact = ALT[model] ? unique(model) : (seen(model), model);
+  const P = makePerson({ model: exact, seed: 11 + (parent.children.length * 7) % 97, pick: null, ...look });
   P.g.position.copy(pos); P.g.rotation.y = yaw; parent.add(P.g); P.name = model;
   return P;
+}
+
+// ---------- Nobody twice in one scene (Meem, 2026-11-28: "let's make sure every person's unique") ----------
+// Every model handed out since the last folkReset() (Chapter3.addScene calls it, so: per scene) is remembered.
+// If a scene asks for someone who is already there, it gets the nearest different person instead (ALT, in
+// order), then a recoloured copy (VARIANTS), and only when every one of those is used up, a repeat (which is
+// logged as an error, so the tests show it).
+const ALT = {
+  reporter: ['man_suit', 'man_casual', 'eng_black', 'eng_white_shirt', 'eng_blue_shirt'], man_suit: ['reporter', 'man_casual', 'eng_black', 'eng_white_shirt', 'eng_blue_shirt'],
+  man_casual: ['reporter', 'man_suit', 'eng_blue_shirt', 'eng_white_shirt', 'eng_black'],
+  eng_white_shirt: ['eng_blue_shirt', 'eng_black', 'tech_white', 'man_casual', 'man_suit', 'reporter'], eng_blue_shirt: ['eng_white_shirt', 'eng_black', 'tech_white', 'man_casual', 'man_suit', 'reporter'],
+  eng_black: ['eng_white_shirt', 'eng_blue_shirt', 'man_suit', 'man_casual', 'tech_white', 'reporter'],
+  tech_white: ['pad_worker', 'eng_white_shirt', 'eng_blue_shirt', 'eng_black', 'doctor_man'], pad_worker: ['tech_white', 'eng_blue_shirt', 'man_casual', 'eng_black'],
+  sailor_us: ['navy_officer', 'pad_worker', 'tech_white'], navy_officer: ['sailor_us', 'man_suit', 'eng_black'],
+  doctor_man: ['doctor_woman', 'tech_white'], doctor_woman: ['doctor_man', 'woman_office'],
+  soviet_worker: ['soviet_citizen', 'man_casual', 'eng_black', 'soviet_officer'], soviet_citizen: ['soviet_worker', 'man_casual', 'man_suit', 'eng_black'],
+  soviet_officer: ['soviet_citizen', 'soviet_worker', 'man_suit'], soviet_babushka: ['woman_older', 'woman_dress'],
+  woman_dress: ['woman_office', 'woman_summer', 'woman_older'], woman_office: ['woman_dress', 'woman_summer', 'woman_older'],
+  woman_summer: ['woman_dress', 'woman_office', 'woman_older'], woman_older: ['woman_dress', 'woman_office', 'woman_summer'],
+  boy: [], girl: [], frogman: [],
+};
+const VARIANTS = { reporter: ['_b'], man_casual: ['_b', '_c'], eng_blue_shirt: ['_b', '_c'], boy: ['_b', '_c'], girl: ['_b', '_c'], soviet_babushka: ['_b', '_c'],
+  woman_dress: ['_b', '_c', '_d'], woman_office: ['_b', '_c'], woman_older: ['_b', '_c'], woman_summer: ['_b', '_c'] };
+const USED = new Set();
+export function folkReset() { USED.clear(); }
+function seen(model) { if (USED.has(model)) console.error('DUPLICATE PERSON in one scene: ' + model); USED.add(model); }
+function unique(model) {
+  const kid = model === 'boy' || model === 'girl', bases = [model, ...(ALT[model] || [])];
+  // children: a recoloured child before anyone else; grown-ups: a different person before a recolour
+  const order = kid ? [model, ...(VARIANTS[model] || []).map((v) => model + v)] : [...bases, ...bases.flatMap((b) => (VARIANTS[b] || []).map((v) => b + v))];
+  const got = order.find((m) => !USED.has(m)) || model;
+  seen(got);
+  return got;
 }
 
 // ---------- Everyday people ----------
@@ -46,7 +80,7 @@ export function folkModel(look = {}) {
   return pick('reporter', 'man_casual', 'man_suit');
 }
 export function makeFolk(look = {}) {
-  const P = makePerson({ model: folkModel(look), seed: look.seed || 7, pick: look.seed || 0 });
+  const P = makePerson({ model: unique(look.model || folkModel(look)), seed: look.seed || 7, pick: null });
   P.folk = true;
   return P;
 }
@@ -80,10 +114,10 @@ export function sit(P, on = true) {
 // spots: [{ x, y, z, yaw }]. Everyone is one of Meem's everyday people (their light crowd copy, about
 // 1,500 triangles), baked once into a few still poses (standing, cheering, waving; or seated) and drawn
 // as one instanced mesh per model and pose, so 150 people cost a dozen draw calls.
-// update(t, dt, mood): 'idle' (shifting, glancing), 'cheer' (arms up, bouncing), 'wave' (every other one
+// update(t, dt, mood): 'idle' (shifting, glancing), 'cheer' (clapping, a fist, a wave; never both arms up), 'wave' (every other one
 // waving), 'fan' (Rice Stadium's heat: some waving their programmes), 'look' (everyone faces P.look).
 // who: the models to mix (recoloured copies are added automatically).
-const CROWD_WHO = ['man_casual', 'woman_dress', 'man_suit', 'woman_summer', 'reporter', 'woman_office', 'woman_older', 'eng_white_shirt', 'girl', 'boy'];
+const CROWD_WHO = ['man_casual', 'woman_dress', 'man_suit', 'woman_summer', 'reporter', 'woman_office', 'woman_older', 'eng_white_shirt', 'girl', 'boy', 'eng_blue_shirt', 'eng_black'];
 const CROWD_POSES = ['idle', 'cheer', 'wave'];
 const baked = new Map();   // model name + seated -> Promise<{ geo: {pose: BufferGeometry}, mat }>
 function bakePoses(name, seated) {
@@ -148,7 +182,23 @@ export class Crowd {
       const got = await Promise.all(names.map((nm) => bakePoses(nm, sit)));
       const ok = got.map((b, i) => b && { name: names[i], ...b }).filter(Boolean);
       if (!ok.length) return;
-      this.who.forEach((w) => { w.kind = w.kind % ok.length; });
+      // who sits where: nobody near a copy of themselves (Meem: "the old man with the hat is in 3 of the seats").
+      // Each seat takes the person whose nearest twin so far is farthest away; a recoloured copy counts as a twin too.
+      {
+        const base = ok.map((b) => b.name.replace(/_[b-d]$/, '')), CELL = 5, grid = new Map(), key = (x, z) => Math.floor(x / CELL) + ':' + Math.floor(z / CELL);
+        const best = new Float32Array(ok.length);
+        this.who.forEach((w, i) => {
+          const S = spots[i]; best.fill(1e9);
+          for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) for (const j of grid.get(key(S.x + gx * CELL, S.z + gz * CELL)) || []) {
+            const T = spots[j], d = Math.hypot(T.x - S.x, (T.y || 0) - (S.y || 0), T.z - S.z), kj = this.who[j].kind;
+            for (let k = 0; k < ok.length; k++) if (base[k] === base[kj]) { const e = k === kj ? d * 0.6 : d; if (e < best[k]) best[k] = e; }
+          }
+          let pick = 0, top = -1; const start = w.kind % ok.length;
+          for (let q = 0; q < ok.length; q++) { const k = (start + q) % ok.length; if (best[k] > top + 1e-6) { top = best[k]; pick = k; } }
+          w.kind = pick;
+          const kk = key(S.x, S.z); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i);
+        });
+      }
       this.kinds = ok.map((b, ki) => {
         const count = this.who.filter((w) => w.kind === ki).length, meshes = {};
         for (const pose of CROWD_POSES) {
