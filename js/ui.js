@@ -58,8 +58,8 @@ export function makeCard(w, h, worldW, style = {}) {
 export class UI {
   constructor(G) {
     this.G = G;
-    // Subtitles: a card that floats a little below your gaze and lazily follows your head
-    this.sub = makeCard(1600, 340, 1.45, { bg: 'rgba(8,12,28,0.55)' });   // wide and low, so it sits under the scene, not over it
+    // Subtitles: a card that floats at the TOP of your view (above what you are looking at, never over it) and lazily follows your head
+    this.sub = makeCard(1600, 340, 1.45, { bg: 'rgba(8,12,28,0.55)' });   // wide and see-through, up over the scene, not across it
     this.hint = makeCard(1100, 150, 0.85, { bg: 'rgba(30,20,6,0.78)', border: 'rgba(120,220,255,0.9)', color: '#dff6ff', size: 44 });
     G.scene.add(this.sub, this.hint);
     this.subYaw = 0; this.placed = false;
@@ -163,9 +163,9 @@ export class UI {
     const pt = clamp(this.subPitch, -1.1, 0.6), cp = Math.cos(pt), sp = Math.sin(pt);
     // (in a cramped cabin, this.near < 1 brings the cards in, smaller, so they sit inside the walls, at the same size to the eye)
     const nk = this.nearK = damp(this.nearK ?? 1, this.near ?? 1, 4, dt);
-    for (const [card, d0, drop0] of [[this.sub, 1.6, 0.56], [this.hint, 1.5, 0.08], [this.pauseCard, 1.3, -0.05], [this.menuCard, 1.3, -0.02]]) {
+    for (const [card, d0, drop0] of [[this.sub, 1.6, -0.6], [this.hint, 1.5, 0.08], [this.pauseCard, 1.3, -0.05], [this.menuCard, 1.3, -0.02]]) {
       const dist = d0 * nk, drop = drop0 * nk; card.scale.setScalar(nk);
-      // straight ahead along your (lazy) gaze, then `drop` lower on the card's own up direction
+      // straight ahead along your (lazy) gaze, then `drop` lower on the card's own up direction (the subtitles' drop is negative: they ride high)
       card.position.set(_a.x + fx * dist * cp, _a.y + dist * sp - drop * cp, _a.z + fz * dist * cp);
       card.position.x += fx * drop * sp; card.position.z += fz * drop * sp;
       card.lookAt(_a);

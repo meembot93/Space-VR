@@ -174,6 +174,15 @@ export default class Voskhod extends Chapter3 {
     k.box(0.4, 0.02, 0.3, 0xf0ece0, [0.4, 0.77, -1.6]);
     g.add(k.mesh(FLAT));
     outlook(g, { w: 7, d: 6 }, 'e', 'russia', { snow: true, floor: 7, seed: 4, dusk: true });
+    // frost creeping in from the corners of the panes, and snow lying on the sill outside
+    { const fr = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(256, 288, (c, w, h) => {
+        c.clearRect(0, 0, w, h); const rr = rng(8);
+        for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h], [w / 2, h], [0, h / 2], [w, h / 2]]) for (let i = 0; i < 70; i++) { const a = rr() * 6.28, L = 20 + rr() * 60, x = cx + Math.cos(a) * L * rr(), y = cy + Math.sin(a) * L * rr(); c.strokeStyle = 'rgba(240,246,255,' + (0.12 + rr() * 0.2) + ')'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 5; j++) c.lineTo(x + (rr() - 0.5) * 7, y + (rr() - 0.5) * 7); c.stroke(); }
+        for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) { const g2 = c.createRadialGradient(cx, cy, 4, cx, cy, 80); g2.addColorStop(0, 'rgba(236,243,252,0.75)'); g2.addColorStop(1, 'rgba(236,243,252,0)'); c.fillStyle = g2; c.fillRect(0, 0, w, h); }
+        const gr = c.createLinearGradient(0, h, 0, h - 46); gr.addColorStop(0, 'rgba(238,244,252,0.85)'); gr.addColorStop(1, 'rgba(238,244,252,0)'); c.fillStyle = gr; c.fillRect(0, h - 46, w, 46);
+      }) }));
+      fr.position.set(3.47, 1.8, 0.2); fr.rotation.y = -Math.PI / 2; g.add(fr);
+      const sk = new Kit(); sk.ball(1, 1, 0xf2f5f9, [3.72, 0.9, 0.2], null, [0.16, 0.07, 0.86]); g.add(sk.mesh(FLAT)); }
     { const RM = { w: 7, d: 6 }, dk = new Kit();
       hang(g, wallArt('worldmap', { w: 2.2, h: 1.2, seed: 4, text: 'СТАНЦИИ СЛЕЖЕНИЯ' }), RM, 's', 0.6, 1.85);
       hang(g, wallArt('clock', { w: 0.42 }), RM, 's', -1.3, 2.4);

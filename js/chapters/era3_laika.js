@@ -33,6 +33,7 @@ import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, armchair, sofa, table, shelf, rug, lampStand, deskLamp, curtains, picture, wall, floodTower, birch, shadeHex, rot, lattice } from '../era3/sets.js';
 import { glowSprite, glowPoints, textSprite, shimmer, whoosh, awe } from '../wow/fx.js';
 import { loadProps } from '../props.js';
+import { texSolid } from '../surfaces.js';
 import { vbOffice } from '../era3/places.js';
 import { INK } from '../era2/common.js';
 import { canvasTex, clamp, lerp, damp } from '../util.js';
@@ -217,13 +218,87 @@ export default class Laika extends Chapter3 {
     k.box(4, 3, 50, 0x7a3a2a, [R7_AT.x + 30, 1.5, R7_AT.z + 10]);
     for (const [x, z, w, d, h] of [[-120, -600, 30, 14, 6], [140, -700, 20, 20, 9], [-60, -400, 12, 8, 4], [90, -350, 16, 10, 5]]) k.box(w, h, d, 0x9a9488, [x, h / 2, z]);
     for (const [x, z] of [[-60, -780], [60, -780], [0, -880]]) floodTower(k, R7_AT.x + x * 0.8, z, Math.atan2(R7_AT.x - x, R7_AT.z - z), 24);
-    // your viewing spot: a low earth bank with a rail, a few engineers and a truck
-    k.box(10, 0.5, 3, 0x8a7a5a, [0, 0.0, -3.2]); for (let i = 0; i < 6; i++) k.box(0.06, 0.95, 0.06, 0x4a4a48, [-4 + i * 1.6, 0.48, -1.8]); k.box(9.6, 0.06, 0.06, 0x4a4a48, [0, 0.95, -1.8]);
+    // your viewing spot: the observation post, a kilometre-style stand-off from the pad. A concrete terrace behind
+    // a sandbag wall; a half-buried command bunker with a viewing slit and roof periscopes; a timber camera tower;
+    // the tracking instruments the engineers watch through; a crew tent and stores behind.
+    const c = new Kit(), R = rng(151);
+    c.box(15, 0.16, 9, 0xa29e94, [0, 0.02, 1.2]);                                   // the terrace
+    for (let i = -3; i <= 3; i++) k.box(0.03, 0.012, 9, 0x6e6a62, [i * 2.14, 0.105, 1.2]);   // its slab joints
+    for (let j = -1; j <= 2; j++) k.box(15, 0.012, 0.03, 0x6e6a62, [0, 0.105, j * 2.25 - 0.4]);
+    // the sandbag wall along the front (low enough to see over from a chair), with a gap to walk out by
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 23; i++) {
+      const x = -7.2 + i * 0.64 + (row % 2) * 0.32; if (x > 5.0 && x < 6.3) continue;
+      k.ball(0.3, 1, shadeHex(0x9a8a62, 0.88 + R() * 0.24), [x, 0.2 + row * 0.2, -3.25 + (R() - 0.5) * 0.06], [0, (R() - 0.5) * 0.3, 0], [1.08, 0.36, 0.62]);
+    }
+    // the command bunker, left: thick concrete, earth banked against it, a slit that looks at the pad
+    const BX = -10.2, BZ = 0.6;
+    c.box(5.6, 2.5, 6.4, 0xa09c92, [BX, 1.25, BZ]); c.box(6.2, 0.34, 7.0, 0x8e8a80, [BX, 2.62, BZ]);
+    k.box(4.0, 0.34, 0.2, 0x0c0c0e, [BX, 1.62, BZ - 3.16]); c.box(4.6, 0.16, 0.7, 0x8e8a80, [BX, 1.9, BZ - 3.4]); c.box(4.6, 0.14, 0.5, 0x8e8a80, [BX, 1.36, BZ - 3.35]);
+    k.box(0.1, 1.95, 0.95, 0x3e4a42, [BX + 2.83, 1.08, BZ + 1.2]); k.box(0.14, 2.1, 1.15, 0x77736a, [BX + 2.8, 1.1, BZ + 1.2]);   // the steel door and its frame
+    k.cyl(0.03, 0.03, 0.3, 6, 0x1a1a1a, [BX + 2.9, 1.1, BZ + 0.86]); for (const y of [0.5, 1.7]) k.box(0.05, 0.08, 0.3, 0x2a2e2a, [BX + 2.9, y, BZ + 1.62]);
+    k.box(0.06, 0.34, 0.5, 0xd8d0b0, [BX + 2.84, 1.75, BZ - 0.2]); k.box(0.07, 0.07, 0.5, 0xa02a20, [BX + 2.85, 1.75, BZ - 0.2]);     // a notice
+    k.cyl(0.09, 0.09, 0.12, 10, 0xc02a1a, [BX + 2.88, 2.3, BZ + 1.2], [0, 0, Math.PI / 2]);                                        // the red launch lamp over the door
+    for (const [dx, dz, lean] of [[-3.6, 0, 0.5], [0, 3.9, 0.5]]) k.box(dx ? 2.6 : 6.6, 2.4, dz ? 2.6 : 7.2, 0x8a7a58, [BX + dx, 0.2, BZ + dz], dx ? [0, 0, -lean] : [-lean, 0, 0]);   // earth banked up the back and the far side
+    for (const px of [-1.2, 1.0]) {   // two roof periscopes, heads turned to the pad
+      k.cyl(0.07, 0.09, 1.5, 8, 0x4a524a, [BX + px, 3.5, BZ - 1.8]); k.box(0.22, 0.2, 0.3, 0x3a423a, [BX + px, 4.3, BZ - 1.86]); k.box(0.16, 0.12, 0.02, 0x8ab0c8, [BX + px, 4.3, BZ - 2.02]);
+    }
+    k.cyl(0.012, 0.02, 4.6, 5, 0x2a2a2a, [BX + 2.2, 5.1, BZ + 2.4]); k.cyl(0.12, 0.12, 0.4, 8, 0x4a4a48, [BX + 2.2, 2.95, BZ + 2.4]);        // the radio whip
+    k.cyl(0.05, 0.06, 4.4, 6, 0x5a4a34, [BX + 3.4, 2.2, BZ - 2.9]); for (const yaw of [0.5, -1.2]) k.cyl(0.24, 0.06, 0.42, 10, 0x8a8e88, [BX + 3.4 + Math.sin(yaw) * 0.2, 4.2, BZ - 2.9 - Math.cos(yaw) * 0.2], [Math.PI / 2, 0, -yaw]);   // loudspeakers for the count
+    // the stereo rangefinder on its tripod, and the tracking camera on a pedestal, both laid on the rocket
+    const tripod = (x, z, h) => { for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; k.cyl(0.018, 0.024, h * 1.08, 5, 0x5a4a30, [x + Math.cos(a) * 0.24, h / 2, z + Math.sin(a) * 0.24], [Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42]); } k.cyl(0.06, 0.06, 0.08, 8, 0x2a2e2a, [x, h, z]); };
+    tripod(-2.2, -2.3, 1.12);
+    k.cyl(0.05, 0.05, 0.9, 8, 0x4a5246, [-2.2, 1.22, -2.3], [0, 0, Math.PI / 2]); for (const sx of [-1, 1]) { k.cyl(0.06, 0.045, 0.3, 8, 0x3e463c, [-2.2 + sx * 0.42, 1.22, -2.44], [Math.PI / 2, 0, 0]); k.cyl(0.02, 0.025, 0.12, 6, 0x1a1a1a, [-2.2 + sx * 0.05, 1.2, -2.2], [Math.PI / 2, 0, 0]); }
+    k.cyl(0.2, 0.26, 0.95, 10, 0x6a6e66, [2.6, 0.55, -2.3]); k.cyl(0.3, 0.3, 0.07, 12, 0x3a3e3a, [2.6, 1.05, -2.3]);
+    k.box(0.44, 0.38, 0.6, 0x4a5248, [2.6, 1.34, -2.3], [0.09, 0, 0]); k.cyl(0.11, 0.13, 0.5, 10, 0x2a2e2a, [2.6, 1.4, -2.82], [Math.PI / 2 + 0.09, 0, 0]);
+    for (const sx of [-1, 1]) k.cyl(0.15, 0.15, 0.06, 10, 0x30342f, [2.6 + sx * 0.25, 1.62, -2.2], [0, 0, Math.PI / 2]);   // its film magazines
+    k.cyl(0.012, 0.012, 0.3, 5, 0x1a1a1a, [2.86, 1.3, -2.0], [Math.PI / 2, 0, 0]);
+    // the field table: radio set, telephone, logbook, a flask; cables back to the bunker; ammunition-style crates
+    k.box(1.5, 0.05, 0.75, 0x6a5234, [4.6, 0.78, -0.2]); for (const [dx, dz] of [[-0.68, -0.3], [0.68, -0.3], [-0.68, 0.3], [0.68, 0.3]]) k.box(0.05, 0.76, 0.05, 0x5a4428, [4.6 + dx, 0.39, -0.2 + dz]);
+    k.box(0.5, 0.3, 0.3, 0x3e4a3a, [4.25, 0.96, -0.3]); for (let i = 0; i < 3; i++) k.cyl(0.03, 0.03, 0.02, 8, 0x1a1a1a, [4.1 + i * 0.14, 1.0, -0.14], [Math.PI / 2, 0, 0]); k.box(0.2, 0.08, 0.01, 0xd8d0a8, [4.25, 0.9, -0.145]);
+    k.cyl(0.008, 0.012, 1.3, 4, 0x1a1a1a, [4.45, 1.75, -0.4]);
+    k.box(0.22, 0.09, 0.16, 0x1a1a1a, [4.95, 0.85, -0.25]); k.box(0.24, 0.05, 0.06, 0x1a1a1a, [4.95, 0.92, -0.25]); k.box(0.3, 0.02, 0.22, 0xe8e0c8, [5.05, 0.815, 0.02], [0, 0.3, 0]);
+    k.cyl(0.04, 0.04, 0.24, 8, 0x8a8e88, [4.5, 0.93, 0.05]);
+    for (const [x1, z1, x2, z2] of [[-7.3, 1.6, -2.2, -2.1], [-7.3, 1.9, 2.6, -1.9], [-7.3, 2.2, 4.2, 0.3]]) { const L = Math.hypot(x2 - x1, z2 - z1); k.box(0.035, 0.03, L, 0x1a1a1a, [(x1 + x2) / 2, 0.115, (z1 + z2) / 2], [0, Math.atan2(x2 - x1, z2 - z1), 0]); }
+    for (const [x, z, yaw, n] of [[6.6, 1.4, 0.2, 2], [6.9, 2.6, -0.3, 1], [-5.6, -2.2, 0.1, 1]]) for (let i = 0; i < n; i++) { k.box(0.95, 0.36, 0.5, 0x56603e, [x, 0.3 + i * 0.37, z], [0, yaw + i * 0.15, 0]); k.box(0.97, 0.03, 0.52, 0x3a4228, [x, 0.3 + i * 0.37, z], [0, yaw + i * 0.15, 0]); }
+    k.cyl(0.5, 0.5, 0.42, 12, 0x5a4a30, [6.5, 0.33, 3.9]); for (const y of [0.13, 0.53]) k.cyl(0.62, 0.62, 0.04, 14, 0x4a3c26, [6.5, y, 3.9]);   // a cable drum on its side
+    // the timber camera tower, right: four legs, cross braces, a railed deck with a long-lens camera, a ladder
+    const TX = 11.5, TZ = -5.5, TH = 6.2;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(0.2, TH + 0.2, 0.2, 0x6a5234, [TX + sx * 1.35, TH / 2, TZ + sz * 1.35], [sz * -0.045, 0, sx * 0.045]);
+    for (let lv = 0; lv < 3; lv++) for (let side = 0; side < 4; side++) {
+      const y = 1.05 + lv * 2, a = side * Math.PI / 2, ox = Math.sin(a) * 1.38, oz = Math.cos(a) * 1.38;
+      k.box(2.9, 0.1, 0.1, 0x5a4428, [TX + ox, y + 1, TZ + oz], [0, a, 0]); k.box(3.5, 0.09, 0.09, 0x5a4428, [TX + ox, y, TZ + oz], [0, a, (lv + side) % 2 ? 0.6 : -0.6]);
+    }
+    k.box(3.5, 0.14, 3.5, 0x7a6240, [TX, TH + 0.1, TZ]);
+    for (let side = 0; side < 4; side++) { const a = side * Math.PI / 2, ox = Math.sin(a) * 1.7, oz = Math.cos(a) * 1.7; for (const y of [0.55, 1.05]) k.box(3.5, 0.07, 0.07, 0x5a4428, [TX + ox, TH + 0.17 + y, TZ + oz], [0, a, 0]); k.box(0.09, 1.1, 0.09, 0x5a4428, [TX + ox + Math.cos(a) * 1.7, TH + 0.72, TZ + oz - Math.sin(a) * 1.7]); }
+    for (const sx of [-1, 1]) k.box(0.07, TH + 1.2, 0.07, 0x5a4428, [TX + sx * 0.25, TH / 2 + 0.5, TZ + 1.95], [0.07, 0, 0]); for (let i = 0; i < 17; i++) k.box(0.5, 0.045, 0.045, 0x5a4428, [TX, 0.4 + i * 0.38, TZ + 2.18 - i * 0.027]);
+    k.cyl(0.07, 0.09, 1.1, 8, 0x3a3e3a, [TX - 0.5, TH + 0.72, TZ - 0.9]); k.box(0.34, 0.3, 0.5, 0x2a2e2a, [TX - 0.5, TH + 1.42, TZ - 0.9]); k.cyl(0.09, 0.12, 0.7, 10, 0x1a1a1a, [TX - 0.5, TH + 1.46, TZ - 1.45], [Math.PI / 2 + 0.05, 0, 0]);
+    k.box(3.6, 0.1, 3.6, 0x4a4a48, [TX, TH + 2.5, TZ], [0.06, 0, 0]); for (const [sx, sz] of [[-1, 1], [1, 1]]) k.box(0.08, 2.4, 0.08, 0x5a4428, [TX + sx * 1.65, TH + 1.3, TZ + sz * 1.65]);   // a lean-to roof at the back, open to the pad
+    // the track in from the pad road, with its line of telegraph poles running away toward the rocket
+    k.box(5.5, 0.05, 330, 0x7a6a4e, [17.5, 0.04, -140]); k.box(26, 0.05, 5.5, 0x7a6a4e, [7.5, 0.04, 8.6]);
+    for (const sx of [-1, 1]) k.box(0.5, 0.03, 330, 0x665840, [17.5 + sx * 0.95, 0.075, -140]);
+    for (let i = 0; i < 9; i++) { const z = 4 - i * 34; k.cyl(0.09, 0.12, 7.4, 6, 0x4a3c28, [21.5, 3.7, z]); k.box(1.7, 0.1, 0.1, 0x4a3c28, [21.5, 7.0, z]); if (i) for (const dx of [-0.75, 0.75]) k.box(0.02, 0.02, 34, 0x1a1a1a, [21.5 + dx, 6.9, z + 17]); }
+    k.box(0.02, 0.02, 31, 0x1a1a1a, [6.4, 5.5, 3.4], [0, 1.42, -0.1]);   // the line dropping to the bunker
+    // fuel and water drums, and a stack of sleepers, by where the lorry stands
+    for (const [x, z, col] of [[14.2, 12.2, 0x4a5a3a], [15.0, 12.5, 0x4a5a3a], [14.6, 13.0, 0x7a2a22], [13.4, 12.6, 0x55605a]]) { k.cyl(0.29, 0.29, 0.88, 12, col, [x, 0.5, z]); for (const y of [0.3, 0.7]) k.cyl(0.305, 0.305, 0.03, 12, shadeHex(col, 0.75), [x, y, z]); }
+    for (let i = 0; i < 6; i++) k.box(2.4, 0.16, 0.24, 0x4a3a28, [3.2 + (i % 3) * 0.27, 0.16 + Math.floor(i / 3) * 0.17, 12.6], [0, 1.57, 0]);
+    // a canvas crew tent with a stove pipe behind the post, and the dry steppe's tufts, scrub and stones all round
+    for (const sx of [-1, 1]) { k.box(2.5, 0.05, 4.6, 0x7a7452, [-2.5 + sx * 0.92, 1.25, 11.5], [0, 0, sx * -0.86]); k.box(0.06, 0.9, 4.6, 0x6e6848, [-2.5 + sx * 1.86, 0.45, 11.5]); }
+    k.box(0.08, 0.08, 4.9, 0x4a3c28, [-2.5, 2.06, 11.5]); k.box(3.5, 1.9, 0.05, 0x6e6848, [-2.5, 0.5, 13.78]); k.box(1.0, 1.7, 0.04, 0x2a2820, [-2.5, 0.85, 9.2]);
+    k.cyl(0.06, 0.06, 1.4, 6, 0x2a2a2a, [-1.6, 2.2, 12.6]); for (const [dx, dz] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) k.cyl(0.02, 0.02, 0.4, 4, 0x4a3c28, [-2.5 + dx, 0.15, 11.5 + dz]);
+    for (let i = 0; i < 1300; i++) {
+      const a = R() * 6.283, d = 5 + Math.pow(R(), 0.8) * 250, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if ((Math.abs(x) < 8.2 && z > -3.6 && z < 6) || Math.abs(x - 17.5) < 3.2 || (z > 5.6 && z < 11.6 && x > -5.5 && x < 20.5) || Math.hypot(x - R7_AT.x, z - R7_AT.z) < 55 || (x < -6.5 && x > -15 && z > -3.5 && z < 6.5)) continue;
+      const s2 = 0.14 + R() * 0.3 + (d > 60 ? 0.3 : 0);
+      k.add(new THREE.IcosahedronGeometry(s2, 0), [0x8a7c48, 0x7a7242, 0x94864e, 0x6a6a44, 0xa08e58][i % 5], [x, s2 * 0.2, z], [0, R() * 6, 0], [1 + R(), 0.5 + R() * 0.6, 1 + R()]);
+    }
+    for (let i = 0; i < 120; i++) { const a = R() * 6.283, d = 9 + R() * 200; k.add(new THREE.IcosahedronGeometry(0.12 + R() * 0.25, 0), 0x8a8474, [Math.cos(a) * d, 0.05, Math.sin(a) * d], [R(), R(), R()], [1.3, 0.6, 1]); }
     g.add(k.mesh(FLAT));
-    if (PROPS.has('soviet_truck')) { const P = PROPS.fresh(); P.add('soviet_truck', 7.5, 0, 3, -0.6, {}); g.add(P.build()); }
+    { const m = c.mesh(FLAT); texSolid(m, 'concrete'); g.add(m); }
+    // the fuel tanker is where a tanker belongs: out on the track, driving back from the pad
+    if (PROPS.has('soviet_truck')) { const P = PROPS.fresh(); P.add('soviet_truck', 17.2, 0.06, -72, 0.03, {}); g.add(P.build()); }
     this.watchers = [];
-    for (const [x, z, y, look] of [[-2.6, -0.4, 0.1, { kind: 'greatcoat', hat: 'ushanka', coat: 0x3a3a3c }], [3.0, -0.2, -0.2, { kind: 'jacket', hat: 'cap', coat: 0x4a4a3a }], [4.2, 0.6, -0.4, { kind: 'coverall', hat: 'none', coat: 0x3a4a5a }]]) {
-      const P = makeFolk({ ...look, seed: 60 + this.watchers.length }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI + y; g.add(P.g); P.look = R7_AT.clone().setY(15); this.watchers.push(P); this.people.push(P);
+    for (const [x, z, y, look] of [[-2.3, -1.45, 0.05, { kind: 'greatcoat', hat: 'ushanka', coat: 0x3a3a3c }], [2.75, -1.35, -0.05, { kind: 'jacket', hat: 'cap', coat: 0x4a4a3a }], [4.5, 0.75, -0.15, { kind: 'coverall', hat: 'none', coat: 0x3a4a5a }]]) {
+      const P = makeFolk({ ...look, seed: 60 + this.watchers.length }); P.g.position.set(x, 0.1, z); P.g.rotation.y = Math.PI + y; g.add(P.g); P.look = R7_AT.clone().setY(15); this.watchers.push(P); this.people.push(P);
     }
     this.puffs = new Puffs(1400); g.add(this.puffs.mesh);
     this.r7 = new Rocket(g, { parts: [{ M: R7, y: 0 }], engines: [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].map(([x, z]) => ({ x, z, y: 0.2, len: 9, width: 1.3, kind: 'kero' })), size: 1, hold: 2.6, accel: 9, az: 50, tilt: 40, tiltAt: 1400, env: envMap('dawn'), trench: 0, glowEnd: 60, trailEnd: 50 });
@@ -366,7 +441,7 @@ export default class Laika extends Chapter3 {
     // chandeliers
     for (const x of [-3.5, 3.5]) { k.cyl(0.01, 0.01, 1.2, 4, 0x8a7a5a, [x, 4.9, -0.5]); k.cyl(0.5, 0.3, 0.3, 10, 0xd8c090, [x, 4.2, -0.5]); }
     g.add(k.mesh(FLAT));
-    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -5.3, 0, 0.3, Math.atan2(-3.70, -5.30), { h: 1.6 }); P.add('film_camera_tripod', 5.3, 0, 0.5, Math.atan2(-3.90, 5.30), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
+    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -5.3, 0, 0.3, Math.PI + Math.atan2(-3.70, -5.30), { h: 1.6 }); P.add('film_camera_tripod', 5.3, 0, 0.5, Math.PI + Math.atan2(-3.90, 5.30), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
     // the three men and the satellite
     this.pickering = person(g, 'pickering', V(-1.1, 0.35, -3.35), 0.12);
     this.vanAllen = person(g, 'van_allen', V(0.05, 0.35, -3.5), 0);
@@ -707,7 +782,8 @@ export default class Laika extends Chapter3 {
     s.guide = [-1.6, 1.8, -4];
     await D.say(this.pick(D, 'ch15_08', 'ch15_09'));   // Laika does not come home: the lament begins (js/music.js)
     await D.wait(fast ? 0.3 : 6);
-    // 4. Huntsville, Alabama
+    // 4. Huntsville, Alabama (the lament ends with Laika's scene: it must not play on into von Braun's office)
+    G.music?.stop?.(2.5);
     await this.go(D, 'office', 0, 1.0, { x: 0, z: 1.2 });
     s.guide = [-1.3, 2.0, -1.2];
     await D.say('ch15_10');
