@@ -28,7 +28,7 @@ const [n, out, ...shots] = process.argv.slice(2);
       G.ui.fadeIn?.(0.01);
     }, [scene, x, z, yaw, pitch, js.join(' ')]);
     await page.waitForTimeout(Number(process.env.WAIT || 2500));
-    await page.screenshot({ path: path.join(out, `${n}_${name && name !== '-' ? name : scene}.png`) });
+    await page.screenshot({ path: path.join(out, `${n}_${name && name !== "-" ? name : scene}.png`), timeout: Number(process.env.SHOT_TIMEOUT || 30000) });
     console.log('shot', scene, name || '');
   }
   await browser.close(); srv.close();
