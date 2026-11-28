@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
+import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -348,36 +349,17 @@ export default class A11Morning extends Chapter3 {
 
   // ---------- 8. The white room ----------
   buildWhiteRoom() {
-    const R = room(3.4, 3.2, 2.5, { floor: surfMat('tiles', '#e8e8e4'), wall: { n: surfMat('plaster', '#f4f4f0'), s: surfMat('plaster', '#f4f4f0'), e: surfMat('plaster', '#f4f4f0'), w: surfMat('plaster', '#f4f4f0') }, ceil: surfMat('plaster', '#f8f8f4'),
-      doors: [{ side: 's', at: 0, w: 1.0, h: 0.9 }], windows: [{ side: 'e', at: 0.2, y: 1.2, w: 0.7, h: 0.5 }] });
-    const g = R.group, k = new Kit();
-    // the hatch side (south): the Command Module's silver skin filling the wall, the open hatch, the couches inside
-    const skin = new THREE.MeshStandardMaterial({ map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#c8ccd0'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 24) { c.fillStyle = x % 48 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)'; c.fillRect(x, 0, 12, h); } }), metalness: 0.6, roughness: 0.35 });
-    const hull = quad(3.4, 2.5, skin); hull.position.set(0, 1.25, 1.62); hull.rotation.y = Math.PI; g.add(hull);
-    g.remove(g.children.find((o) => o.isMesh && Math.abs(o.position.z - 1.6) < 0.01 && o.geometry.type === 'ShapeGeometry'));
-    // the opening, framed; inside: dim green-grey, the couches and a lit panel
-    const hk = new Kit(); hk.box(1.1, 0.08, 0.1, 0x8a8e92, [0, 1.4, 1.58]); hk.box(1.1, 0.08, 0.1, 0x8a8e92, [0, 0.46, 1.58]); for (const s of [-1, 1]) hk.box(0.08, 1.0, 0.1, 0x8a8e92, [s * 0.55, 0.93, 1.58]);
-    hk.box(1.0, 0.9, 1.6, 0x3a4038, [0, 0.95, 2.45]); g.add(hk.mesh(FLAT));
-    const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.9), new THREE.MeshBasicMaterial({ color: 0x0c0e0c })); hole.position.set(0, 0.93, 3.24); hole.rotation.y = Math.PI; g.add(hole);
-    const couch = copy(M.apollo_couch, envMap('room'), 0.7); couch.scale.setScalar(0.8); couch.position.set(0, 0.55, 2.4); couch.rotation.y = Math.PI; g.add(couch);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.25), new THREE.MeshBasicMaterial({ color: 0x8a7a50 })); panel.position.set(0, 1.3, 3.2); panel.rotation.y = Math.PI; g.add(panel);
-    // the hatch door, hinged on the left; it swings shut at the end
-    const hinge = this.hatchHinge = new THREE.Group(); hinge.position.set(-0.55, 0, 1.52); g.add(hinge);
-    const dk = new Kit(); dk.box(1.06, 0.98, 0.1, 0xb8bcc0, [0.53, 0.93, 0]); dk.box(0.2, 0.06, 0.05, 0x3a3a3a, [0.8, 0.93, -0.07]); dk.box(0.28, 0.2, 0.02, 0x1a2a3a, [0.53, 1.2, -0.06]); hinge.add(dk.mesh(FLAT));
-    hinge.rotation.y = 1.7;
-    // the room: equipment racks, a bench, a headset hook, a phone; a window east to the sea
-    k.box(0.5, 1.8, 0.4, 0xd8dcd8, [-1.45, 0.9, -1.1]); k.box(0.48, 0.3, 0.02, 0x2a2a2a, [-1.45, 1.3, -0.89]);
-    k.box(1.4, 0.45, 0.4, 0xc8c8c0, [0.6, 0.225, -1.35]);
-    k.box(0.2, 0.3, 0.12, 0x2a2a2a, [1.62, 1.4, -0.6]);
-    g.add(k.mesh(FLAT));
-    outlook(g, { w: 3.4, d: 3.2 }, 'e', 'sea', { floor: 30, at: 0.2, seed: 6 });   // a hundred metres up, over the Atlantic
-    { const RM = { w: 3.4, d: 3.2 };
-      hang(g, wallArt('sign', { w: 1.2, h: 0.26, text: 'WHITE ROOM  ·  LEVEL 320', bg: '#1a2a5a', fg: '#f0ece0' }), RM, 'n', 0.5, 2.1); hang(g, wallArt('notice', { w: 0.6, h: 0.5, seed: 7 }), RM, 'n', 0.6, 1.5); hang(g, wallArt('sign', { w: 0.8, h: 0.22, text: 'CLOSEOUT CREW ONLY', bg: '#e8e8e4', fg: '#b02018' }), RM, 'w', 0.6, 2.0);
-      hang(g, wallArt('status', { w: 0.8, h: 0.6, seed: 9, text: 'HATCH CHECKLIST' }), RM, 'w', -0.5, 1.5); hang(g, wallArt('clock', { w: 0.3, seed: 8 }), RM, 'e', -1.0, 2.0); }
-    // Guenter Wendt, a technician, Neil
-    this.wendt = person(g, 'wendt', V(0.7, 0, 0.5), -Math.PI / 2 - 0.3); this.wendt.look = V(-0.3, 1.7, 0.4);
-    this.tech2 = makeFolk({ kind: 'coverall', coat: 0xf4f4f0, hat: 'cap', seed: 2261 }); this.tech2.g.position.set(0.9, 0, 1.1); this.tech2.g.rotation.y = -2.4; g.add(this.tech2.g); this.tech2.look = V(0, 1.4, 1.5);
-    this.neilW = person(g, 'armstrong', V(-0.2, 0, 0.55), Math.PI / 2 + 0.2); this.neilHelmet = wear(this.neilW, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); this.neilW.look = V(0.7, 1.7, 0.5);
+    // the shared white room (js/era3/whiteroom.js): Guenter Wendt, his technician, Neil; Buzz and Mike are already in
+    const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
+      const s = this.s;
+      this.wendt.pose = s.key === 1 ? 'hold' : 'talk'; if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
+      this.moonKey.visible = s.key > 0;
+      if (s.key === 2 && this.moonKey.parent !== this.neilKeyHand) { dropProp(this.wendt); holdProp(this.neilW, this.moonKey, 'Left', [0, 0.05, 0.03]); this.neilKeyHand = this.moonKey.parent; }
+      if (s.ticket === 1 && !this.ticket.visible) { this.ticket.visible = true; holdProp(this.neilW, this.ticket, 'Right', [0, 0.06, 0.03]); }
+      if (s.ticket === 2 && this.ticket.parent && this.ticketTo !== 'wendt') { dropProp(this.neilW, 'Right'); holdProp(this.wendt, this.ticket, 'Right', [0, 0.06, 0.03]); this.ticketTo = 'wendt'; }
+      W.st.board = s.inside ? 1 : 0; W.st.hatch = s.hatch ? 1 : 0;
+    } });
+    this.wendt = W.wendt; this.tech2 = W.tech; this.neilW = W.crew[0];
     // the key to the Moon: a big foam key with a crescent Moon on its bow
     const kk = new Kit(); kk.cyl(0.018, 0.018, 0.38, 8, 0xe8e4d8, [0, 0.19, 0]); kk.box(0.07, 0.03, 0.02, 0xe8e4d8, [0.035, 0.02, 0]); kk.box(0.05, 0.03, 0.02, 0xe8e4d8, [0.025, 0.07, 0]);
     const bow = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), new THREE.MeshLambertMaterial({ color: 0xe8e4d8 })); bow.position.y = 0.45;
@@ -386,21 +368,6 @@ export default class A11Morning extends Chapter3 {
     holdProp(this.wendt, key, 'Right', [0, 0.05, 0.03]); key.visible = false;
     this.ticket = picture(0.16, 0.08, (c, w, h) => { c.fillStyle = '#f0e8c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('SPACE TAXI', w / 2, h * 0.36); c.font = '13px sans-serif'; c.fillText('Good between', w / 2, h * 0.62); c.fillText('any two planets', w / 2, h * 0.84); }, { frame: 0xd8c890, px: 256 });
     this.ticket.visible = false;
-    this.people.push(this.wendt, this.tech2, this.neilW);
-    this.addScene('white', { group: g, bounds: 0.4, indoors: true, place: { lat: 28.6, year: 1969, sunLon: 114 }, amb: 0.1, fogFar: 300,
-      sky: () => { this.G.sky.set(SUN_AZ, 6); this.lamp.position.set(0, 2.3, 0); this.lamp.intensity = 2.4; this.lamp.distance = 6; this.lamp.color.setHex(0xf8f8ff); this.lamp2.position.set(0, 1.2, 2.6); this.lamp2.intensity = 0.4; this.lamp2.distance = 2.5; this.lamp2.color.setHex(0xd8f0d0); },
-      update: (dt) => {
-        const s = this.s;
-        this.wendt.pose = s.key === 1 ? 'hold' : 'talk'; this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
-        this.moonKey.visible = s.key > 0;
-        if (s.key === 2 && this.moonKey.parent !== this.neilKeyHand) { dropProp(this.wendt); holdProp(this.neilW, this.moonKey, 'Left', [0, 0.05, 0.03]); this.neilKeyHand = this.moonKey.parent; }
-        if (s.ticket === 1 && !this.ticket.visible) { this.ticket.visible = true; holdProp(this.neilW, this.ticket, 'Right', [0, 0.06, 0.03]); }
-        if (s.ticket === 2 && this.ticket.parent && this.ticketTo !== 'wendt') { dropProp(this.neilW, 'Right'); holdProp(this.wendt, this.ticket, 'Right', [0, 0.06, 0.03]); this.ticketTo = 'wendt'; }
-        // Neil climbs in: steps to the hatch and is gone
-        if (s.inside) { this.inK = Math.min(1, (this.inK || 0) + dt * this.F / 3); this.neilW.g.position.lerpVectors(V(-0.2, 0, 0.55), V(0, 0, 1.4), this.inK); this.neilW.g.rotation.y = 0; this.neilW.pose = 'walk'; if (this.inK >= 1) this.neilW.g.visible = false; }
-        this.hatchHinge.rotation.y = damp(this.hatchHinge.rotation.y, s.hatch ? 0 : 1.7, 1.6, dt);
-        this.tech2.pose = s.hatch ? 'work' : 'idle';
-      } });
   }
 
   beds() { return [
@@ -485,7 +452,7 @@ export default class A11Morning extends Chapter3 {
     s.kennedy = 0; s.applause = 1; await D.wait(fast ? 0.3 : 1.2); s.applause = 0;
     s.film = 0;
     // 8. The white room
-    s.key = 0; s.ticket = 0; s.inside = 0; s.hatch = 0;
+    s.key = 0; s.ticket = 0; s.inside = 0; s.hatch = 0; this.W.reset(); this.neilW.look = V(0.85, 1.7, 0.45);
     await this.go(D, 'white', yawTo(120), 0.8, { x: -1.25, z: -1.1 });
     s.guide = [-1.2, 2.0, -1.2];
     await D.say('ch22_12');
@@ -497,6 +464,7 @@ export default class A11Morning extends Chapter3 {
     s.ticket = 2;
     await D.wait(fast ? 0.3 : 1.2);
     s.inside = 1;
+    await D.until(() => this.neilW.k > 0.8);
     const l15 = D.sayAsync('ch22_15');
     await D.cue('hatch'); s.hatch = 1;
     await D.wait(fast ? 0.2 : 1.3); clank(G, V(0, 1, 1.5), 0.4);

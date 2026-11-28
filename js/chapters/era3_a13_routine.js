@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { kscDressing } from '../era3/places.js';
 import { outlook } from '../era3/outlook.js';
 import { dressHome } from '../era3/dressing.js';
+import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { yawTo } from '../era3/base.js';
 import { person, sit, Crowd } from '../era3/folk.js';
@@ -51,7 +52,7 @@ export default class A13Routine extends Apollo13 {
     super(G, 30);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { climb: 0, s2: 0, out: 0, tv: 0 });
-    this.buildSim(); this.buildPress(); this.buildStage(); this.buildCabin(); this.buildHome(); this.buildCoast();
+    this.buildSim(); this.W = whiteRoom(this, { name: 'white', crew: ['lovell', 'swigert', 'haise'], place: { lat: 28.6, year: 1970, sunLon: 21 }, sunAz: 250 }); this.buildPress(); this.buildStage(); this.buildCabin(); this.buildHome(); this.buildCoast();
     Object.assign(G.narration.radio, { ch30_07: 'nasa' });
   }
 
@@ -249,6 +250,11 @@ export default class A13Routine extends Apollo13 {
     s.matt = 0;
     this.crewS.forEach((P) => { P.from = P.g.position.clone(); }); this.climbT = 0; s.climb = 1;
     await D.wait(fast ? 2 : 9);
+    // 1b. Launch day, the white room: Lovell, Swigert and Haise climb aboard, and the hatch is shut
+    this.W.reset();
+    await this.go(D, 'white', yawTo(this.W.YAW), 0.8, this.W.YOU);
+    s.guide = [-1.2, 2.0, -1.2];
+    await this.W.play(D);
     // 2. Liftoff
     this.rocket.reset(); this.puffs.clear();
     await this.go(D, 'press', yawTo(355), 0.8, { x: 0, z: 1.2 });

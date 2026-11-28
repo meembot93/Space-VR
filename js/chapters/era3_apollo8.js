@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { dressMCC, dressHome, wallArt, hang, filingCabinets, coatRack, waterCooler } from '../era3/dressing.js';
 import { outlook } from '../era3/outlook.js';
+import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -63,7 +64,7 @@ export default class Apollo8 extends Chapter3 {
     G.renderer.localClippingEnabled = true;
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { traj: 0, walk: 0, space: 0, lunar: 0, launch: 0, jolt: 0, burn: 0, out: 0, turn: 0, rise: 0, card: 0, tv: 0, tei: 0, cheer: 0, heat: 0, telegram: 0, wait: 0 });
-    this.buildPlan(); this.buildArm(); this.buildCabin(); this.buildOutbound(); this.buildMCC(); this.buildOrbit(); this.buildHome();
+    this.buildPlan(); this.buildArm(); this.W = whiteRoom(this, { name: 'white', crew: ['borman', 'lovell', 'anders'], place: { lat: 28.6, year: 1968, sunLon: 270 }, sunAz: 112 }); this.buildCabin(); this.buildOutbound(); this.buildMCC(); this.buildOrbit(); this.buildHome();
     riceStadium(this, 'stadium'); this.buildReentry(); this.buildSplash();
     Object.assign(G.narration.radio, { ch21_05: 'nasa', ch21_09: 'nasa', ch21_11: 'nasa', ch21_12: 'nasa', ch21_16: 'tv', ch21_17: 'tv', ch21_19: 'nasa' });
   }
@@ -404,6 +405,11 @@ export default class Apollo8 extends Chapter3 {
     s.walk = 1;
     await D.say('ch21_03');
     await D.wait(fast ? 0.3 : 1.5);
+    // 2b. The white room: Guenter Wendt sees them in, one at a time, and the hatch is shut
+    this.W.reset();
+    await this.go(D, 'white', yawTo(this.W.YAW), 0.8, this.W.YOU);
+    s.guide = [-1.2, 2.0, -1.2];
+    await this.W.play(D);
     // 3. The launch, from inside
     s.space = 0; s.lunar = 0; s.launch = 0; this.missionClock = 0;
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
