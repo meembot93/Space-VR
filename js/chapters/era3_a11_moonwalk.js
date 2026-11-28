@@ -118,7 +118,7 @@ export default class A11Moonwalk extends Chapter3 {
     // the Earth, small and blue, high in the black sky
     const SP = this.SP = earthSpace(this.G, { earthR: 36, cities: false }); SP.earth.position.copy(EARTH_DIR).multiplyScalar(1300); SP.sunDir.copy(SUN);
     this.earthGlow = glowSprite(0x9ac8ff, 120, 0.0); this.earthGlow.position.copy(SP.earth.position); g.add(this.earthGlow);
-    this.addScene('site', { group: g, bounds: 14, height: (x, z) => H(x, z) + (this.jumpY || 0), space: SP, amb: 0, fogFar: 9000,
+    this.addScene('site', { group: g, bounds: 14, suit: 0xeeeeea, suitRing: 0x3a5aa0, height: (x, z) => H(x, z) + (this.jumpY || 0), space: SP, amb: 0, fogFar: 9000,
       place: { lat: 0.7, year: 1969, sunLon: 118 },
       exit: () => { skyLevel(this.G, 1, 1); },
       update: (dt, t) => this.updateSite(dt, t) });
