@@ -177,6 +177,8 @@ const RECIPES = {
     region(q) { if (q.y < 0.86) return 'cloth'; },
     paint: { cloth: (r, g, b) => { if (isSkin(r, g, b)) return null; const [, sat, v] = hsv(r, g, b); return sat < 0.12 || v < 0.1 ? null : turnHue(dh, ds)(r, g, b); } },
   }])))),
+  // the girl's light crowd copy: Blender's decimate crumples her dress below ~6k, this simplifier doesn't
+  girl_far: { from: 'era3/folk/girl.glb', file: 'era3/folk/far/girl.glb', tris: 2500, texture: 512 },
   // ---------- Era 2 ----------
   // Frombork's canons (Era 2, ch1), from Kepler: his black cassock-like coat and white collar fit a
   // cathedral canon already; grey hair and beard, lighter, as they're seen from the tower.

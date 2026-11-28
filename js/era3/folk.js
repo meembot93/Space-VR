@@ -112,12 +112,35 @@ function bakePoses(name, seated) {
       if (src.index) g.setIndex(src.index);
       g.computeVertexNormals(); g.computeBoundingSphere(); geo[pose] = g;
     }
-    return { geo, mat: skin.material };
+    return { geo, mat: skin.material, cards: cardsOf(geo.idle, skin.material) };
   }));
   return baked.get(key);
 }
+// A picture of a baked figure from the front and from the back, on a card its size: far people in a
+// big crowd are drawn as these (2 triangles each), turned toward you; only the nearest are full models.
+function cardsOf(geo, mat) {
+  const R = globalThis.G?.renderer; if (!R) return null;
+  geo.computeBoundingBox(); const b = geo.boundingBox, w = Math.max(-b.min.x, b.max.x) * 2 + 0.06, h = b.max.y - b.min.y + 0.04;
+  const sc = new THREE.Scene(), fig = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mat.map || null, color: mat.map ? 0xffffff : mat.color })); sc.add(fig);
+  const cam = new THREE.OrthographicCamera(-w / 2, w / 2, b.max.y + 0.02, b.min.y - 0.02, 0.1, 20);
+  const keep = { rt: R.getRenderTarget(), xr: R.xr.enabled, col: R.getClearColor(new THREE.Color()), a: R.getClearAlpha() };
+  R.xr.enabled = false; R.setClearColor(0x000000, 0);
+  const tex = [1, -1].map((side) => {
+    const rt = new THREE.WebGLRenderTarget(96, Math.min(256, Math.round(96 * h / w)), { depthBuffer: true });
+    cam.position.set(0, 0, 8 * side); cam.lookAt(0, 0, 0); cam.position.y = 0; cam.rotation.set(0, side > 0 ? 0 : Math.PI, 0); cam.updateMatrixWorld();
+    R.setRenderTarget(rt); R.clear(); R.render(sc, cam);
+    return rt;
+  });
+  R.setRenderTarget(keep.rt); R.xr.enabled = keep.xr; R.setClearColor(keep.col, keep.a); fig.material.dispose();
+  const plane = new THREE.PlaneGeometry(w, h); plane.translate(0, b.min.y - 0.02 + h / 2, 0);
+  // lit like something standing in the open: normals tipped up, so the sun and the sky both reach it
+  const nrm = plane.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 0.8, 0.6);
+  return { plane, mats: tex.map((rt) => new THREE.MeshLambertMaterial({ map: rt.texture, alphaTest: 0.5 })), rts: tex };
+}
 export class Crowd {
-  constructor(spots, { seed = 5, scale = 1, sit = false, who = CROWD_WHO } = {}) {
+  // near: how many of the crowd (the ones closest to you) are full models; the rest are cards
+  constructor(spots, { seed = 5, scale = 1, sit = false, who = CROWD_WHO, near = 90 } = {}) {
+    this.near = near; this.sortAt = null;
     const r = rng(seed); this.spots = spots; this.n = spots.length; this.sit = sit;
     this.who = spots.map(() => ({ ph: r() * 6.28, h: (0.95 + r() * 0.1) * scale, sp: 0.7 + r() * 0.6, kind: Math.floor(r() * 1e6) }));
     this.group = new THREE.Group(); this.kinds = []; this.mood = 'idle'; this.look = null; this.k = 0;
@@ -135,6 +158,10 @@ export class Crowd {
           im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0;
           im.userData.kind = 'characters'; this.group.add(im); meshes[pose] = im;
         }
+        if (b.cards && this.n > near) for (const side of [0, 1]) {
+          const im = new THREE.InstancedMesh(b.cards.plane, b.cards.mats[side], Math.max(1, count));
+          im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; this.group.add(im); meshes['card' + side] = im;
+        }
         return meshes;
       });
       this.update(0, 0);
@@ -144,9 +171,26 @@ export class Crowd {
     if (!this.kinds.length) return;
     const m = _m, q = _q, e = _e, p = _p, s = _s;
     this.k = damp(this.k, mood === 'cheer' ? 1 : mood === 'wave' ? 0.5 : mood === 'fan' ? 0.3 : 0, 3, dt || 0.016);
-    for (const K of this.kinds) for (const pose of CROWD_POSES) K[pose].count = 0;
+    for (const K of this.kinds) for (const im of Object.values(K)) im.count = 0;
+    // who is near enough to be a full model: the `near` closest to where you stand (re-picked if you move)
+    const c = globalThis.G?.world?.center || { x: 0, z: 0 };
+    this.group.updateWorldMatrix(true, false); _p.set(c.x, 0, c.z); this.group.worldToLocal(_p); const cx = _p.x, cz = _p.z;
+    if (!this.sortAt || Math.hypot(cx - this.sortAt.x, cz - this.sortAt.z) > 2) {
+      this.sortAt = { x: cx, z: cz };
+      const order = this.spots.map((S, i) => [Math.hypot(S.x - cx, S.z - cz), i]).sort((a, b) => a[0] - b[0]);
+      order.forEach(([, i], rank) => { this.who[i].full = rank < this.near; });
+    }
     for (let i = 0; i < this.n; i++) {
       const S = this.spots[i], w = this.who[i], ph = w.ph + t * w.sp;
+      if (!w.full && this.kinds[w.kind].card0) {
+        // a card, turned toward you; its front or its back, whichever way that person is facing
+        const face = this.look ? Math.atan2(this.look.x - S.x, this.look.z - S.z) : S.yaw, toYou = Math.atan2(cx - S.x, cz - S.z);
+        const hop2 = mood === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.08 * this.k : 0;
+        const im = this.kinds[w.kind][Math.cos(face - toYou) > 0 ? 'card0' : 'card1'];
+        q.setFromEuler(e.set(0, toYou, 0)); s.setScalar(w.h);
+        im.setMatrixAt(im.count++, m.compose(p.set(S.x, S.y + hop2, S.z), q, s));
+        continue;
+      }
       const pose = mood === 'cheer' && this.k > 0.4 ? (i % 5 === 3 ? 'wave' : 'cheer') : (mood === 'wave' || mood === 'fan') && this.k > 0.2 && i % 2 === 0 ? 'wave' : 'idle';
       const hop = pose === 'cheer' ? Math.max(0, Math.sin(ph * 4)) * 0.1 * this.k * (this.sit ? 0.5 : 1) : 0;
       let yaw = S.yaw + Math.sin(ph * 0.4) * 0.12;
@@ -155,9 +199,9 @@ export class Crowd {
       const im = this.kinds[w.kind][pose];
       im.setMatrixAt(im.count++, m.compose(p.set(S.x, S.y + hop, S.z), q, s));
     }
-    for (const K of this.kinds) for (const pose of CROWD_POSES) { K[pose].instanceMatrix.needsUpdate = true; K[pose].visible = K[pose].count > 0; }
+    for (const K of this.kinds) for (const im of Object.values(K)) { im.instanceMatrix.needsUpdate = true; im.visible = im.count > 0; }
   }
-  dispose() { for (const K of this.kinds) for (const pose of CROWD_POSES) K[pose].dispose(); }
+  dispose() { for (const K of this.kinds) for (const im of Object.values(K)) im.dispose(); }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 // Rows of spots for a crowd: n per row, rows deep, `gap` apart, from x0..x1 at z, facing yaw, with jitter
