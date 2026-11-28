@@ -30,8 +30,9 @@ import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
 import { loadProps } from '../props.js';
 import { holdProp } from '../people.js';
 import { canvasTex, lerp, damp } from '../util.js';
-import { riceStadium } from '../era3/places.js';
+import { riceStadium, capeDressing } from '../era3/places.js';
 import { rng, noise2 } from '../shapes.js';
+import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
 import { grove } from '../trees.js';
 
 const M = await loadAll(['craft/mercury_redstone', 'craft/mercury_atlas', 'craft/mercury']);
@@ -113,7 +114,7 @@ export default class Mercury extends Chapter3 {
   // ---------- 2. Freedom 7 at dawn ----------
   buildPad() {
     const g = new THREE.Group(), k = new Kit(), N = noise2(71);
-    g.add(groundPlane({ size: 4000, seg: 140, h: (x, z) => (x > 500 ? -2 : (N(x / 60, z / 60) - 0.5) * 0.7 * clamp01((Math.hypot(x, z) - 20) / 60)), color: (x, z, c) => { const m = N(x / 8, z / 8); if (x > 470) c.setRGB(0.72, 0.66, 0.52); else c.setRGB(0.3 + m * 0.1, 0.34 + m * 0.1, 0.22); } }));
+    g.add(groundPlane({ size: 4000, seg: 140, h: (x, z) => (x > 500 ? -2 : (N(x / 60, z / 60) - 0.5) * 0.7 * clamp01((Math.hypot(x, z) - 20) / 60)), color: (x, z, c) => { const m = N(x / 8, z / 8); if (x > 470) c.setRGB(0.72, 0.66, 0.52); else { c.setRGB(0.3 + m * 0.1, 0.34 + m * 0.1, 0.22); const sd = clamp01((N(x / 26 + 5, z / 26) - 0.56) * 9); c.r += (0.66 - c.r) * sd; c.g += (0.6 - c.g) * sd; c.b += (0.46 - c.b) * sd; } } }));   // bare sand showing through the scrub
     const S = sea({ size: 8000, col: 0x1a2a3a, sky: 0x6a7a9a, sun: V(0.9, 0.05, 0.1) }); S.position.set(4500, -1.2, 0); g.add(S); this.padSea = S;
     // the pad: concrete apron, the launch stand, the gantry rolled back, floodlights
     k.box(60, 0.3, 50, 0xa8a49c, [REDSTONE_AT.x, 0.15, REDSTONE_AT.z]);
@@ -130,6 +131,7 @@ export default class Mercury extends Chapter3 {
     g.add(grove('palm', Array.from({ length: 10 }, () => ({ x: -60 + r() * 120, z: 10 + r() * 60, s: 0.8 + r() * 0.4 })), { seed: 4, detail: 'mid' }).group);
     g.add(grove('bush', Array.from({ length: 30 }, () => ({ x: -90 + r() * 180, z: 8 + r() * 70, s: 0.7 + r() * 0.6 })), { seed: 6 }).group);
     for (const [x, z] of [[-40, -40], [40, -40], [0, 40]]) { const s = glowSprite(0xfff4d8, 6, 0.8); s.position.set(REDSTONE_AT.x + x, 21, REDSTONE_AT.z + z); g.add(s); }
+    g.add(capeDressing({ at: REDSTONE_AT, r: 48, seaX: 470, road: 4, seed: 5 }));
     this.padFolk = [];
     for (const [x, z, look] of [[-2.4, 1.2, { kind: 'shirt', coat: 0xe8e8e0, tie: 0x2a2a5a, hat: 'none' }], [2.2, 1.5, { kind: 'jacket', coat: 0x5a4a3a, hat: 'fedora' }], [3.4, 2.4, { kind: 'dress', coat: 0x8a5a6a, hair: 0x3a2a1e }]]) { const P = makeFolk({ ...look, seed: 340 + this.padFolk.length }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.atan2(REDSTONE_AT.x - x, REDSTONE_AT.z - z); P.look = REDSTONE_AT.clone().setY(15); g.add(P.g); this.padFolk.push(P); this.people.push(P); }
     this.wendt = person(g, 'wendt', V(REDSTONE_AT.x - 14, 0.3, REDSTONE_AT.z + 8), 2.6); this.people.push(this.wendt); this.wendt.look = REDSTONE_AT.clone().setY(18);
@@ -239,7 +241,16 @@ export default class Mercury extends Chapter3 {
     // a jukebox, a pendant lamp row
     if (!furn(k, 'jukebox', 4.9, 0, -0.6, -Math.PI / 2)) { k.box(0.8, 1.4, 0.55, 0x8a4a2a, [4.9, 0.7, -0.6]); k.cyl(0.4, 0.4, 0.55, 16, 0xd8a040, [4.9, 1.4, -0.6], [Math.PI / 2, 0, 0], [1, 1, 1]); }
     for (let i = 0; i < 5; i++) { k.cyl(0.005, 0.005, 0.5, 4, 0x2a2a2a, [-3.8 + i * 1.6, 2.75, -1.6]); k.cyl(0.08, 0.2, 0.18, 10, 0x2a6a5a, [-3.8 + i * 1.6, 2.45, -1.6]); }
+    // nothing bare: signs, a clock, framed photos, the calendar, a coat rack by the door
+    coatRack(k, -5.05, 0.9); coatRack(k, 5.05, 2.2, { coats: [0x6a4a3a], hat: false });
     g.add(k.mesh(FLAT));
+    { const RM = { w: 11, d: 7 };
+      hang(g, wallArt('sign', { w: 2.6, h: 0.9, text: 'ICE COLD SODA 5¢', bg: '#b02a20', px: 512 }), RM, 'w', 0.6, 2.05);
+      hang(g, wallArt('clock', { w: 0.5, seed: 4 }), RM, 'w', -1.9, 2.2);
+      hang(g, wallArt('sign', { w: 1.5, h: 1.0, text: "TODAY'S SPECIAL\nMEATLOAF\n& PIE 65¢", bg: '#1a3a2a' }), RM, 'e', 1.3, 1.85);
+      hang(g, wallArt('calendar', { w: 0.5, h: 0.62, text: 'MAY 1961' }), RM, 'e', -2.3, 1.7);
+      hang(g, wallArt('sign', { w: 1.3, h: 0.34, text: 'HOME COOKING', bg: '#e8dcc0', fg: '#b02a20', frame: '#b02a20' }), RM, 's', 0, 2.5);
+      for (const [sd, at, y, n] of [['w', 2.4, 1.6, 1], ['w', -0.9, 1.25, 2], ['w', 0.2, 1.25, 3], ['w', 1.3, 1.25, 4], ['e', 2.9, 1.6, 5], ['e', 0.2, 2.3, 6], ['s', 4.75, 1.7, 7], ['s', -4.75, 1.7, 8]]) hang(g, wallArt('photo', { w: 0.6, h: 0.48, seed: n, px: 192 }), RM, sd, at, y); }
     const menu = quad(4.6, 0.6, new THREE.MeshLambertMaterial({ map: canvasTex(1000, 130, (c, w, h) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0ece0'; c.font = 'bold 32px sans-serif'; const items = ['COFFEE 10¢', 'PIE 25¢', 'BURGER 35¢', 'MALTED 25¢', 'BLUE PLATE 65¢'], ws = items.map((t) => c.measureText(t).width), gap = (w - ws.reduce((a, b) => a + b, 0)) / items.length; let x = gap / 2; items.forEach((t, i) => { c.fillText(t, x, 76); x += ws[i] + gap; }); }) }));
     menu.position.set(-1.4, 2.25, -3.49); g.add(menu);
     // the TV, up on a bracket over the end of the counter
@@ -290,7 +301,18 @@ export default class Mercury extends Chapter3 {
     const fridens = [];
     for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const x = -3.9 + i * 2.6, z = -2.6 + r * 1.9; if (i === 2 && r > 0) continue; desk(dk, x, z, Math.PI, { w: 1.4, d: 0.75, col: 0x8a8a84, drawers: true }); chair(dk, x, z - 0.65, 0, { seat: 0x3a4a3a, col: 0x6a6a62 }); fridens.push([x + 0.4, z + 0.05]); if (i !== 2) dk.box(0.3, 0.005, 0.4, 0xf0ece0, [x - 0.25, 0.765, z]); }
     for (const [x, z] of fridens) { dk.box(0.34, 0.14, 0.34, 0x9a9a88, [x, 0.83, z]); dk.box(0.3, 0.03, 0.2, 0x3a3a34, [x, 0.91, z + 0.06], [-0.3, 0, 0]); dk.box(0.36, 0.06, 0.08, 0x8a8a7a, [x, 0.95, z - 0.13]); }   // (the carriage at the back, keys toward the sitter)
+    // nothing bare: the blackboard of orbit sums, the tracking map, plots, notices, filing cabinets
+    filingCabinets(dk, 4.3, 4.15, Math.PI, 5); filingCabinets(dk, 5.65, -2.9, -Math.PI / 2, 4, { col: 0x7a7a70 }); coatRack(dk, -5.4, 3.9); waterCooler(dk, 5.6, 2.9);
     g.add(dk.mesh(FLAT));
+    { const RM = { w: 12, d: 9 };
+      hang(g, wallArt('blackboard', { w: 4.6, h: 1.5, px: 768 }), RM, 's', 1.6, 1.75);
+      hang(g, wallArt('clock', { w: 0.55, seed: 2 }), RM, 's', -1.6, 2.6);
+      hang(g, wallArt('notice', { w: 1.7, h: 1.1, seed: 5 }), RM, 's', -4.3, 2.2);
+      hang(g, wallArt('worldmap', { w: 3.4, h: 1.7, px: 640 }), RM, 'e', 0.5, 1.9);
+      hang(g, wallArt('graph', { w: 1.2, h: 0.9, seed: 3 }), RM, 'e', -2.3, 2.05); hang(g, wallArt('graph', { w: 1.2, h: 0.9, seed: 8 }), RM, 'e', -3.6, 2.05);
+      hang(g, wallArt('poster', { w: 0.8, h: 1.3 }), RM, 'e', 3.6, 1.85);
+      hang(g, wallArt('calendar', { w: 0.5, h: 0.62 }), RM, 'w', 0, 1.75);
+      hang(g, wallArt('graph', { w: 1.3, h: 0.9, seed: 12 }), RM, 'w', 3.6, 1.8); hang(g, wallArt('notice', { w: 1.3, h: 0.9, seed: 9 }), RM, 'w', -3.6, 1.8); }
     // Katherine Johnson at the front desk, her sheet of figures under the lamp
     const kx = 1.3, kz = -2.6;
     this.kj = person(g, 'katherine_johnson', V(kx, 0, kz - 0.62), 0); sit(this.kj); this.kj.pose = 'write'; this.kj.look = V(kx, 0.78, kz);
@@ -338,7 +360,18 @@ export default class Mercury extends Chapter3 {
     lattice(k, ATLAS_AT.x + 3.6, ATLAS_AT.z, 2.2, 2.2, 22, { step: 2.8, col: 0xb8b4a8 });
     lattice(k, ATLAS_AT.x - 46, ATLAS_AT.z + 4, 9, 8, 36, { step: 3.6, floors: true });
     for (const sz of [-1, 1]) k.box(90, 0.2, 0.3, 0x5a5a5a, [ATLAS_AT.x - 30, 0.35, ATLAS_AT.z + 4 + sz * 4]);
+    // nothing bare inside: a bank of equipment racks down the back wall, status boards, the rocket's chart
+    g.add(rackBank(k, 0, 2.68, Math.PI, 12, { h: 2.1, seed: 6 }));
+    extinguisher(k, -4.42, 1.1, 2.0); extinguisher(k, 4.42, 1.1, -2.0);
+    { const RM = { w: 9, d: 6 };
+      hang(g, wallArt('status', { w: 1.9, h: 1.4, lit: true, glow: 0.75 }), RM, 'e', 0.2, 1.6);
+      hang(g, wallArt('clock', { w: 0.5, seed: 7 }), RM, 'e', -1.6, 2.2);
+      hang(g, wallArt('graph', { w: 1.1, h: 0.8, seed: 21 }), RM, 'e', 1.9, 1.6);
+      hang(g, wallArt('poster', { w: 0.9, h: 1.5 }), RM, 'w', 0.9, 1.5);
+      hang(g, wallArt('worldmap', { w: 2.0, h: 1.0 }), RM, 'w', -1.0, 1.6);
+      hang(g, wallArt('sign', { w: 1.6, h: 0.3, text: 'NO SMOKING DURING COUNT', bg: '#b02a20' }), RM, 'w', -0.6, 2.45); }
     g.add(k.mesh(FLAT));
+    g.add(capeDressing({ at: ATLAS_AT, r: 50, seaX: 560, road: null, seed: 9, keep: [{ x: ATLAS_AT.x - 46, z: ATLAS_AT.z + 4, r: 60 }, { x: 0, z: 0, r: 22 }] }));
     this.carpenter = makeFolk({ kind: 'shirt', coat: 0xeeeee8, tie: 0x2a2a3a, hair: 0x6a5038, seed: 410 }); this.carpenter.g.position.set(-1.6, 0, -1.75); this.carpenter.g.rotation.y = Math.PI + 0.25; g.add(this.carpenter.g); this.carpenter.look = ATLAS_AT.clone().setY(20);
     const hs = new Kit(); hs.add(new THREE.TorusGeometry(0.13, 0.012, 4, 12, Math.PI), 0x2a2a2a, [0, 0.06, 0]); hs.ball(0.035, 0, 0x2a2a2a, [0.13, -0.02, 0]); hs.box(0.008, 0.008, 0.12, 0x2a2a2a, [0.13, -0.05, 0.06]);
     this.carpenter.head?.add(Object.assign(hs.mesh(FLAT), { name: 'headset' }));

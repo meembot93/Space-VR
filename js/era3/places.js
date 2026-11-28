@@ -5,9 +5,11 @@ import { Kit, FLAT } from '../kit.js';
 import { canvasTex, damp } from '../util.js';
 import { person, makeFolk, sit, Crowd } from './folk.js';
 import { loadProps } from '../props.js';
-import { rng } from '../shapes.js';
+import { rng, noise2 } from '../shapes.js';
+import { grove } from '../trees.js';
+import { housePieces } from '../era2/common.js';
 import { loadE3, copy } from './craft.js';
-import { room, surfMat, quad, desk, chair, shelf, deskLamp, picture } from './sets.js';
+import { room, surfMat, quad, desk, chair, shelf, deskLamp, picture, lattice } from './sets.js';
 import { texSolid } from '../surfaces.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -78,6 +80,7 @@ export function riceStadium(ch, name = 'stadium') {
     for (let u = -w / 2 + 10; u < w / 2 - 5; u += 20) k.box(2.4, 2.1, 0.06, 0x14120f, at(cx, cz, yaw, u, 1.05, r0 - tread / 2 - 0.02), [0, yaw, 0]);
   };
   stand(0, STAGE_Z, 0, 120, 24); stand(-42, -20, Math.PI / 2, 80, 6); stand(42, -20, -Math.PI / 2, 80, 6);
+  stand(0, 0, Math.PI, 120, 30);   // and the south end behind you: the bowl closes all the way round
   // the press box high on the north stand: a long glazed cabin on the top rim
   { const d = 24 + stepsN * tread, y = 0.6 + stepsN * rise + 1.1; kc.box(50, 4.2, 4.5, 0xbab4a8, [0, y + 2.1, STAGE_Z - d - 1.5]); kc.box(52, 0.3, 5.5, 0x9a948a, [0, y + 4.35, STAGE_Z - d - 1.5]);
     for (let x = -23.5; x <= 23.5; x += 2.5) k.box(2.1, 1.6, 0.05, 0x22303a, [x, y + 2.4, STAGE_Z - d + 0.78]); }
@@ -99,10 +102,11 @@ export function riceStadium(ch, name = 'stadium') {
   g.add(k.mesh(FLAT));
   const sb = quad(15, 5, new THREE.MeshBasicMaterial({ map: canvasTex(480, 160, (c, w, h) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0e8c0'; c.font = 'bold 54px Georgia, serif'; c.textAlign = 'center'; c.fillText('RICE  STADIUM', w / 2, 70); c.font = 'bold 34px Georgia, serif'; c.fillText('WELCOME MR. PRESIDENT', w / 2, 128); }) })); sb.position.set(0, 24, STAGE_Z - 51.68); g.add(sb);
   R.flags = [-6.5, 6.5].map((x) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.9), flagMat); f.position.set(x + 0.72, 4.9, STAGE_Z - 2); g.add(f); return f; });
-  // the crowd: people (sitting, fanning) on the near rows; the far rows painted
+  // the crowd: people (sitting, fanning) on the nearest rows only (each is ~2k tris: 1,050 of them drew
+  // 2.2 million); the rows behind are painted
   const r = rng(31), spots = [];
-  for (let i = 0; i < 9; i++) { const d = 24 + i * tread + 0.4, y = 0.6 + i * rise; for (let x = -22; x <= 22; x += 0.62) if (r() < 0.9) spots.push({ x: x + (r() - 0.5) * 0.15, y, z: STAGE_Z - d, yaw: (r() - 0.5) * 0.3 }); }
-  for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { const d = 6 + i * tread + 0.4, y = 0.6 + i * rise; for (let z = -2; z >= -30; z -= 0.62) if (r() < 0.85) spots.push({ x: sx * (42 - d), y, z, yaw: -sx * Math.PI / 2 + (r() - 0.5) * 0.3 }); }
+  for (let i = 0; i < 3; i++) { const d = 24 + i * tread + 0.4, y = 0.6 + i * rise; for (let x = -22; x <= 22; x += 0.62) if (r() < 0.9 && (i > 1 || Math.abs(x) > 5.5)) spots.push({ x: x + (r() - 0.5) * 0.15, y, z: STAGE_Z - d, yaw: (r() - 0.5) * 0.3 }); }
+  for (const sx of [-1, 1]) for (let i = 0; i < 0; i++) { const d = 6 + i * tread + 0.4, y = 0.6 + i * rise; for (let z = -2; z >= -30; z -= 0.62) if (r() < 0.85) spots.push({ x: sx * (42 - d), y, z, yaw: -sx * Math.PI / 2 + (r() - 0.5) * 0.3 }); }
   R.ricers = new Crowd(spots, { seed: 33, sit: true, who: ['man_casual', 'woman_dress', 'man_suit', 'woman_summer', 'woman_office', 'woman_older', 'eng_white_shirt', 'girl', 'boy'] });
   g.add(R.ricers.group);
   // the far rows: a painted crowd, one band per concrete step (people in 1962 summer clothes, a few
@@ -125,9 +129,13 @@ export function riceStadium(ch, name = 'stadium') {
         if (rr() < 0.06) { c.fillStyle = '#f4f0e0'; c.fillRect(x + 6, by - 4, 5, 5); }   // a fan or a programme
       }
     }
-  }); far.map.wrapS = far.map.wrapT = THREE.RepeatWrapping; far.map.repeat.set(3, 23 / 16);
+  }); far.map.wrapS = far.map.wrapT = THREE.RepeatWrapping; far.map.repeat.set(3, 30 / 16);
   const farRows = (cx, cz, yaw, w, d0, i0) => { const len = (stepsN - i0) * Math.hypot(tread, rise); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, len), far); const dmid = d0 + (i0 + (stepsN - i0) / 2) * tread, ymid = 0.6 + (i0 + (stepsN - i0) / 2) * rise + 0.55; const o = V(0, ymid, -dmid).applyAxisAngle(V(0, 1, 0), yaw); p.position.set(cx + o.x, o.y, cz + o.z); p.rotation.set(-Math.PI / 2 + Math.atan2(tread, rise), yaw, 0, 'YXZ'); g.add(p); };
-  farRows(0, STAGE_Z, 0, 120, 24, 9); farRows(-42, -20, Math.PI / 2, 80, 6, 6); farRows(42, -20, -Math.PI / 2, 80, 6, 6);
+  far.emissiveMap = far.map; far.emissive = new THREE.Color(0.42, 0.42, 0.42);   // (a stand in shade still reads as a crowd)
+  farRows(0, STAGE_Z, 0, 120, 24, 3); farRows(0, 0, Math.PI, 120, 30, 0);
+  // tall trees outside, over the rim and through the corner gaps
+  { const tr = rng(77), spots = []; for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + tr() * 0.1, rad = 92 + tr() * 40; spots.push({ x: Math.cos(a) * rad, y: 0, z: -15 + Math.sin(a) * rad * 0.95, s: 1 + tr() * 0.45, yaw: tr() * 6 }); }
+    g.add(grove('deciduousTree', spots, { seed: 78, detail: 'low', variants: 3, height: 17 }).group); } farRows(-42, -20, Math.PI / 2, 80, 6, 0); farRows(42, -20, -Math.PI / 2, 80, 6, 0);
   // Kennedy at the lectern; Glenn and von Braun sitting behind him; a few dignitaries
   R.jfk = person(g, 'kennedy', V(0, 1.4, STAGE_Z + 1.7), 0); R.jfk.look = V(0, 1.6, 6);
   R.glennR = person(g, 'glenn', V(-1.1, 1.4, STAGE_Z - 0.6), 0); sit(R.glennR);
@@ -153,4 +161,80 @@ export function riceStadium(ch, name = 'stadium') {
       R.jfk.pose = s.kennedy ? 'talk' : 'idle';
     } });
   return R;
+}
+
+
+// Cape Canaveral around a launch pad, so the land is never a bare plain: palmetto scrub and cabbage
+// palms right out to the horizon, sandy tracks, the other pads of "Missile Row" up the coast (gantries,
+// aprons, domed blockhouses), the black-and-white lighthouse, the hangars of the industrial area, a
+// water tower, a tracking dish, and a line of power poles along the road. All in three or four meshes.
+//   at: the pad you are at {x, z} (kept clear for r metres); seaX: the shore (nothing east of it);
+//   road: the z of the east-west road you stand on (poles run along it), or null.
+export function capeDressing({ at, r: clear = 55, seaX = 470, road = 4, seed = 5, keep = [], gear = true } = {}) {
+  const g = new THREE.Group(), k = new Kit(), kc = new Kit(), R = rng(seed), N = noise2(seed + 40);
+  const ok = (x, z, m = 0) => x < seaX - 25 - m && !(Math.abs(x - at.x) < clear * 0.7 + m && Math.abs(z - at.z) < clear * 0.6 + m) && Math.hypot(x, z) > 9 + m && !(road != null && Math.abs(z - road) < 5 + m) && !keep.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + m);
+  // --- scrub: real bushes near you, low dark clumps of palmetto further out, in drifts ---
+  const near = [], palms = [];
+  for (let i = 0; i < 6000 && near.length < 430; i++) { const a = R() * 6.283, d = 9 + R() * R() * 170, x = Math.cos(a) * d, z = Math.sin(a) * d; if (ok(x, z, 2) && N(x / 22, z / 22) > (d < 45 ? 0.3 : 0.4)) near.push({ x, z, s: (d < 45 ? 0.6 : 0.8) + R() * 1.3 }); }
+  g.add(grove('bush', near, { seed: seed + 1, detail: 'low', variants: 4 }).group);
+  for (let i = 0; i < 3600; i++) {
+    const a = R() * 6.283, d = 70 + R() * 1500, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z, 6) || N(x / 60, z / 60) < 0.38) continue;
+    const s = 2.2 + R() * 4 + d / 200; k.add(new THREE.IcosahedronGeometry(s, 0), [0x3e4a2a, 0x46522e, 0x36421f, 0x525a34][(R() * 4) | 0], [x, s * 0.1, z], [0, R() * 6, 0], [1 + R() * 0.8, 0.4 + R() * 0.25, 1 + R() * 0.8]);
+  }
+  for (let i = 0; i < 400 && palms.length < 46; i++) { const a = R() * 6.283, d = 30 + R() * 420, x = Math.cos(a) * d, z = Math.sin(a) * d; if (ok(x, z, 8) && N(x / 70 + 9, z / 70) > 0.5) palms.push({ x, z, s: 0.7 + R() * 0.5 }); }
+  g.add(grove('palm', palms, { seed: seed + 2, detail: 'low', variants: 3 }).group);
+  // --- sandy tracks winding off through the scrub ---
+  for (let t = 0; t < 3; t++) { let x = at.x + (R() - 0.5) * 60, z = at.z - clear, a = -Math.PI / 2 + (t - 1) * 0.9; for (let i = 0; i < 60; i++) { a += (R() - 0.5) * 0.22; const nx = x + Math.cos(a) * 22, nz = z + Math.sin(a) * 22; if (nx < seaX - 40) k.box(22.5, 0.05, 4.2, 0xb8aa88, [(x + nx) / 2, 0.36, (z + nz) / 2], [0, -a, 0]); x = nx; z = nz; } }
+  // --- your own pad's ground equipment, so its apron is not a bare slab: propellant tanks on saddles
+  // with their pipe runs, a liquid-oxygen sphere, drums, a chained-off line of posts, cable trenches ---
+  if (gear) { const X = at.x, Z = at.z, W = 0xe8ecf0, ST = 0x6a6e72;
+    for (const [ox, oz, len, rad] of [[21, 15, 9, 1.5], [21, 19.5, 9, 1.5], [-6, 19, 6, 1.1]]) {
+      k.cyl(rad, rad, len, 14, W, [X + ox, rad + 1.0, Z + oz], [0, 0, Math.PI / 2]);
+      for (const s of [-1, 1]) { k.ball(rad, 1, W, [X + ox + s * len / 2, rad + 1.0, Z + oz], 0, [0.45, 1, 1]); k.box(0.5, 1.1, rad * 1.7, 0x9a968c, [X + ox + s * len * 0.3, 0.85, Z + oz]); }
+      k.cyl(0.25, 0.25, 0.8, 8, ST, [X + ox, rad * 2 + 1.3, Z + oz]); k.cyl(0.07, 0.07, len * 0.8, 6, 0xc8a030, [X + ox, rad * 2 + 1.1, Z + oz + 0.5], [0, 0, Math.PI / 2]);
+    }
+    k.ball(3.4, 2, W, [X + 24, 5.6, Z - 14]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.cyl(0.14, 0.14, 5.6, 5, ST, [X + 24 + Math.cos(a) * 2.9, 2.8, Z - 14 + Math.sin(a) * 2.9]); }
+    k.cyl(0.6, 0.6, 0.15, 12, ST, [X + 24, 9.05, Z - 14]);
+    // pipe runs on low supports from the tanks to the launch stand, and a covered cable trench to the road
+    for (const [ax, az, bx, bz] of [[16, 15, 2.5, 15], [2.5, 15, 2.5, 1.5], [21, -14, 2, -14], [2, -14, 2, -1.5]]) { const L = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax); for (const o of [0, 0.35]) k.cyl(0.1, 0.1, L, 6, o ? 0xc8a030 : 0xd8dce0, [X + (ax + bx) / 2, 0.75 + o, Z + (az + bz) / 2], [0, -a, Math.PI / 2]); for (let u = 0.1; u < 1; u += 0.2) k.box(0.5, 0.5, 0.5, 0x8a867c, [X + ax + (bx - ax) * u, 0.5, Z + az + (bz - az) * u], [0, -a, 0]); }
+    for (let i = 0; i < 14; i++) k.box(1.9, 0.06, 1.1, i % 2 ? 0x8a8a84 : 0x7c7c76, [X - 12, 0.33, Z + 1 + i * 2]);
+    for (let i = 0; i < 7; i++) { k.cyl(0.3, 0.3, 0.9, 10, [0x2a5a8a, 0xa83a2a, 0x3a3a3a][i % 3], [X + 12 + (i % 4) * 0.7, 0.75, Z + 21 + Math.floor(i / 4) * 0.7]); }
+    for (let i = 0; i <= 16; i++) { const x = X - 28 + i * 3.5; k.cyl(0.05, 0.07, 1.0, 6, i % 2 ? 0xd8b030 : 0x2a2a2a, [x, 0.8, Z + 24]); if (i < 16) k.box(3.5, 0.03, 0.03, 0xd8b030, [x + 1.75, 1.15, Z + 24]); }
+  }
+  // --- Missile Row: other pads up and down the coast ---
+  const far = [[-430, -330, 32, 0xb84a2a], [270, -470, 40, 0xb84a2a], [-140, -760, 30, 0xc8c4bc], [330, -980, 46, 0xb84a2a], [-720, -820, 36, 0xc8c4bc], [-560, 260, 34, 0xb84a2a], [300, 420, 38, 0xc8c4bc]];
+  for (const [dx, dz, h, col] of far) {
+    const x = at.x + dx, z = at.z + dz; if (x > seaX - 60) continue;
+    kc.box(70, 0.5, 60, 0xa8a49c, [x, 0.2, z]); kc.box(5, 3, 5, 0x7a7e80, [x, 1.7, z]);
+    lattice(k, x + 6, z, 7, 7, h, { step: 6, col, br: 0.16, leg: 0.4 });                      // the gantry
+    lattice(k, x - 3.5, z, 2, 2, h * 0.8, { step: 5, col: 0x8a8e92, br: 0.1, leg: 0.2 });   // the umbilical mast
+    k.box(9, 3.5, 8, 0x8a8e92, [x + 6, h + 1.7, z]); k.box(14, 0.4, 1.2, col, [x + 2, h + 3.6, z]);   // its top house and hammerhead crane
+    const bx = x - 60, bz = z + 50; kc.ball(11, 2, 0xb4b0a6, [bx, 0, bz], 0, [1, 0.5, 1]); kc.box(5, 3.4, 9, 0xa8a49c, [bx + 9, 1.5, bz]);   // the domed blockhouse
+    k.cyl(0.12, 0.12, 9, 5, 0x6a6e72, [bx, 9, bz]);
+    for (const [ox, oz] of [[-34, -34], [34, -34]]) { k.cyl(0.25, 0.4, 24, 5, 0x6a6e72, [x + ox, 12, z + oz]); k.box(3, 1.6, 0.5, 0x3a3e42, [x + ox, 24.6, z + oz], [0, Math.atan2(-ox, -oz), 0]); }
+    housePieces(k, { x: x - 30, y: 0.1, z: z + 44, w: 16, d: 9, h: 4, wall: 0xd8d4c8, roofCol: 0x8a8e8a, roof: 1.2, lo: true, yaw: R() * 0.4 });
+  }
+  // --- the lighthouse: black and white bands, a red lantern ---
+  { const x = Math.min(seaX - 90, at.x + 360), z = at.z - 170, H = 44;
+    for (let i = 0; i < 6; i++) k.cyl(3.3 - i * 0.32, 3.62 - i * 0.32, H / 6, 14, i % 2 ? 0x1c1c1e : 0xeeeae0, [x, H / 6 * (i + 0.5), z]);
+    k.cyl(2.6, 2.6, 0.4, 14, 0x2a2a2a, [x, H + 0.2, z]); k.cyl(1.3, 1.3, 2.6, 10, 0xfff0b0, [x, H + 1.7, z]); k.cyl(0.001, 1.7, 1.8, 10, 0x8a2a20, [x, H + 3.9, z]);
+    housePieces(k, { x: x + 14, y: 0.1, z: z + 6, w: 12, d: 8, h: 3.4, wall: 0xe8e4d8, roofCol: 0x8a4a3a, roof: 2.6, lo: true }); }
+  // --- the industrial area: big hangars, sheds, a water tower, a tracking dish ---
+  { const x0 = at.x - 300, z0 = at.z - 60;
+    for (const [ox, oz, w, d, h, yaw] of [[0, 0, 62, 34, 13, 0.1], [-90, -30, 62, 34, 13, 0.1], [-30, -95, 48, 26, 10, 0.1], [-150, 40, 40, 22, 8, 1.67], [60, -70, 26, 14, 6, 0.1], [-200, -90, 30, 16, 6, 1.67]]) {
+      const x = x0 + ox, z = z0 + oz; if (!ok(x, z, 30)) continue;
+      housePieces(k, { x, y: 0.1, z, w, d, h, yaw, wall: [0xe0dcd0, 0xc8ccc8, 0xd8d0c0][(R() * 3) | 0], roofCol: 0x9a9e9a, roof: d * 0.12, lo: true });
+      const c = Math.cos(yaw), s = Math.sin(yaw); k.box(w * 0.5, h * 0.78, 0.3, 0x5a6266, [x + s * (d / 2 + 0.1), h * 0.39 + 0.3, z + c * (d / 2 + 0.1)], [0, yaw, 0]);   // the great sliding doors
+      kc.box(w * 0.9, 0.3, 30, 0xa8a49c, [x + s * (d / 2 + 15), 0.15, z + c * (d / 2 + 15)], [0, yaw, 0]);
+    }
+    const wx = x0 + 70, wz = z0 + 40; if (ok(wx, wz, 10)) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.cyl(0.25, 0.25, 26, 5, 0xc8ccd0, [wx + Math.cos(a) * 5, 13, wz + Math.sin(a) * 5], [Math.sin(a) * 0.06, 0, -Math.cos(a) * 0.06]); } k.ball(7, 2, 0xd8dce0, [wx, 29, wz], 0, [1, 0.72, 1]); k.cyl(0.6, 0.6, 26, 6, 0xc8ccd0, [wx, 13, wz]); for (const y of [9, 18]) k.cyl(5.1, 5.1, 0.2, 6, 0xb8bcc0, [wx, y, wz]); }
+    const tx = at.x + 190, tz = at.z - 150; if (ok(tx, tz, 12)) { kc.box(10, 5, 10, 0xb4b0a6, [tx, 2.5, tz]); k.cyl(0.9, 1.3, 7, 8, 0xd8dce0, [tx, 8.5, tz]); const dish = new THREE.SphereGeometry(8, 14, 5, 0, Math.PI * 2, 0, 0.75); dish.translate(0, -8, 0); k.add(dish, 0xe8ecf0, [tx, 13.5, tz - 1], [2.5, 0.6, 0]); k.cyl(0.08, 0.08, 6, 4, 0x8a8e92, [tx - 1.6, 15.5, tz - 3.6], [0.9, 0.6, 0]); } }
+  // --- power poles along the road, their wires sagging between ---
+  if (road != null) for (let x = -620; x < Math.min(seaX - 30, 620); x += 34) {
+    const z = road + 7.5; k.cyl(0.13, 0.17, 9.5, 6, 0x5a4630, [x, 4.75, z]); k.box(0.12, 0.12, 2.4, 0x5a4630, [x, 8.8, z]);
+    for (const oz of [-1, 1]) { k.cyl(0.05, 0.05, 0.2, 5, 0x9ab0a8, [x, 9, z + oz]); for (let j = 0; j < 4; j++) { const u0 = j / 4, u1 = (j + 1) / 4, sag = (u) => 9 - 1.1 * 4 * u * (1 - u); k.box(8.6, 0.03, 0.03, 0x1a1a1a, [x + (u0 + u1) * 17, (sag(u0) + sag(u1)) / 2, z + oz], [0, 0, Math.atan2(sag(u1) - sag(u0), 8.5)]); } }
+  }
+  const km = k.mesh(FLAT); km.name = 'cape_far'; g.add(km);
+  const cm = texSolid(kc.mesh(FLAT), 'concrete', { scale: 4, grime: 0.3, weather: 0.35 }); cm.name = 'cape_concrete'; g.add(cm);
+  return g;
 }
