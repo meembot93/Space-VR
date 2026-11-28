@@ -258,8 +258,18 @@ export default class Gemini extends Chapter3 {
     masterAlarm(G, 1.2, 0.06);
     await D.say('ch19_09');
     // 5. The chase
+    // three days later it flies: the count, the Titan climbing away, then up in orbit behind Gemini 7
+    await this.go(D, 'pad', yawTo(bearing(TITAN_AT.x, TITAN_AT.z)), 0.8, { x: 0, z: 0 });
+    s.guide = [-7, 3.5, -10];
+    const l10 = D.sayAsync('ch19_10');
+    await this.countdown(D, 5);
+    this.titan.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 1.8, secs: 20 });
+    await l10;
+    await D.until(() => this.titan.T > 10, fast ? 3 : 16);
     s.orbit = 1; s.chase = 1; this.chaseK = 0;
-    await D.say('ch19_10');
+    await this.go(D, 'cabin', 0, 0.8, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.3, 1.9, -1.2)).toArray();
+    await D.wait(fast ? 0.3 : 2);
     if (!D.kids) {
       await D.say('ch19_11');
       await this.ask(D, 'nudge', { hint: this.hcIt.hint, deskHint: this.hcIt.deskHint, after: 1, timeout: 18 });
