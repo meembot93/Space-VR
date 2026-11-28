@@ -391,6 +391,7 @@ export default class Apollo8 extends Chapter3 {
     s.space = 0; s.lunar = 0; s.launch = 0; this.missionClock = 0;
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray();
+    await this.countdown(D, 10);
     s.launch = 1; cabinRumble(G, fast ? 8 : 26, 0.9); s.rumble = 0.008;
     await D.wait(fast ? 0.5 : 4);
     const l4 = D.sayAsync('ch21_04');
