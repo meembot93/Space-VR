@@ -33,6 +33,9 @@ import { INK } from '../era2/common.js';
 import { canvasTex, clamp, lerp, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 import { grove } from '../trees.js';
+import { holdProp } from '../people.js';
+import { wallArt, hang } from '../era3/dressing.js';
+const LIFT_Y = 2.5;   // the Explorer held over three heads on the press-room stage
 
 const M = await loadAll(['../r7', 'craft/sputnik2', 'craft/juno1', 'craft/explorer1', 'craft/vostok', 'craft/mercury', 'craft/mercury_redstone']);
 const R7 = scaled(M.r7, 30.5);
@@ -312,22 +315,38 @@ export default class Laika extends Chapter3 {
     table(k, 0, -4.6, 0, { w: 3.0, d: 0.8, cloth: 0x2a3a5a });
     for (let i = 0; i < 6; i++) k.cyl(0.02, 0.03, 0.25, 6, 0x2a2a2a, [-1.2 + i * 0.48, 0.91, -4.4]);   // microphones
     // rows of chairs for the reporters, and the reporters with their flash cameras
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) if (!(r < 1 && Math.abs(i - 4) < 2)) chair(k, -4 + i, 0.4 + r * 1.2, Math.PI, { seat: 0x3a3a4a });
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) if (Math.abs(i - 4) > 1) chair(k, -4 + i, 0.8 + r * 1.2, Math.PI, { seat: 0x3a3a4a });
     // chandeliers
     for (const x of [-3.5, 3.5]) { k.cyl(0.01, 0.01, 1.2, 4, 0x8a7a5a, [x, 4.9, -0.5]); k.cyl(0.5, 0.3, 0.3, 10, 0xd8c090, [x, 4.2, -0.5]); }
     g.add(k.mesh(FLAT));
-    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -3.2, 0, 1.2, Math.PI - 0.4, { h: 1.6 }); P.add('film_camera_tripod', 3.4, 0, 1.6, Math.PI + 0.3, { h: 1.6 }); g.add(P.build()); }
+    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -5.3, 0, 0.3, Math.atan2(-3.70, -5.30), { h: 1.6 }); P.add('film_camera_tripod', 5.3, 0, 0.5, Math.atan2(-3.90, 5.30), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
     // the three men and the satellite
     this.pickering = person(g, 'pickering', V(-1.1, 0.35, -3.35), 0.12);
     this.vanAllen = person(g, 'van_allen', V(0.05, 0.35, -3.5), 0);
     this.vb2 = person(g, 'von_braun', V(1.15, 0.35, -3.35), -0.12);
     this.people.push(this.pickering, this.vanAllen, this.vb2);
-    this.expHeld = copy(M.explorer1, envMap('room'), 1); this.expHeld.rotation.z = Math.PI / 2; this.expHeld.position.set(1.0, 1.55, -3.15); g.add(this.expHeld);
-    // the reporters: a row standing at the front with cameras raised
+    this.expHeld = copy(M.explorer1, envMap('room'), 1); this.expHeld.rotation.z = Math.PI / 2; this.expHeld.position.set(0.05, 0.99, -2.75); g.add(this.expHeld);
+    // the Explorer waits on a cradle at the front of the stage until the three men lift it
+    { const ck = new Kit(); for (const x of [-0.55, 0.65]) { ck.box(0.08, 0.5, 0.5, 0x5a3a22, [x, 0.6, -2.75]); ck.box(0.1, 0.06, 0.6, 0x3a2a1a, [x, 0.38, -2.75]); ck.box(0.1, 0.05, 0.3, 0x2a2a2a, [x, 0.87, -2.75]); } g.add(ck.mesh(FLAT)); }
+    // the reporters: six different people standing in the aisles, three with press cameras up to
+    // the eye, two taking notes, one just watching (ONE of each person, never copies)
     this.reporters = [];
-    for (let i = 0; i < 6; i++) { const P = makeFolk({ kind: i % 3 ? 'suit' : 'jacket', hat: i % 2 ? 'fedora' : 'none', coat: [0x3a3a3e, 0x5a4a3a, 0x2a3a4a, 0x4a4a42, 0x3a2a2a, 0x5a5a5a][i], seed: 100 + i, glasses: i === 2 }); const side = i < 3 ? -1 : 1, j = i % 3; P.g.position.set(side * (1.9 + j * 0.8), 0, -1.5 + j * 0.7 - (j === 1 ? 0.3 : 0)); P.g.rotation.y = Math.atan2(-P.g.position.x, -3.4 - P.g.position.z); P.look = V(0, 1.8, -3.4); P.pose = 'hold'; g.add(P.g); this.reporters.push(P); this.people.push(P); }
+    const WHO = ['reporter', 'man_suit', 'woman_office', 'man_casual', 'eng_white_shirt', 'woman_dress'], SPOT = [[-3.3, -0.9], [-2.3, -1.9], [-4.3, -2.0], [3.4, -1.0], [2.4, -1.9], [4.3, -1.9]], JOB = ['camera', 'watch', 'camera', 'camera', 'watch', 'watch'];
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = SPOT[i], P = person(g, WHO[i], V(x, 0, z), Math.atan2(-x, -3.4 - z), { pick: 0, seed: 100 + i });
+      P.look = V(0, 2.0, -3.3); P.job = JOB[i]; P.pose = P.job === 'camera' ? 'gasp' : 'idle';
+      if (P.job === 'camera') { const ck = new Kit(); ck.box(0.14, 0.11, 0.09, 0x1a1a1a, [0, 0, 0]); ck.cyl(0.035, 0.035, 0.07, 10, 0x2a2a2a, [0, 0, 0.08], [Math.PI / 2, 0, 0]); ck.cyl(0.07, 0.025, 0.05, 12, 0xd8d8d8, [0.11, 0.07, 0.02], [Math.PI / 2, 0, 0]); const w = new THREE.Group(); w.add(ck.mesh(FLAT)); holdProp(P, w, 'Right'); }
+      this.reporters.push(P); this.people.push(P);
+    }
+    // four more of the press sitting in the front row (each a different person), and the walls dressed
+    this.seated = [['woman_summer', -3], ['eng_blue_shirt', -2], ['woman_older', 2], ['eng_black', 3]].map(([who, x]) => { const P = person(g, who, V(x, 0, 0.8), Math.PI, { pick: 0 }); sit(P); P.look = V(0, 2.0, -3.3); this.people.push(P); return P; });
+    { const RM = { w: 14, d: 11 };
+      hang(g, wallArt('sign', { w: 4.2, h: 0.7, text: 'NATIONAL ACADEMY OF SCIENCES', bg: '#2a3a5a', px: 640 }), RM, 's', 0, 3.6);
+      hang(g, wallArt('clock', { w: 0.6, seed: 11 }), RM, 's', 0, 2.6);
+      for (const [sd, at, y, n] of [['e', -2.6, 2.3, 21], ['e', 0, 2.3, 22], ['e', 2.6, 2.3, 23], ['w', -2.6, 2.3, 24], ['w', 0, 2.3, 25], ['w', 2.6, 2.3, 26]]) hang(g, wallArt('photo', { w: 1.3, h: 1.0, seed: n }), RM, sd, at, y);
+      for (const sd of ['e', 'w']) hang(g, wallArt('worldmap', { w: 2.4, h: 1.2 }), RM, sd, sd === 'e' ? -4.4 : 4.4, 1.9); }
     // the flashbulbs
-    this.flashes = this.reporters.map((P) => { const f = glowSprite(0xffffff, 0.6, 0); f.position.copy(P.g.position).add(V(0, 1.65, -0.35)); g.add(f); return f; });
+    this.flashes = this.reporters.filter((P) => P.job === 'camera').map((P) => { const f = glowSprite(0xffffff, 0.6, 0); f.position.copy(P.g.position).add(V(0, 1.65, -0.35)); g.add(f); return f; });
     this.liftIt = this.touchable('lift', () => this.expHeld.getWorldPosition(_a), { hint: 'Lift it up high! Reach out and touch the satellite (TRIGGER)', deskHint: 'Click the satellite to lift it up high', r: 0.7 });
     this.addScene('press', { group: g, bounds: 4.5, indoors: true, place: { lat: 38.9, year: 1958, sunLon: 312 }, amb: 0.04, fogFar: 300,
       sky: () => { this.G.sky.set(0, -40); this.dim(0, 0.35); this.lamp.position.set(0, 4.5, -2); this.lamp.intensity = 4; this.lamp.distance = 16; this.lamp2.position.set(0, 3, 2); this.lamp2.intensity = 1.5; this.lamp2.distance = 14; },
@@ -336,9 +355,10 @@ export default class Laika extends Chapter3 {
   pressUpdate(dt, t) {
     const s = this.s;
     this.liftK = damp(this.liftK || 0, s.lift ? 1 : 0, 2.2, dt);
-    const y = lerp(1.38, 2.25, ease(this.liftK));
-    this.expHeld.position.set(0.05, y, -3.25);
-    for (const P of [this.pickering, this.vanAllen, this.vb2]) { P.pose = this.liftK > 0.5 ? 'cheer' : 'hold'; P.look = V(0, 1.6, 0.5); }
+    const e = ease(this.liftK);
+    this.expHeld.position.set(0.05, lerp(0.99, LIFT_Y, e), lerp(-2.75, -3.38, Math.min(1, e * 2.5)));
+    for (const P of [this.pickering, this.vanAllen, this.vb2]) { P.pose = this.liftK > 0.35 ? 'carry' : this.liftK > 0.03 ? 'hold' : 'idle'; P.look = this.liftK > 0.03 && this.liftK < 0.35 ? V(0, 1.0, -2.75) : V(0, 1.6, 0.5); }
+    for (const P of [...this.reporters, ...this.seated]) if (P.job !== 'camera') P.pose = s.lift ? 'cheer' : 'idle';
     // flashbulbs pop, faster when it goes up
     this.flashes.forEach((f, i) => {
       f.userData.t = (f.userData.t ?? Math.random() * 3) - dt;
@@ -486,8 +506,8 @@ export default class Laika extends Chapter3 {
     // quietly, Sputnik 2 above the Earth at sunrise
     await this.go(D, 'orbit', 0, 1.4, { x: 0, z: 0 });
     s.guide = [-1.6, 1.8, -4];
-    await D.say(this.pick(D, 'ch15_08', 'ch15_09'));
-    await D.wait(fast ? 0.3 : 2.5);
+    await D.say(this.pick(D, 'ch15_08', 'ch15_09'));   // Laika does not come home: the lament begins (js/music.js)
+    await D.wait(fast ? 0.3 : 6);
     // 4. Huntsville, Alabama
     await this.go(D, 'office', 0, 1.0, { x: 0, z: 1.2 });
     s.guide = [-1.3, 2.0, -1.2];

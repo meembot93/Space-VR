@@ -98,7 +98,13 @@ function armDirs(pose, t, ph, w) {
   const sw = Math.sin(w), b = Math.sin(t * 2.6);
   switch (pose) {
     case 'pull': return [[[0.12, -0.3 - 0.15 * b, 1], [-0.12, -0.35 - 0.15 * b, 1]]];
-    case 'cheer': return [[[-0.5, 1, 0.15], [0.5, 1, 0.15]]];
+    case 'cheer': {   // celebrating, each person their own way (never the stiff both-arms-straight-up jump)
+      const style = Math.floor(ph * 1.7) % 4, c = Math.abs(Math.sin(t * 8 + ph * 3)), p = Math.max(0, Math.sin(t * 5.5 + ph * 2)), sw2 = Math.sin(t * 3 + ph);
+      if (style === 0) return [[[-0.25, -0.62, 0.6], [0.25, -0.62, 0.6]], [[0.55 - 0.3 * c, 0.4, 1], [-0.55 + 0.3 * c, 0.4, 1]]];   // clapping
+      if (style === 1) return [[[-0.18, -1, 0.05], [0.5, 0.15 + 0.45 * p, 0.45]], [null, [0.1, 1, 0.15]]];   // a fist pumped in the air
+      if (style === 2) return [[[-0.8, 0.45, 0.2], [0.8, 0.45, 0.2]], [[-0.3 + 0.12 * sw2, 1, 0.15], [0.3 + 0.12 * sw2, 1, 0.15]]];   // both arms up, elbows bent, swaying
+      return [[[-0.3, -0.6, 0.55], [0.7, 0.4, 0.25]], [[0.4, 0.3, 1], [0.2 + 0.4 * Math.sin(t * 7 + ph), 1, 0.25]]];   // waving one arm high
+    }
     case 'point': return [[[-0.18, -1, 0.05], null]];
     case 'walk': return [[[-0.15, -1, 0.35 * sw], [0.15, -1, -0.35 * sw]], [[-0.1, -1, 0.35 * sw + 0.25], [0.1, -1, -0.35 * sw + 0.25]]];
     case 'talk': { // explaining: hands open in front, moving with the words
@@ -149,7 +155,6 @@ function poseRig(P, t, dt) {
     // (a rig's LeftArm is on the figure's own left, +x, the mirror of the stand-in's first arm)
     if (dirs[i]) _arm.set(-dirs[i][0], dirs[i][1], dirs[i][2]).normalize().transformDirection(P.inner.matrixWorld);
     else { up.getWorldPosition(_w0); _arm.subVectors(P.pointAt, _w0).normalize(); }
-    if (P.pose === 'cheer') _arm.applyAxisAngle(_w0.set(0, 0, 1).transformDirection(P.inner.matrixWorld), Math.sin(ph * 7 + i) * 0.2 * (i ? 1 : -1));
     aimBone(up, fore, _arm, 1);
     const f = fores?.[i];
     if (f) _fore.set(-f[0], f[1], f[2]).normalize().transformDirection(P.inner.matrixWorld); else _fore.copy(_arm);
@@ -160,6 +165,12 @@ function poseRig(P, t, dt) {
     const up = B[side + 'UpLeg'], low = B[side + 'Leg'], foot = B[side + 'Foot'];
     if (!up || !low) return;
     up.quaternion.copy(rest.get(up)); low.quaternion.copy(rest.get(low));
+    if (P.pose === 'cheer' && foot) {   // a bounce on bent knees (the feet stay on the ground)
+      const kb = 0.26 * (0.5 + 0.5 * Math.sin(ph * 5.2));
+      _arm.set(0, -1, kb).normalize().transformDirection(P.inner.matrixWorld); aimBone(up, low, _arm, 1);
+      _fore.set(0, -1, -kb).normalize().transformDirection(P.inner.matrixWorld); aimBone(low, foot, _fore, 1);
+      return;
+    }
     if (P.pose !== 'walk' || !foot) return;
     const s = Math.sin(w + i * Math.PI), lift = Math.max(0, Math.cos(w + i * Math.PI));
     _arm.set(0, -1, 0.42 * s).normalize().transformDirection(P.inner.matrixWorld);
@@ -170,7 +181,7 @@ function poseRig(P, t, dt) {
   // Head: turn toward whatever they're looking at (P.look), within what a neck can do
   lookHead(P, dt);
   // the "bob" for cheering and walking
-  P.inner.position.y = P.pose === 'cheer' ? Math.max(0, Math.sin(ph * 5)) * 0.12 : P.pose === 'walk' ? Math.abs(Math.sin(w)) * 0.035 : 0;
+  P.inner.position.y = P.pose === 'cheer' ? -0.9 * (P.H || 1) * (1 - 1 / Math.hypot(1, 0.26 * (0.5 + 0.5 * Math.sin(ph * 5.2)))) : P.pose === 'walk' ? Math.abs(Math.sin(w)) * 0.035 : 0;
 }
 
 // Where a person looks: P.look (a world point), or, if P.glance is on, now and then at you
@@ -274,9 +285,7 @@ export function animatePerson(P, t, dt) {
     case 'carry': set(L, -0.3, -2.7); set(R, -0.3, 2.7); break;
     case 'wave': set(L, 0, -0.08); set(R, -0.2, 2.4 + Math.sin(t * 7) * 0.4); break;
     case 'cheer': {
-      const j = Math.max(0, Math.sin(ph * 5));
-      P.inner.position.y = j * 0.12;
-      set(L, -0.2, -2.6 - Math.sin(ph * 7) * 0.2); set(R, -0.2, 2.6 + Math.sin(ph * 7 + 1) * 0.2);
+      set(L, -1.1, -0.5 - Math.abs(Math.sin(ph * 8)) * 0.3); set(R, -1.1, 0.5 + Math.abs(Math.sin(ph * 8)) * 0.3);   // clapping
       break;
     }
     default: {

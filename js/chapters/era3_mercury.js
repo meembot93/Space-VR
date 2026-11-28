@@ -94,7 +94,7 @@ export default class Mercury extends Chapter3 {
     }
     for (const P of this.snappers) { const ck = new Kit(); ck.box(0.12, 0.1, 0.09, 0x1a1a1a, [0, 0, 0]); ck.cyl(0.03, 0.03, 0.06, 10, 0x2a2a2a, [0, 0, 0.07], [Math.PI / 2, 0, 0]); ck.cyl(0.07, 0.02, 0.05, 12, 0xd8d8d8, [0.1, 0.06, 0.02], [Math.PI / 2, 0, 0]); const cam = ck.mesh(FLAT); const w = new THREE.Group(); cam.rotation.x = Math.PI / 2; w.add(cam); holdProp(P, w, 'Right'); }
     this.flashes = this.snappers.map((P) => { const f = glowSprite(0xffffff, 0.9, 0); f.position.copy(P.g.position).add(V(0, 1.7, -0.35)); g.add(f); return f; });
-    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -4.8, 0, 2.6, Math.PI - 0.5, { h: 1.6 }); P.add('film_camera_tripod', 4.8, 0, 2.8, Math.PI + 0.5, { h: 1.6 }); g.add(P.build()); }
+    if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -4.8, 0, 2.6, Math.atan2(-5.90, -4.80), { h: 1.6 }); P.add('film_camera_tripod', 4.8, 0, 2.8, Math.atan2(-6.10, 4.80), { h: 1.6 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
     this.addScene('press', { group: g, bounds: 1.0, indoors: true, place: { lat: 38.9, year: 1959, sunLon: 19 }, amb: 0.04, fogFar: 300,
       sky: () => { this.G.sky.set(140, 40); this.dim(0.5, 0.6); this.lamp.position.set(0, 4.2, -2.2); this.lamp.intensity = 3.2; this.lamp.distance = 14; this.lamp2.position.set(0, 3.6, 2.5); this.lamp2.intensity = 1.4; this.lamp2.distance = 12; },
       update: (dt, t) => {

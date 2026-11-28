@@ -30,7 +30,9 @@ const MOMENTS = {
   ch13: { line: 'ch13_01', at: 'how do you get there' },  // right at the start, dreaming of space (Meem's pick); none for Goddard or the V-2
   ch14: { when: (ch) => ch.s?.phase === 'liftoff', vol: 0.95, hold: true }, // the instant the countdown ends and the rocket lifts off (Meem's pick), on to the end
   // Era 3 (sounds/music: Claude made these with ElevenLabs Music, plan in /music/era3/ERA3_MUSIC_PLAN.md)
-  ch15: { line: 'ch15_16' },
+  // (a list = more than one moment in a chapter, in story order; `line` can be a list of ids when
+  //  Kids and Adults hear different lines.) Laika is lost: a quiet lament; then the chapter's own theme
+  ch15: [{ line: ['ch15_08', 'ch15_09'], at: 0.35, file: 'music_ch15_laika.mp3', vol: 0.6 }, { line: 'ch15_16' }],
   ch16: { line: 'ch16_13', hold: true },
   ch17: { line: 'ch17_17' },
   ch18: { line: 'ch18_11' },
@@ -92,13 +94,14 @@ export class Music {
     this.ready = fetch(DIR + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { this.files = j || {}; }).catch(() => {});
     // Note the moment's line the instant the story asks for it, so the music still starts even if
     // the line is skipped or cut short before a frame sees it playing
-    G.events.on('say', ({ id }) => { if (this.armed && this.armed.line === id) this.armed.seen = true; });
+    G.events.on('say', ({ id }) => { if (this.armed && [].concat(this.armed.line).includes(id)) this.armed.seen = true; });
   }
 
   // A chapter starts: no music yet, just get ready for its moment
   play(name) {
     this.stop(3);
-    this.armed = MOMENTS[name] ? { name, ...MOMENTS[name] } : null;
+    this.queue = [].concat(MOMENTS[name] || []).map((m) => ({ name, ...m }));   // a chapter's moments, in order
+    this.armed = this.queue.shift() || null;
     const a = this.armed;
     if (a && this.G.audio.ctx) this.ready.then(() => { const f = a.file || this.files[name]; if (f) this.preload(f); });
   }
@@ -267,13 +270,13 @@ export class Music {
       const c = G.narration.cur;
       let go = false;
       if (a.when) { const ch = G.director?.chapter; go = !!ch && !!a.when(ch); }
-      else if (c && c.id === a.line) {
+      else if (c && [].concat(a.line).includes(c.id)) {
         a.seen = true;
         let f = a.at ?? 0;
         if (typeof f === 'string') { const txt = LINES[c.id] || ''; const i = txt.indexOf(f); f = i < 0 ? 0 : i / Math.max(1, txt.length); }
         go = G.narration.progress() >= f;
       } else go = !!a.seen; // the line ended early (skipped): start now anyway
-      if (go) { this.armed = null; this.moment(a.name, a.vol, a.file, a.hold, a.then); }
+      if (go) { this.armed = this.queue?.shift() || null; this.moment(a.name, a.vol, a.file, a.hold, a.then); if (this.armed) { const f = this.armed.file || this.files[this.armed.name]; if (f) this.preload(f); } }
     }
     const c = this.cur; if (!c || !G.audio.ctx) return;
     const S = this.stingCur, talking = S ? S.duck : G.narration.cur ? (c.hold ? 0.35 : 0.7) : 1;

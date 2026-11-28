@@ -202,7 +202,7 @@ export function riceStadium(ch, name = 'stadium') {
   // the press in front of the stand, with their film cameras
   R.press = [];
   for (let i = 0; i < 4; i++) { const P = makeFolk({ kind: i % 2 ? 'shirt' : 'suit', hat: i === 1 ? 'fedora' : 'none', coat: [0xe8e8e0, 0x4a4a52, 0xe0e4e8, 0x5a4a3a][i], seed: 440 + i }); P.g.position.set(-5 + i * 3.3, 0, STAGE_Z + 6.5 + (i % 2) * 0.6); P.g.rotation.y = Math.PI; P.pose = 'hold'; P.look = V(0, 3, STAGE_Z + 1.7); g.add(P.g); R.press.push(P); }
-  if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -3.4, 0, STAGE_Z + 7.0, Math.PI, { h: 1.7 }); P.add('film_camera_tripod', 3.4, 0, STAGE_Z + 7.2, Math.PI + 0.2, { h: 1.7 }); g.add(P.build()); }
+  if (PROPS.has('film_camera_tripod')) { const P = PROPS.fresh(); P.add('film_camera_tripod', -3.4, 0, STAGE_Z + 7.0, Math.atan2(-5.30, -3.40), { h: 1.7 }); P.add('film_camera_tripod', 3.4, 0, STAGE_Z + 7.2, Math.atan2(-5.50, 3.40), { h: 1.7 });   /* (the lens is the model's -x side) */ g.add(P.build()); }
   ch.people.push(...R.press);
   ch.addScene(name, { group: g, bounds: 1.5, place: { lat: 29.7, year: 1962, sunLon: 169 }, amb: 0.3, fogFar: 2000, mist: 0.02,
     sky: () => { if (ch.s.riceDusk) { ch.G.sky.set(285, -3); ch.G.sky.setMoon(118, 12, 1.1, 0.4); } else { ch.G.sky.set(250, 48); ch.G.sky.setMoon(118, 32, 1.1, 0.4); } },
