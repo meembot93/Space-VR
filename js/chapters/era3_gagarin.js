@@ -25,7 +25,8 @@ import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
 import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breath, beep, click } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
-import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, shadeHex, rot } from '../era3/sets.js';
+import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, curtains, shadeHex, rot } from '../era3/sets.js';
+import { wallArt, hang, coatRack } from '../era3/dressing.js';
 import { vbOffice } from '../era3/places.js';
 import { redSquare, SPASS } from '../era3/redsquare.js';
 import { glowSprite, glowPoints, shimmer, whoosh, awe, rumble } from '../wow/fx.js';
@@ -54,8 +55,8 @@ export default class Gagarin extends Chapter3 {
   constructor(G) {
     super(G, 16);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { korolev: 0, wave: 0, fairing: 0, count: null, unlocked: 0, orbitT: 0, bolts: 0, envelope: 0, chute: 0, walk: 0, tumble: 0, glow: 0 });
-    this.buildNight(); this.buildPrep(); this.buildTower(); this.buildCabin(); this.buildLiftoff(); this.buildOutside(); this.buildFarm(); this.buildSquare();
+    Object.assign(this.s, { korolev: 0, peek: 0, wave: 0, fairing: 0, count: null, unlocked: 0, orbitT: 0, bolts: 0, envelope: 0, chute: 0, walk: 0, tumble: 0, glow: 0 });
+    this.buildNight(); this.buildBedroom(); this.buildPrep(); this.buildTower(); this.buildCabin(); this.buildLiftoff(); this.buildOutside(); this.buildFarm(); this.buildSquare();
     vbOffice(this, 'office', { year: 1961, sunLon: 22, boardLine: 'Mercury-Redstone: 23 days' });
     this.journal = new Journal(this, drawJournal);
     // the radio voices
@@ -74,10 +75,9 @@ export default class Gagarin extends Chapter3 {
     // the roof (a gable) and the outside walls' planks
     const roofG = new THREE.ConeGeometry(Math.hypot(W, Dp) / 2 + 0.6, 1.6, 4, 1); roofG.rotateY(Math.PI / 4); roofG.scale(W / Math.hypot(W, Dp) * 1.15, 1, Dp / Math.hypot(W, Dp) * 1.3);
     const roof = new THREE.Mesh(roofG, new THREE.MeshLambertMaterial({ color: 0x5a4a3e })); roof.position.set(cx, H + 0.8, cz); g.add(roof);
-    // inside: two iron beds, a table, a chair, a lamp
-    bed(k, cx - 1.9, cz + 0.7, Math.PI / 2, { blanket: 0x5a6a4a }); bed(k, cx - 1.9, cz - 1.2, Math.PI / 2, { blanket: 0x5a6a4a });
-    table(k, cx + 1.6, cz - 1.4, 0, { w: 0.9, d: 0.6 }); chair(k, cx + 1.6, cz - 0.8, Math.PI, {});
-    k.box(0.4, 0.5, 0.4, 0x5a3a22, [cx - 2.9, 0.25, cz - 0.25]);   // a bedside table between them
+    // seen from outside: the curtains are drawn (lamplight behind them) and the door is shut
+    { const cur = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (c) => { for (let x = 0; x < 64; x++) { const f = 0.72 + 0.28 * Math.sin(x * 0.9) ** 2; c.fillStyle = `rgb(${Math.round(232 * f)},${Math.round(170 * f)},${Math.round(92 * f)})`; c.fillRect(x, 0, 1, 64); } }) })); cur.position.set(cx - 1.0, 1.45, cz + Dp / 2 - 0.1); g.add(cur); }
+    k.box(0.9, 2.0, 0.06, 0x4a3422, [cx + 2.2, 1.0, cz + Dp / 2 - 0.02]); for (const y of [0.55, 1.5]) k.box(0.7, 0.62, 0.02, 0x5a4028, [cx + 2.2, y, cz + Dp / 2 + 0.02]); k.box(0.04, 0.12, 0.05, 0xb0a060, [cx + 1.88, 1.0, cz + Dp / 2 + 0.05]);
     // the porch: steps and a little roof on posts
     k.box(2.0, 0.2, 1.4, 0x6a4a2a, [cx + 2.2, 0.1, cz + Dp / 2 + 0.7]); for (const sx of [-1, 1]) k.box(0.1, 2.4, 0.1, 0x5a3a22, [cx + 2.2 + sx * 0.9, 1.2, cz + Dp / 2 + 1.3]);
     k.box(2.2, 0.08, 1.6, 0x4a3a2e, [cx + 2.2, 2.4, cz + Dp / 2 + 0.75], [-0.2, 0, 0]);
@@ -94,18 +94,123 @@ export default class Gagarin extends Chapter3 {
     // the rocket, far off in its lights
     this.rocketFar = copy(M.r7_vostok, envMap('night'), 0.8); this.rocketFar.position.copy(ROCKET_FAR).setY(1.3); g.add(this.rocketFar);
     for (const [x, z] of [[-60, 40], [60, 40], [0, -70]]) { const s = glowSprite(0xfff4d8, 14, 0.9); s.position.set(ROCKET_FAR.x + x, 25, ROCKET_FAR.z + z); g.add(s); }
-    // Gagarin and Titov asleep (lying on their backs under the blankets)
-    const sleeper = (model, z) => { const piv = new THREE.Group(); piv.position.set(cx - 0.95, 0.6, z); piv.rotation.y = Math.PI / 2; g.add(piv); const P = person(piv, model, V(0, 0, 0), 0); P.g.rotation.x = -Math.PI / 2; const bl = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 1.3), new THREE.MeshLambertMaterial({ color: 0x5a6a4a })); bl.position.set(cx - 1.55, 0.72, z); g.add(bl); return P; };
-    this.yuri0 = sleeper('gagarin', cz + 0.7); this.gherman0 = sleeper('titov', cz - 1.2);
-    this.korolev = person(g, 'korolev', V(9, 0, 3), -Math.PI / 2);
-    this.people.push(this.yuri0, this.gherman0, this.korolev);
+    // the rest of the little settlement: the neighbours' houses, birches, a fence, poles to the pad
+    if (PROPS.has('house_log')) { const P = PROPS.fresh(); P.add('house_log', -15, 0, -15, 0.3, { h: 5.5 }); P.add('house_log', 16, 0, -22, -0.4, { h: 5.5 }); P.add('house_log', -30, 0, 6, 1.4, { h: 5.5 }); if (PROPS.has('soviet_truck')) P.add('soviet_truck', 12.5, 0, -6.5, 0.5); g.add(P.build()); }
+    { const r = rng(77), sp = []; for (const [x, z] of [[-5.5, -8], [-7, -3.5], [5.5, -10.5], [-10, -11], [9, -13], [-4.5, 5], [-12, 2], [19, -8], [-21, -9], [8, 7.5], [-8, -19], [3, -16]]) sp.push({ x, y: 0, z, s: 0.8 + r() * 0.35, yaw: r() * 6 }); g.add(grove('birch', sp, { seed: 62, detail: 'mid', variants: 4, height: 9 }).group); }
+    { const fk = new Kit(); for (let i = 0; i < 22; i++) { const x = -9 + i * 1.0; fk.box(0.09, 1.0, 0.09, 0x5a4630, [x, 0.5, 4.2]); if (i < 21) for (const y of [0.35, 0.8]) fk.box(1.0, 0.09, 0.03, 0x6a5238, [x + 0.5, y, 4.2]); }
+      for (let i = 0; i < 9; i++) { const x = 14 + i * 34, z = 2 - i * 60; fk.cyl(0.09, 0.12, 7.5, 6, 0x3a2e22, [x, 3.75, z]); fk.box(1.5, 0.1, 0.1, 0x3a2e22, [x, 7.1, z], [0, 0.5, 0]); }
+      g.add(fk.mesh(FLAT)); }
+    this.nightG = g;
+    this.korolev = person(g, 'korolev', V(2.2, 0.2, cz + Dp / 2 + 0.7), 0);
+    this.people.push(this.korolev);
     this.addScene('night', { group: g, bounds: 2.5, place: { lat: 45.9, year: 1961, sunLon: 22 }, amb: 0.35, fogFar: 3500,
-      sky: () => { this.G.sky.set(330, -32); this.G.sky.setMoon(250, 22, 1, 0.12); this.lamp2.position.set(cx - 0.6, 2.2, cz + 0.4); this.lamp2.intensity = 1.6; this.lamp2.distance = 7; this.lamp.position.set(6, 3.3, -1); this.lamp.intensity = 1.0; this.lamp.distance = 10; },
+      sky: () => { this.G.sky.set(330, -32); this.G.sky.setMoon(250, 22, 1, 0.12); this.lamp2.position.set(cx + 2.2, 2.2, cz + Dp / 2 + 1.0); this.lamp2.intensity = 1.2; this.lamp2.distance = 7; this.lamp.position.set(6, 3.3, -1); this.lamp.intensity = 1.0; this.lamp.distance = 10; },
       update: (dt, t) => {
         const K = this.korolev, s = this.s;
-        if (s.korolev === 1) { const to = V(1.6, 0, 1.2), d = _a.subVectors(to, K.g.position).setY(0), L = d.length(); if (L > 0.1) { K.pose = 'walk'; K.g.position.addScaledVector(d.normalize(), Math.min(L, 0.7 * dt)); K.g.rotation.y = Math.atan2(d.x, d.z); } else { s.korolev = 2; K.pose = 'idle'; } }
+        if (s.korolev === 1) { const to = V(1.6, 0, 1.2), d = _a.subVectors(to, K.g.position).setY(0), L = d.length(); K.g.position.y = Math.max(0, K.g.position.y - 0.25 * dt); if (L > 0.1) { K.pose = 'walk'; K.g.position.addScaledVector(d.normalize(), Math.min(L, 0.7 * dt)); K.g.rotation.y = Math.atan2(d.x, d.z); } else { s.korolev = 2; K.pose = 'idle'; } }
         if (s.korolev >= 2) { K.g.rotation.y = damp(K.g.rotation.y, Math.atan2(ROCKET_FAR.x - K.g.position.x, ROCKET_FAR.z - K.g.position.z), 1.5, dt); K.look = ROCKET_FAR.clone().setY(30); }
         if (s.korolev === 3) K.pose = 'talk';
+      } });
+  }
+
+  // ---------- 1a. Inside the cottage: the two pilots asleep ----------
+  buildBedroom() {
+    const g = new THREE.Group(), k = new Kit(), W = 5.0, Dp = 4.4, H = 2.55, r = rng(161);
+    const R = room(W, Dp, H, { floor: surfMat('boards', '#8a6a48'), wall: surfMat('plaster', '#b8b89c'), ceil: surfMat('plaster', '#d0c8b4'), windows: [{ side: 'n', at: -0.82, y: 1.0, w: 1.0, h: 1.05 }], doors: [{ side: 'e', at: -1.15, w: 0.9, h: 2.0 }], skirt: 0x4a3422, frame: 0xe0d8c0 });
+    g.add(R.group);
+    // wood panelling to chair-rail height, as in the real cottage
+    { const pm = surfMat('boards', '#6a4c30'); for (const [w, x, z, yaw] of [[W, 0, Dp / 2 - 0.02, Math.PI], [Dp, -W / 2 + 0.02, 0, Math.PI / 2], [1.2, -1.95, -Dp / 2 + 0.02, 0], [2.6, 1.2, -Dp / 2 + 0.02, 0], [2.6, W / 2 - 0.02, 0.9, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.95), pm); m.position.set(x, 0.475, z); m.rotation.y = yaw; g.add(m); } }
+    // the hall beyond the door: a lit wall, the door standing open into the room
+    k.box(0.06, 2.3, 2.4, 0xd8c8a0, [W / 2 + 1.35, 1.15, -1.15]); k.box(1.4, 0.05, 2.4, 0x6a5238, [W / 2 + 0.7, 0.0, -1.15]); k.box(1.4, 0.05, 2.4, 0xc8c0a8, [W / 2 + 0.7, 2.3, -1.15]);
+    for (const sz of [-1, 1]) k.box(1.4, 2.3, 0.06, 0xcfc09a, [W / 2 + 0.7, 1.15, -1.15 + sz * 1.2]);
+    k.box(0.05, 1.98, 0.88, 0x5a4028, [W / 2 - 0.42, 0.99, -1.62], [0, -1.25, 0]);   // the door leaf, swung in
+    // the two iron beds, heads to the window wall
+    const MT = 0.56;   // the top of the mattress
+    const blanketTex = (col, stripe) => canvasTex(128, 256, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '255,255,240' : '0,0,0'},${0.03 + r() * 0.05})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1); } c.fillStyle = stripe; for (const y of [196, 210, 224]) c.fillRect(0, y, w, 6); c.fillStyle = '#ece6d6'; c.fillRect(0, 0, w, 20); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, 20, w, 2); });
+    const ironBed = (x, z) => {
+      const fr = 0x2e3230;
+      for (const sx of [-1, 1]) { k.cyl(0.02, 0.02, 1.05, 6, fr, [x + sx * 0.45, 0.525, z - 1.0]); k.cyl(0.02, 0.02, 0.78, 6, fr, [x + sx * 0.45, 0.39, z + 1.0]); k.box(0.03, 0.05, 2.0, fr, [x + sx * 0.45, 0.36, z]); k.cyl(0.03, 0.03, 0.03, 6, 0xb09a50, [x + sx * 0.45, 1.06, z - 1.0]); }
+      for (const [zz, hh] of [[-1.0, 1.0], [1.0, 0.74]]) { k.box(0.9, 0.025, 0.025, fr, [x, hh, z + zz]); k.box(0.9, 0.025, 0.025, fr, [x, 0.45, z + zz]); for (let i = -2; i <= 2; i++) k.cyl(0.008, 0.008, hh - 0.45, 5, fr, [x + i * 0.15, (hh + 0.45) / 2, z + zz]); }
+      k.box(0.88, 0.06, 1.96, 0x4a4438, [x, 0.36, z]);                // the springs' frame
+      k.box(0.86, 0.15, 1.92, 0xddd6c4, [x, MT - 0.075, z]);          // the mattress in its sheet
+    };
+    // a pillow with the dent of a head in it
+    const pillow = (x, z) => {
+      const geo = new THREE.SphereGeometry(1, 22, 12), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { let X = p.getX(i) * 0.31, Y = p.getY(i), Z = p.getZ(i) * 0.2; const sq = Math.sign(Y) * Math.pow(Math.abs(Y), 0.6) * 0.07; Y = sq + (Y > 0 ? -0.05 * Math.exp(-(X * X + Z * Z) / 0.011) : 0); p.setXYZ(i, X, Y, Z); }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xefe9da })); m.position.set(x, MT + 0.045, z - 0.74); g.add(m);
+    };
+    // a wool blanket lying over the sleeper: it follows the chest, the legs and the feet, and hangs over the bed's sides
+    const blanket = (x, z, tex) => {
+      const NX = 22, NZ = 30, geo = new THREE.PlaneGeometry(1, 1, NX, NZ), p = geo.attributes.position;
+      const sm = (a, b, v) => { v = clamp01((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) * 2, v = 0.5 - p.getY(i);                  // u -1..1 across, v 0 (chest) .. 1 (foot)
+        const lz = -0.6 + v * 1.57, ax = Math.abs(u) * 0.6;            // metres along the bed, and out from its middle
+        const half = lerp(0.34, 0.17, sm(0.1, 0.55, lz));               // how wide the body is here
+        const top = 0.115 + 0.04 * (0.85 - lz) + lerp(0.15, 0.085, sm(-0.4, 0.45, lz)) + 0.13 * Math.exp(-((lz - 0.8) ** 2) / 0.012) + 0.1 * Math.exp(-((lz + 0.02) ** 2) / 0.05) + 0.03;
+        let y = MT + 0.02 + (top - 0.02) * (1 - sm(half * 0.55, half + 0.14, ax)) + 0.006 * Math.sin(lz * 23 + u * 5) * (1 - v * 0.5);
+        let X = u * 0.6;
+        if (ax > 0.445) { y = MT + 0.02 - (ax - 0.445) * 2.4 - 0.02 * Math.sin(lz * 9 + x); X = Math.sign(u) * (0.445 + (ax - 0.445) * 0.22 + 0.012); }   // over the side
+        if (v > 0.97) y = Math.min(y, MT + 0.03);                      // tucked in at the foot
+        p.setXYZ(i, X, y, lz);
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(x, 0, z); g.add(m); return m;
+    };
+    const BX = [-1.72, 0.08], BZ = -1.15;
+    for (const x of BX) { ironBed(x, BZ); pillow(x, BZ); }
+    this.blankets = [blanket(BX[0], BZ, blanketTex('#5c6650', '#3e4636')), blanket(BX[1], BZ, blanketTex('#6a5a4a', '#463a30'))];
+    // Gagarin and Titov asleep on their backs: heads on the pillows, the blankets up to their chests
+    const sleeper = (model, x) => { const piv = new THREE.Group(); piv.position.set(x, MT + 0.115, BZ + 0.85); g.add(piv); const P = person(piv, model, V(0, 0, 0), 0); P.g.rotation.x = -Math.PI / 2 + 0.04; P.asleep = true; return P; };
+    this.yuri0 = sleeper('gagarin', BX[0]); this.gherman0 = sleeper('titov', BX[1]);
+    // between the beds: a little table, a lamp turned low, an alarm clock, a glass of water
+    k.box(0.5, 0.04, 0.42, 0x5a3e26, [-0.82, 0.6, -1.9]); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(0.04, 0.6, 0.04, 0x4a3220, [-0.82 + sx * 0.21, 0.3, -1.9 + sz * 0.17]); k.box(0.46, 0.03, 0.38, 0x4a3220, [-0.82, 0.22, -1.9]);
+    k.cyl(0.05, 0.07, 0.02, 10, 0x6a5a30, [-0.94, 0.63, -1.95]); k.cyl(0.012, 0.012, 0.2, 6, 0x6a5a30, [-0.94, 0.73, -1.95]);
+    k.cyl(0.045, 0.05, 0.09, 12, 0x8a8a84, [-0.68, 0.665, -1.84], [Math.PI / 2, 0, 0]); k.cyl(0.03, 0.033, 0.1, 10, 0xc8d8dc, [-0.7, 0.67, -2.0]);
+    { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.14, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xe0a85a, side: THREE.DoubleSide })); sh.position.set(-0.94, 0.88, -1.95); g.add(sh); this.bedGlow = glowSprite(0xffc070, 0.7, 0.4); this.bedGlow.position.set(-0.94, 0.86, -1.95); g.add(this.bedGlow); }
+    // a chair by each bed with tomorrow's clothes folded on it, boots under it
+    const clothesChair = (x, z, yaw) => {
+      chair(k, x, z, yaw, {});
+      const P = (lx, ly, lz) => rot(x, z, yaw, lx, ly, lz), ry = [0, yaw, 0];
+      k.box(0.34, 0.05, 0.3, 0x56603c, P(0, 0.49, 0), ry); k.box(0.32, 0.04, 0.28, 0x4c5636, P(0.01, 0.535, 0.01), ry); k.box(0.3, 0.03, 0.24, 0xd8d4c8, P(-0.01, 0.57, 0), ry);   // tunic, breeches, shirt
+      k.cyl(0.13, 0.13, 0.035, 14, 0x4c5636, P(0, 0.61, 0)); k.cyl(0.1, 0.11, 0.05, 14, 0x56603c, P(0, 0.64, 0.01)); k.box(0.16, 0.012, 0.07, 0x1a1a1a, P(0, 0.615, 0.13), ry);   // the cap with its peak
+      for (const sx of [-0.09, 0.09]) { k.cyl(0.05, 0.055, 0.36, 8, 0x16140f, P(sx, 0.18, 0.42)); k.box(0.09, 0.07, 0.2, 0x16140f, P(sx, 0.035, 0.5), ry); }
+    };
+    clothesChair(-2.12, 0.35, 0.5); clothesChair(0.75, 0.3, -0.5);
+    rug(k, -0.82, -0.6, 0, { w: 1.1, d: 1.9, col: 0x7a3428 });
+    // a table by the east wall: the alarm set, a carafe, papers, the flight plan
+    table(k, 1.75, 1.2, Math.PI / 2, { w: 1.0, d: 0.6 }); chair(k, 1.2, 1.2, Math.PI / 2, {});
+    k.cyl(0.05, 0.065, 0.2, 10, 0xb8c8cc, [1.85, 0.87, 0.95]); k.cyl(0.03, 0.03, 0.09, 8, 0xc8d8dc, [1.7, 0.81, 1.05]); k.box(0.3, 0.012, 0.22, 0xe8e2d0, [1.72, 0.77, 1.4], [0, 0.3, 0]); k.box(0.26, 0.02, 0.2, 0x7a2a22, [1.82, 0.78, 1.55], [0, -0.2, 0]);
+    if (PROPS.has('tiled_stove')) { const P = PROPS.fresh(); P.add('tiled_stove', -2.05, 0, 1.75, Math.PI / 2, { h: 2.1 }); g.add(P.build()); }
+    coatRack(k, 2.15, -0.2, { coats: [0x5a5a4a, 0x4a4e42] });
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.box(0.075, 1.5, 0.035, shadeHex(0xb8a070, 0.85 + (i % 2) * 0.18), [-0.82 + sx * (0.56 + i * 0.068), 1.5, -Dp / 2 + 0.1 + (i % 2) * 0.03]);
+    k.cyl(0.012, 0.012, 1.7, 6, 0x6a5a30, [-0.82, 2.27, -Dp / 2 + 0.11], [0, 0, Math.PI / 2]);
+    g.add(k.mesh(FLAT));
+    hang(g, wallArt('clock', { w: 0.34 }), { w: W, d: Dp }, 'n', 1.0, 1.85); hang(g, wallArt('calendar', { w: 0.4, h: 0.55, seed: 5 }), { w: W, d: Dp }, 'w', 0.2, 1.6); hang(g, wallArt('photo', { w: 0.42, h: 0.54, seed: 9 }), { w: W, d: Dp }, 'n', 1.75, 1.55);
+    // out of the window: the night steppe, and the rocket standing in its floodlights
+    { const out = new THREE.Group(), ok = new Kit(), at = V(-62, 0, -200);
+      const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, 900), new THREE.MeshBasicMaterial({ color: 0x1c1d1a })); gr.rotation.x = -Math.PI / 2; gr.position.set(0, -0.35, -Dp / 2 - 451); out.add(gr);
+      for (const [x, z] of [[-42, 30], [42, 30], [0, -50]]) { floodTower(ok, at.x + x, at.z + z, Math.atan2(-x, -z), 24); const sp = glowSprite(0xfff4d8, 9, 0.9); sp.position.set(at.x + x, 25, at.z + z); out.add(sp); }
+      lattice(ok, at.x + 9, at.z, 5, 5, 34, { step: 3.4 }); out.add(ok.mesh(FLAT));
+      const rk = copy(M.r7_vostok, envMap('day'), 1.0); rk.position.copy(at).setY(1.3); out.add(rk);
+      { const pool = new THREE.Mesh(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ color: 0x5a5646 })); pool.rotation.x = -Math.PI / 2; pool.position.set(at.x, -0.3, at.z); out.add(pool); }
+      const halo = glowSprite(0xdfe8ff, 70, 0.22); halo.position.set(at.x, 20, at.z); out.add(halo);
+      g.add(out); }
+    this.bedroomG = g;
+    this.people.push(this.yuri0, this.gherman0);
+    this.DOOR = V(W / 2 - 0.25, 0, -1.15);
+    this.addScene('bedroom', { group: g, bounds: 0.9, indoors: true, place: { lat: 45.9, year: 1961, sunLon: 22 }, amb: 0.02, fogFar: 3000,
+      sky: () => { this.G.sky.set(330, -32); this.G.sky.setMoon(340, 16, 1, 0.12); this.lamp2.position.set(-0.94, 1.0, -1.8); this.lamp2.intensity = 0.75; this.lamp2.distance = 5.5; this.lamp.position.set(W / 2 + 0.6, 1.9, -1.15); this.lamp.intensity = 1.5; this.lamp.distance = 6; },
+      update: (dt, t) => {
+        const K = this.korolev, s = this.s;
+        this.blankets[0].scale.y = 1 + 0.012 * Math.sin(t * 1.25); this.blankets[1].scale.y = 1 + 0.012 * Math.sin(t * 1.1 + 2);
+        this.bedGlow.material.opacity = 0.36 + 0.04 * Math.sin(t * 7.3) * Math.sin(t * 2.1);
+        if (K.g.parent !== g) return;
+        K.look = s.peek === 2 ? null : V(-0.8, 0.8, -1.4);
+        if (s.peek === 2) { if (walkToward(K, W / 2 + 1.0, -1.15, dt, { speed: 0.55, stop: 0.12 })) s.peek = 3; }
+        else K.pose = 'idle';
       } });
   }
 
@@ -166,24 +271,44 @@ export default class Gagarin extends Chapter3 {
       const skin = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.345, 5.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: skinT, roughness: 0.55, metalness: 0.15 })); skin.position.set(0, DECK + 1.2, 0); g.add(skin);
       const hk = new Kit(), HX = 1.36, HY = DECK + 1.05;
       hk.cyl(0.52, 0.52, 0.07, 28, 0x8a8e90, [HX, HY, 0], [0, 0, Math.PI / 2]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; hk.cyl(0.022, 0.022, 0.05, 6, 0x4a4e50, [HX + 0.04, HY + Math.cos(a) * 0.47, Math.sin(a) * 0.47], [0, 0, Math.PI / 2]); }
-      hk.cyl(0.5, 0.5, 0.06, 28, 0xc8ccc8, [HX + 0.45, HY - 0.05, -0.95], [0.5, 0.9, Math.PI / 2]); hk.cyl(0.03, 0.03, 0.5, 6, 0x6a6e70, [HX + 0.2, HY, -0.62], [Math.PI / 2, 0.5, 0]);     // the hatch cover swung aside on its arm
+// the hatch cover on its hinge arm: shut to begin with, the pad technician swings it open for him
+      { const ck = new Kit(); ck.cyl(0.5, 0.5, 0.06, 28, 0xc8ccc8, [0.05, 0, 0.55], [0, 0, Math.PI / 2]); ck.cyl(0.42, 0.42, 0.03, 24, 0x9a9e9c, [0.0, 0, 0.55], [0, 0, Math.PI / 2]); ck.cyl(0.1, 0.1, 0.05, 12, 0x6a6e70, [0.1, 0, 0.55], [0, 0, Math.PI / 2]); ck.box(0.03, 0.03, 0.34, 0x4a4e50, [0.13, 0, 0.55]);
+        for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; ck.cyl(0.02, 0.02, 0.03, 6, 0x4a4e50, [0.09, Math.cos(a) * 0.46, 0.55 + Math.sin(a) * 0.46], [0, 0, Math.PI / 2]); }
+        ck.box(0.05, 0.07, 0.5, 0x6a6e70, [0.1, 0, 0.2]); ck.cyl(0.035, 0.035, 0.3, 8, 0x4a4e50, [0.06, 0, 0]);
+        this.hatchCover = new THREE.Group(); this.hatchCover.add(ck.mesh(FLAT)); this.hatchCover.position.set(HX + 0.02, HY, -0.55); g.add(this.hatchCover); }
+      hk.box(0.62, 0.3, 1.0, 0x6a6e70, [1.72, DECK + 0.15, 0]); hk.box(0.3, 0.15, 1.0, 0x6a6e70, [2.16, DECK + 0.075, 0]);     // the steps up to the hatch
       for (const [dy, dz] of [[1.9, 0.7], [1.9, -0.7], [-1.2, 0.9]]) { hk.box(0.14, 0.3, 0.22, 0x5a5e60, [HX + 0.02, HY + dy, dz]); hk.cyl(0.035, 0.035, 2.4, 6, 0x1a1a1a, [HX + 1.2, HY + dy - 0.2, dz], [0, 0, Math.PI / 2 - 0.15]); }
       hk.box(0.05, 0.34, 0.5, 0xc02018, [HX, HY - 1.7, 0.2]); hk.box(0.02, 0.6, 0.06, 0xc02018, [HX + 0.04, HY - 2.1, 0.2]);
       g.add(hk.mesh(FLAT)); }
     const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.45, 28), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#0c0e0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.42, 4, w * 0.5, h * 0.5, w * 0.5); gl.addColorStop(0, '#5a5a48'); gl.addColorStop(1, '#0c0e0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3e34'; c.fillRect(w * 0.28, h * 0.5, w * 0.44, h * 0.4); c.fillStyle = '#6a5a3a'; c.fillRect(w * 0.33, h * 0.42, w * 0.34, h * 0.12); c.fillStyle = '#1a1c1a'; c.fillRect(w * 0.12, h * 0.2, w * 0.3, h * 0.2); for (let i = 0; i < 10; i++) { c.fillStyle = ['#e8c040', '#40d060', '#e04030'][i % 3]; c.fillRect(w * 0.15 + (i % 5) * w * 0.05, h * 0.24 + Math.floor(i / 5) * h * 0.08, 6, 6); } }) })); hatch.position.set(1.4, DECK + 1.05, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
     this.crowd = new Crowd(rows({ x0: 4, x1: 16, z0: 14, rows: 3, yaw: Math.PI, seed: 3 }), { seed: 9, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd.group); this.crowd.look = V(2, DECK, 0);
     this.yuri2 = person(g, 'gagarin', V(7.2, DECK, 0.3), -Math.PI / 2);
-    this.tech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0x3a4a5a, seed: 210 }); this.tech.g.position.set(2.2, DECK, -1.0); this.tech.g.rotation.y = 0.4; g.add(this.tech.g);
+    this.tech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0x3a4a5a, seed: 210 }); this.tech.g.position.set(2.62, DECK, -1.25); this.tech.g.rotation.y = Math.atan2(1.6 - 2.62, -0.7 + 1.25); g.add(this.tech.g);
     this.people.push(this.yuri2, this.tech);
     this.addScene('tower', { group: g, bounds: 1.2, height: () => DECK, place: { lat: 45.9, year: 1961, sunLon: 22 }, amb: 0.7, fogFar: 5000, mist: 0.02,
       sky: () => { this.G.sky.set(110, 18); },
       update: (dt, t) => {
         const s = this.s, Y = this.yuri2;
         this.crowd.update(t, dt, s.wave >= 2 ? 'wave' : 'idle');
-        if (s.wave === 1) { const d = _a.set(2.0 - Y.g.position.x, 0, 0.2 - Y.g.position.z), L = d.length(); if (L > 0.1) { Y.pose = 'walk'; Y.g.position.addScaledVector(d.normalize(), Math.min(L, 1.0 * dt)); Y.g.rotation.y = Math.atan2(d.x, d.z); } else { s.wave = 2; } }
+const HY = DECK + 1.05;
+        // the technician swings the hatch cover open as Gagarin comes along the walkway, and shut again behind him
+        const open = s.wave >= 1 && s.wave < 5;
+        this.hatchOpen = clamp((this.hatchOpen || 0) + (open ? dt / 2.6 : -dt / 1.8), 0, 1); this.hatchCover.rotation.y = ease(this.hatchOpen) * 2.0;
+        const busy = (open && this.hatchOpen < 1) || (s.wave >= 5 && s.wave < 7);
+        this.tech.pose = busy ? 'work' : 'idle';
+        if (s.wave === 5 && this.hatchOpen <= 0) s.wave = 6;
+        if (s.wave === 1) { if (walkToward(Y, 3.1, 0.2, dt, { speed: 1.0, stop: 0.1 })) s.wave = 2; }
         if (s.wave === 2) { Y.pose = 'wave'; Y.g.rotation.y = damp(Y.g.rotation.y, 0.6, 3, dt); Y.look = V(12, 0, 22); }
-        if (s.wave === 3) { Y.pose = 'walk'; Y.g.rotation.y = -Math.PI / 2; Y.g.position.x = Math.max(1.3, Y.g.position.x - dt * 0.6); if (Y.g.position.x <= 1.35) Y.g.visible = false; }
-        this.tech.look = Y.g.getWorldPosition(_b).setY(DECK + 1.6);
+        if (s.wave === 3) { Y.look = null; if (this.hatchOpen >= 1 && walkToward(Y, 2.2, 0, dt, { speed: 0.8, stop: 0.08 })) { s.wave = 4; this.climbT = 0; } else if (this.hatchOpen < 1) Y.pose = 'idle'; }
+        if (s.wave === 4) {
+          // up the two steps, hands on the rim, then head and shoulders in through the round hatch and the legs after
+          const c = this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.4 : 4.2)), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.42 * e;
+          Y.pose = c < 0.25 ? 'walk' : 'hold'; Y.g.rotation.order = 'YXZ'; Y.g.rotation.y = -Math.PI / 2; Y.g.rotation.x = ph;
+          const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.02, e);
+          Y.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, 0);
+          if (c >= 1) { Y.g.visible = false; s.wave = 5; }
+        }
+        this.tech.look = busy ? null : Y.g.getWorldPosition(_b).setY(DECK + 1.6);
       } });
   }
 
@@ -412,12 +537,19 @@ export default class Gagarin extends Chapter3 {
   // ---------- The story ----------
   async run(D) {
     const G = this.G, s = this.s, fast = this.fast;
-    // 1. Night, the cottage
-    await this.go(D, 'night', 0, 0.1, { x: -0.6, z: -0.6 });
-    s.guide = [-3.6, 2.6, -3.0];
+    // 1. Night, the cottage: inside, the two pilots asleep, and Korolev looking in on them from the door
+    { const K = this.korolev; this.bedroomG.add(K.g); K.g.position.copy(this.DOOR); K.g.rotation.y = -Math.PI / 2 - 0.25; K.pose = 'idle'; s.peek = 1; }
+    await this.go(D, 'bedroom', 0, 0.1, { x: 0.35, z: 1.55 });
+    s.guide = [1.3, 2.0, -1.3];
     await D.say('ch16_01');
+    const l2 = D.sayAsync('ch16_02');
+    await D.cue('fly tomorrow'); s.peek = 2;                      // he turns away, back down the hall
+    await D.cue('outside');
+    // ...and outside, under the stars: he comes down off the porch and stands looking at the rocket
+    { const K = this.korolev; this.nightG.add(K.g); K.g.position.set(2.2, 0.2, -3.8); K.g.rotation.y = 0; K.look = null; }
+    await this.go(D, 'night', 0, 0.6, { x: -0.6, z: -0.6 });
     s.korolev = 1; s.guide = [3.5, 2.4, -0.6];
-    await D.say('ch16_02');
+    await l2;
     await D.until(() => s.korolev >= 2, fast ? 1 : 12);
     s.korolev = 3; await D.say('ch16_03'); s.korolev = 2;
     // 2. Morning: the doctors, the orange suits
@@ -429,7 +561,9 @@ export default class Gagarin extends Chapter3 {
     s.wave = 1; s.guide = [3.4, DECK + 2.6, -1.4];
     const l5 = D.sayAsync('ch16_05');
     await D.cue('Then he climbs'); s.wave = 3;
-    await l5; await D.until(() => !this.yuri2.g.visible, fast ? 1 : 6);
+    await l5; await D.until(() => s.wave >= 6, fast ? 2 : 14);
+    for (let i = 0; i < 4; i++) { clank(G, null, 0.3); await D.wait(fast ? 0.05 : 0.45); }      // the first of the bolts go on
+    s.wave = 7;
     // 4. Inside Vostok
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.2, 1.6, -1.6)).toArray();
@@ -451,7 +585,7 @@ export default class Gagarin extends Chapter3 {
     clearInterval(this.boltTimer);
     await D.say('ch16_09');
     // the count: ten seconds on the panel's clock
-    for (let n = fast ? 3 : 10; n >= 1; n--) { s.count = n; D.hint(String(n), 1.05); beep(G, null, 0.07, n <= 3 ? 990 : 660, 0.1); if (n === 3) { cabinRumble(G, 8, 0.35); s.rumble = 0.002; } await D.wait(fast ? 0.05 : 1); }
+    await this.countdown(D, 10, { voice: 'ru', each: (n) => { s.count = n; if (n === 3) { cabinRumble(G, 8, 0.35); s.rumble = 0.002; } } });
     s.count = null; G.ui.showHint(''); this.launchClock = 0; s.shaking = 1; s.rumble = 0.005; this.shake(0.01, 2);
     staticBurst(G, 0.3, 0.12);
     await D.say('ch16_10');

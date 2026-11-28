@@ -57,6 +57,7 @@ Put the clips in your project folder under `narration/fl3`, `narration/ch15`, `n
 | ch15_15b | Astra (NEW, v86) | And look who is at the window. Belka, and Strelka, watching the whole world go by. |
 | ch15_16 | Astra | And then... a striped parachute, opening in the sunrise. Belka and Strelka are coming home. The first living things ever to return safely from orbit. |
 | ch15_16b | Astra (NEW, v86) | The recovery team comes running. Off comes the hatch... and there they are. Two wagging tails, safe and sound. |
+| ch15_16c | Astra (Adults only) (NEW, v92) | They could use a hand. Reach out, take hold of the hatch, and pull. |
 | ch15_17 | Astra | Strelka later had puppies. One of them, named Pushinka, was sent as a gift to the daughter of the American president. |
 | ch15_18 | Astra | January 1961. In America, a chimpanzee named Ham rides a rocket up into space and back, and is pulled out of the sea, hungry but fine. He gets an apple for his trouble. |
 | ch15_18a | Astra (NEW, v86) | There he is, at his little window. Ham has a job up here: when the blue light blinks, pull the lever. He gets it right nearly every time. |
@@ -474,6 +475,35 @@ The problem board: whenever Astra says "Problem one", "Problem two" and so on, a
 | ch35_17 | Astra | Korolev and von Braun. Two chief designers who never met. Their rockets carried the first satellite, the first people, and the first footsteps on the Moon. And now their two ships fly as one. |
 | ch35_18 | Astra | The race was over. Now people would have to learn something new: how to live in space. |
 | ch35_19 | Astra | And that's the next part of our story. |
+
+## Launch countdowns (files cd1_.. and cd2_..) (NEW, v92)
+
+One short clip per number, each under a second, said firmly like a launch controller. They are reused at every launch: Russian for Gagarin, Tereshkova's and the Soyuz launches, English for Ham, Shepard, Glenn, Gemini, Apollo 8 and the last Apollo. Put them in `narration/cd`.
+
+| # | Speaker | Line |
+|---|---|---|
+| cd1_10 | Russian launch controller (Russian) | Десять (desyat) |
+| cd1_09 | Russian launch controller (Russian) | Девять (devyat) |
+| cd1_08 | Russian launch controller (Russian) | Восемь (vosem) |
+| cd1_07 | Russian launch controller (Russian) | Семь (sem) |
+| cd1_06 | Russian launch controller (Russian) | Шесть (shest) |
+| cd1_05 | Russian launch controller (Russian) | Пять (pyat) |
+| cd1_04 | Russian launch controller (Russian) | Четыре (chetyre) |
+| cd1_03 | Russian launch controller (Russian) | Три (tri) |
+| cd1_02 | Russian launch controller (Russian) | Два (dva) |
+| cd1_01 | Russian launch controller (Russian) | Один (odin) |
+| cd1_00 | Russian launch controller (Russian) | Подъём! (Podyom! = Lift-off!) |
+| cd2_10 | American launch controller | Ten |
+| cd2_09 | American launch controller | Nine |
+| cd2_08 | American launch controller | Eight |
+| cd2_07 | American launch controller | Seven |
+| cd2_06 | American launch controller | Six |
+| cd2_05 | American launch controller | Five |
+| cd2_04 | American launch controller | Four |
+| cd2_03 | American launch controller | Three |
+| cd2_02 | American launch controller | Two |
+| cd2_01 | American launch controller | One |
+| cd2_00 | American launch controller | Liftoff! |
 
 ## Lines by speaker
 

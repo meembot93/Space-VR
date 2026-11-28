@@ -201,6 +201,7 @@ export const LINES = {
   ch15_15b: "And look who is at the window. Belka, and Strelka, watching the whole world go by.",
   ch15_16: "And then... a striped parachute, opening in the sunrise. Belka and Strelka are coming home. The first living things ever to return safely from orbit.",
   ch15_16b: "The recovery team comes running. Off comes the hatch... and there they are. Two wagging tails, safe and sound.",
+  ch15_16c: "They could use a hand. Reach out, take hold of the hatch, and pull.",
   ch15_17: "Strelka later had puppies. One of them, named Pushinka, was sent as a gift to the daughter of the American president.",
   ch15_18: "January 1961. In America, a chimpanzee named Ham rides a rocket up into space and back, and is pulled out of the sea, hungry but fine. He gets an apple for his trouble.",
   ch15_18a: "There he is, at his little window. Ham has a job up here: when the blue light blinks, pull the lever. He gets it right nearly every time.",
@@ -525,4 +526,4 @@ export const SPEAKERS = { ch7_09: 'Aristarchus', ch9_02: 'Tycho', ch11_07: 'Gali
 // Era 3 lines spoken in another language (Astra gives the meaning right after)
 export const RUSSIAN = new Set(["ch16_10", "ch18_04", "ch35_09"]);
 // Era 3 lines that play only in Kids mode or only in Adults mode (the chapter picks; listed for the tests)
-export const ONLY = {"ch15_08": "kids", "ch15_09": "adults", "ch16_08": "adults", "ch16_08b": "adults", "ch16_17": "kids", "ch16_18": "adults", "ch17_06": "adults", "ch17_13": "adults", "ch18_16": "adults", "ch19_02": "kids", "ch19_03": "adults", "ch19_11": "adults", "ch20_05": "kids", "ch20_06": "adults", "ch20_07": "adults", "ch20_16": "adults", "ch21_13": "adults", "ch22_08": "adults", "ch24_06": "adults", "ch24_10": "adults", "ch26_10": "adults", "ch26_19": "adults", "ch26_20": "kids", "ch27_11": "adults", "ch27_17": "adults", "ch27_20": "adults", "ch32_05": "adults", "ch33_06": "adults", "ch34_03": "adults"};
+export const ONLY = {"ch15_08": "kids", "ch15_09": "adults", "ch15_16c": "adults", "ch16_08": "adults", "ch16_08b": "adults", "ch16_17": "kids", "ch16_18": "adults", "ch17_06": "adults", "ch17_13": "adults", "ch18_16": "adults", "ch19_02": "kids", "ch19_03": "adults", "ch19_11": "adults", "ch20_05": "kids", "ch20_06": "adults", "ch20_07": "adults", "ch20_16": "adults", "ch21_13": "adults", "ch22_08": "adults", "ch24_06": "adults", "ch24_10": "adults", "ch26_10": "adults", "ch26_19": "adults", "ch26_20": "kids", "ch27_11": "adults", "ch27_17": "adults", "ch27_20": "adults", "ch32_05": "adults", "ch33_06": "adults", "ch34_03": "adults"};
