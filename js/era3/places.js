@@ -342,3 +342,62 @@ export function kscDressing({ pad, you = { x: 0, z: 0 }, seed = 7, site = true, 
   g.add(k.mesh(FLAT));
   return { group: g, crowd: null };
 }
+
+
+// ---------- Baikonur's ground, round an R-7 pad (v95) ----------
+// Everything you see from the top of the service tower or from a stand-off post, so the steppe is never bare:
+// four lightning masts, the flame pit's slope, the railway the rocket came in on (sleepers, the erector wagon,
+// a siding of tank wagons), service roads, the bunker mound, low buildings with windows, the assembly hall and
+// a water tower far off, a line of power poles, parked lorries, a perimeter fence, and the dry steppe's tufts
+// and stones. Built round the origin with the railway leaving toward +z; the group is turned by `rail` (radians)
+// and put at `pad`. opts: masts (false when the scene has its own), apron (the concrete shelf), night (lit windows).
+export function baikonurDressing({ pad = { x: 0, z: 0 }, rail = 0, seed = 7, masts = true, apron = false, night = false, tufts = 1500 } = {}) {
+  const g = new THREE.Group(), k = new Kit(), r = rng(seed * 31 + 3), WIN = night ? 0xf0c878 : 0x2a3a48;
+  if (apron) k.box(90, 1.0, 70, 0x9a968a, [0, 0.5, 0]);
+  // the flame pit: a wide scorched slope falling away from the pad on the side away from the railway
+  k.box(46, 0.5, 60, 0x3a3834, [0, 0.12, -62], [0.05, 0, 0]); for (const sx of [-1, 1]) k.box(3, 5, 60, 0x8a8478, [sx * 24.5, 1.2, -62], [0.05, 0, 0]);
+  for (let i = 0; i < 26; i++) k.box(1.2 + r() * 3, 0.06, 4 + r() * 16, 0x24221e, [-20 + r() * 40, 0.42, -40 - r() * 46], [0.05, (r() - 0.5) * 0.3, 0]);
+  if (masts) for (const [x, z] of [[-34, -30], [34, -30], [-34, 30], [34, 30]]) { k.cyl(0.25, 0.9, 64, 6, 0x8a8e92, [x, 32, z]); k.cyl(0.03, 0.2, 10, 4, 0x8a8e92, [x, 69, z]); for (let y = 8; y < 60; y += 8) k.box(1.6 - y * 0.018, 0.12, 1.6 - y * 0.018, 0x6a6e72, [x, y, z]); }
+  // the railway: ballast, sleepers, rails; the erector wagon parked up the line; a siding with four tank wagons
+  const track = (x, z0, len) => { k.box(4.2, 0.24, len, 0x8a8068, [x, 0.02, z0 + len / 2]); for (const o of [-0.76, 0.76]) k.box(0.1, 0.14, len, 0x4a4a4c, [x + o, 0.3, z0 + len / 2]); for (let i = 0; i < len / 2.4; i++) k.box(2.6, 0.1, 0.3, 0x5a4a3a, [x, 0.19, z0 + 1 + i * 2.4]); };
+  track(-14, 30, 520); track(-22, 120, 160);
+  { const x = -14, z = 96; k.box(3.2, 1.2, 26, 0x4a5a4a, [x, 1.3, z]); k.box(2.2, 2.4, 22, 0x6a7a62, [x, 3.2, z], [0.06, 0, 0]); for (const dz of [-10, -4, 4, 10]) for (const sx of [-0.8, 0.8]) k.cyl(0.45, 0.45, 0.2, 10, 0x1a1a1a, [x + sx, 0.75, z + dz], [0, 0, Math.PI / 2]); k.box(3, 3, 5, 0x3a6a4a, [x + 0.6, 2.4, z + 17]); k.box(2.6, 1, 0.1, WIN, [x + 0.8, 3.2, z + 19.55]); }
+  for (let i = 0; i < 4; i++) { const z = 140 + i * 15, x = -22; k.cyl(1.45, 1.45, 11.5, 14, i % 2 ? 0xc8c8c0 : 0x8a8a82, [x, 2.7, z], [Math.PI / 2, 0, 0]); k.box(2.6, 0.5, 12.6, 0x3a3a38, [x, 1.0, z]); k.cyl(0.5, 0.5, 0.7, 10, 0x6a6a66, [x, 4.3, z]); for (const dz of [-4.6, 4.6]) for (const sx of [-0.8, 0.8]) k.cyl(0.45, 0.45, 0.2, 10, 0x1a1a1a, [x + sx, 0.72, z + dz], [0, 0, Math.PI / 2]); }
+  // service roads: one beside the railway, one off to the buildings; kerb stones where they meet
+  k.box(7, 0.06, 560, 0x7a7466, [9, 0.04, 300]); k.box(240, 0.06, 6, 0x7a7466, [128, 0.04, 62]); k.box(6, 0.06, 150, 0x7a7466, [150, 0.04, 136]);
+  for (let i = 0; i < 40; i++) k.box(0.3, 0.25, 0.9, i % 2 ? 0xe8e4d8 : 0x2a2a2a, [12.7, 0.12, 30 + i * 6]);
+  // the command bunker: a grassed mound with a concrete front, a steel door, periscopes, an aerial
+  { const x = 62, z = 96; k.ball(1, 2, 0x8a7c56, [x, 0, z], null, [22, 6, 16]); k.box(13, 4.4, 2, 0xa49e90, [x - 3, 2.2, z - 14.2], [0, 0.25, 0]); k.box(1.6, 2.4, 0.2, 0x3e4a42, [x - 3.4, 1.2, z - 15.3], [0, 0.25, 0]);
+    for (const dx of [-3, 2]) { k.cyl(0.12, 0.14, 3, 6, 0x4a524a, [x + dx, 7, z - 2]); k.box(0.4, 0.3, 0.5, 0x3a423a, [x + dx, 8.6, z - 2.1]); } k.cyl(0.02, 0.05, 9, 4, 0x2a2a2a, [x + 7, 9.5, z + 1]); }
+  // low buildings with rows of windows and doors, a boiler house with a chimney, sheds
+  for (const [x, z, w, d, h, yaw] of [[140, 40, 26, 10, 5.5, 0], [176, 84, 16, 9, 4.2, 0.2], [118, 98, 20, 9, 4.6, -0.1], [150, 150, 30, 12, 7, 0], [-90, 60, 18, 8, 4.5, 0.3], [-120, 130, 24, 10, 5, -0.2], [60, 170, 12, 7, 3.4, 0.1]]) {
+    const c = Math.cos(yaw), s2 = Math.sin(yaw), at = (lx, y, lz) => [x + lx * c + lz * s2, y, z - lx * s2 + lz * c];
+    k.box(w, h, d, 0xc4bca4, at(0, h / 2, 0), [0, yaw, 0]); k.box(w + 0.7, 0.35, d + 0.7, 0x6a6458, at(0, h + 0.17, 0), [0, yaw, 0]);
+    for (const side of [-1, 1]) for (let i = 0; i < Math.floor(w / 3.2); i++) k.box(1.3, 1.4, 0.08, r() < 0.35 && night ? 0x2a2a2a : WIN, at(-w / 2 + 1.9 + i * 3.2, h * 0.58, side * (d / 2 + 0.04)), [0, yaw, 0]);
+    k.box(1.2, 2.2, 0.08, 0x5a4a3a, at(w / 2 - 1.4, 1.1, -d / 2 - 0.05), [0, yaw, 0]); k.box(2.2, 0.12, 1.2, 0x8a8478, at(w / 2 - 1.4, 0.06, -d / 2 - 0.7), [0, yaw, 0]);
+  }
+  k.cyl(0.9, 1.3, 26, 10, 0x8a4a38, [164, 13, 162]); k.cyl(1.05, 1.05, 0.8, 10, 0x6a3a2c, [164, 26.2, 162]);
+  k.box(120, 30, 60, 0xb8b4a4, [-420, 15, 520]); for (let i = 0; i < 6; i++) k.box(8, 22, 0.5, 0x5a6a72, [-470 + i * 20, 12, 489.6]); k.box(60, 10, 30, 0xa8a494, [-300, 5, 470]);
+  k.cyl(3, 3, 6, 10, 0xc8c4b8, [330, 26, 420]); k.cyl(0.8, 1.2, 24, 6, 0x9a968a, [330, 12, 420]);
+  // power poles marching in beside the road; lorries, a tanker and a staff car parked by the buildings
+  for (let i = 0; i < 18; i++) { const z = 34 + i * 30; k.cyl(0.12, 0.16, 9, 5, 0x5a4a3a, [15, 4.5, z]); k.box(2.4, 0.12, 0.12, 0x5a4a3a, [15, 8.4, z]); if (i) for (const dx of [-1, 1]) k.box(0.025, 0.025, 30, 0x1a1a1a, [15 + dx, 8.3, z - 15]); }
+  for (const [x, z, yw, col, tank] of [[126, 52, 1.57, 0x4a5a3a, 0], [134, 52, 1.57, 0x4a5a3a, 1], [112, 70, 0.2, 0x55603e, 0], [-80, 74, -0.9, 0x4a5a3a, 1], [30, 150, 0.05, 0x4a5a3a, 0]]) {
+    const c = Math.cos(yw), s2 = Math.sin(yw), at = (lx, y, lz) => [x + lx * c + lz * s2, y, z - lx * s2 + lz * c];
+    if (tank) k.cyl(1.05, 1.05, 4.2, 12, 0x8a8e88, at(0, 2.0, -1.0), [Math.PI / 2, yw, 0]); else { k.box(2.3, 0.5, 4.2, col, at(0, 1.35, -1.0), [0, yw, 0]); for (const sx of [-1.12, 1.12]) k.box(0.08, 0.7, 4.2, 0x5a4a30, at(sx, 1.9, -1.0), [0, yw, 0]); }
+    k.box(2.2, 1.5, 1.7, col, at(0, 1.85, 2.2), [0, yw, 0]); k.box(2.0, 1.0, 1.3, col, at(0, 1.5, 3.5), [0, yw, 0]); k.box(1.9, 0.6, 0.06, 0x1e2c36, at(0, 2.2, 3.07), [0, yw, 0]);
+    for (const o of [-2.2, 2.9]) for (const sx of [-1.05, 1.05]) k.cyl(0.5, 0.5, 0.32, 10, 0x141414, at(sx, 0.5, o), [0, yw, Math.PI / 2]);
+  }
+  // the perimeter fence (concrete posts, wire) with a gate and its guard hut on the road
+  for (const [x0, z0, x1, z1] of [[-150, 24, 220, 24], [220, 24, 220, 230], [-150, 24, -150, 230]]) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 6), yaw = Math.atan2(x1 - x0, z1 - z0);
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (Math.abs(x - 9) < 5 && z < 30) continue; if (Math.abs(x + 14) < 4 && z < 30) continue; k.box(0.16, 2.2, 0.16, 0xa8a498, [x, 1.1, z]); }
+    for (const y of [0.7, 1.4, 2.05]) k.box(0.03, 0.03, L, 0x4a4a48, [(x0 + x1) / 2, y, (z0 + z1) / 2], [0, yaw, 0]); }
+  k.box(2.6, 2.6, 2.6, 0xb8b0a0, [15.5, 1.3, 27]); k.box(3, 0.2, 3, 0x5a5448, [15.5, 2.7, 27]); k.box(0.9, 0.9, 0.06, WIN, [14.17, 1.6, 27], [0, Math.PI / 2, 0]); k.box(0.14, 0.14, 8, 0xd8d4c8, [9, 1.1, 25.5], [0, Math.PI / 2, 0.0]); for (let i = 0; i < 4; i++) k.box(0.16, 0.16, 1, 0xb02a20, [6 + i * 2, 1.1, 25.5], [0, Math.PI / 2, 0]);
+  // the steppe itself: dry tufts, grey-green scrub, stones (none on the pad, the pit, the tracks or the roads)
+  for (let i = 0; i < tufts; i++) { const a = r() * 6.283, d = 30 + Math.pow(r(), 0.75) * 330, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if ((Math.abs(x) < 46 && Math.abs(z) < 36) || (Math.abs(x) < 26 && z < 0 && z > -95) || (Math.abs(x + 18) < 8 && z > 0) || (Math.abs(x - 9) < 4.5 && z > 0) || (z > 58 && z < 66 && x > 9 && x < 250)) continue;
+    const s2 = 0.2 + r() * 0.45 + (d > 120 ? 0.5 : 0); k.add(new THREE.IcosahedronGeometry(s2, 0), [0x8a7c48, 0x7a7242, 0x94864e, 0x6a6a44, 0xa08e58][i % 5], [x, s2 * 0.2, z], [0, r() * 6, 0], [1 + r(), 0.5 + r() * 0.6, 1 + r()]); }
+  for (let i = 0; i < 140; i++) { const a = r() * 6.283, d = 50 + r() * 260; k.add(new THREE.IcosahedronGeometry(0.15 + r() * 0.3, 0), 0x8a8474, [Math.cos(a) * d, 0.05, Math.sin(a) * d], [r(), r(), r()], [1.3, 0.6, 1]); }
+  g.add(k.mesh(FLAT));
+  g.rotation.y = rail; g.position.set(pad.x, 0, pad.z);
+  return g;
+}
