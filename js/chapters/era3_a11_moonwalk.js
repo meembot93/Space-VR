@@ -135,7 +135,16 @@ export default class A11Moonwalk extends Chapter3 {
       const y = lerp(top + 0.5, H(lad.x, lad.z) + 0.25, ease(this.downK));
       this.neil.g.position.set(lad.x, y, lerp(3.4, lad.z - 0.35, ease(Math.min(1, this.downK * 3))));
       this.neil.g.rotation.y = Math.PI; this.neil.pose = s.down ? 'hold' : 'idle';
-      this.neil.g.visible = s.hatch > 0;
+      this.neil.g.visible = s.hatch > 0 && !s.fpv;
+    }
+    // first person: you are Neil on the last rungs. Down to the footpad, then the step back onto the Moon
+    if (s.fpv) {
+      this.fpvT = (this.fpvT || 0) + dt * this.F;
+      const dn = ease(this.fpvT / 6), off = s.fpv === 2 ? ease(((this.stepT = (this.stepT || 0) + dt * this.F)) / 1.6) : 0;
+      this.jumpY = lerp(1.75, 0.3, dn) * (1 - off) + Math.sin(off * Math.PI) * 0.12;
+      if (s.fpv === 2 && off < 1) G.events.emit('placePlayers', { x: lad.x, z: lad.z + 0.02 + off * 0.75, yaw: 0 });
+      if (s.fpv === 2 && off >= 0.55) this.firstPrint.visible = true;
+      this.neil.g.visible = false;
     }
     this.tvCam.rotation.y = damp(this.tvCam.rotation.y, s.cam ? 0.2 : -1.4, 1.5, dt);
     // the first step: off the footpad, and the print appears
@@ -309,13 +318,17 @@ export default class A11Moonwalk extends Chapter3 {
     this.ghostK = 0.6;
     await D.say('ch27_03');
     this.ghostK = 1;
-    // the step, from beside the ladder
-    this.downK = 1;
-    await this.go(D, 'site', yawTo(350), 0.6, { x: 1.6, z: 7.6 });
-    s.guide = [3.0, 2.6, 6.8];
+    // the step, through his own eyes: you are on the ladder, facing the lander. Down the last rungs to the
+    // footpad, and then the step back onto the Moon
+    this.downK = 1; s.fpv = 1; this.fpvT = 0; this.stepT = 0; this.jumpY = 1.75;
+    await this.go(D, 'site', 0, 0.6, { x: LADDER.x, z: LADDER.z + 0.02 });
+    s.guide = [1.5, 2.6, 4.4];
+    D.hint('You are Neil Armstrong, on the ladder', 5);
+    await D.until(() => this.fpvT >= 6, fast ? 1 : 8);
     const l4 = D.sayAsync('ch27_04');
-    await D.wait(fast ? 0.3 : 1.2); s.step = 1;
-    await l4;
+    await D.wait(fast ? 0.3 : 1.0); s.fpv = 2;
+    await l4; await D.wait(fast ? 0.2 : 1.5);
+    s.fpv = 0; this.jumpY = 0; s.step = 1;
     await this.go(D, 'studio', 0, 0.6, { x: 0, z: 1.2 });
     s.guide = [-1.6, 1.9, 0.2];
     await D.say('ch27_05');
