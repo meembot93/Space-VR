@@ -318,6 +318,26 @@ export default class Gagarin extends Chapter3 {
     if (PROPS.has('house_log')) { const P = PROPS.fresh(); const r = rng(4); for (let i = 0; i < 7; i++) P.add('house_log', -140 + i * 26 + r() * 8, 0, -230 - r() * 30, r() * 0.4 - 0.2, { h: 6 }); g.add(P.build()); }
     const r = rng(6);
     g.add(grove('bareTree', Array.from({ length: 16 }, () => ({ x: -200 + r() * 400, z: -200 - r() * 80, s: 0.8 + r() * 0.5 })), { seed: 2 }).group);
+    // the collective farm all round, not just ahead: birch windbreaks between the fields, last year's
+    // haystacks, a tractor with its plough stopped mid-furrow, telegraph poles along the cart track, a well,
+    // more fence lines, a barn and sheds to the south
+    { const rb = rng(61), sp = [];
+      for (let i = 0; i < 26; i++) sp.push({ x: 70 + rb() * 6, y: 0, z: -120 + i * 9 + rb() * 3, s: 0.8 + rb() * 0.4 });
+      for (let i = 0; i < 26; i++) sp.push({ x: -120 + i * 9 + rb() * 3, y: 0, z: 85 + rb() * 6, s: 0.8 + rb() * 0.4 });
+      for (let i = 0; i < 18; i++) sp.push({ x: -95 - rb() * 6, y: 0, z: -60 + i * 9 + rb() * 3, s: 0.8 + rb() * 0.4 });
+      for (const [x, z] of [[14, 9], [17, 12], [-12, 16], [26, -4], [-22, 6]]) sp.push({ x, y: 0, z, s: 0.9 + rb() * 0.3 });
+      g.add(grove('birch', sp, { seed: 61, detail: 'mid', variants: 5, height: 11, bare: 0.5 }).group);
+      for (const [x, z, s2] of [[18, 20, 1], [24, 26, 1.2], [-18, 24, 0.9], [44, -6, 1.1], [-36, -2, 1], [36, 40, 1.3], [-48, 34, 1.1]]) { k.add(new THREE.SphereGeometry(2.2 * s2, 10, 6, 0, 6.283, 0, 1.75), 0xb89a4a, [x, 0.7 * s2, z], [0, x, 0], [1, 1.25, 1]); k.add(new THREE.ConeGeometry(1.4 * s2, 1.6 * s2, 9), 0xa88c40, [x, 3.3 * s2, z]); k.cyl(0.04, 0.04, 1.2, 4, 0x5a4a3a, [x, 4.3 * s2, z]); }
+      { const x = 11, z = 14, yw = 0.5;   // the tractor and plough
+        k.box(1.2, 0.9, 2.6, 0x3a6a4a, [x, 1.25, z], [0, yw, 0]); k.box(1.25, 1.2, 1.2, 0x2e5a3e, [x - Math.sin(yw) * 0.9, 2.1, z - Math.cos(yw) * 0.9], [0, yw, 0]); k.box(1.1, 0.6, 0.06, 0x1e2c36, [x - Math.sin(yw) * 0.28, 2.3, z - Math.cos(yw) * 0.28], [0, yw, 0]);
+        k.cyl(0.06, 0.06, 1.0, 6, 0x2a2a2a, [x + Math.sin(yw) * 0.9 + 0.3, 2.2, z + Math.cos(yw) * 0.9]);
+        for (const [o, sx, rr] of [[-0.8, -0.85, 0.75], [-0.8, 0.85, 0.75], [1.0, -0.7, 0.42], [1.0, 0.7, 0.42]]) k.cyl(rr, rr, 0.35, 12, 0x1a1a1a, [x + Math.cos(yw) * sx + Math.sin(yw) * o, rr, z - Math.sin(yw) * sx + Math.cos(yw) * o], [0, yw, Math.PI / 2]);
+        k.box(2.2, 0.12, 0.12, 0x5a5e62, [x - Math.sin(yw) * 2.6, 0.6, z - Math.cos(yw) * 2.6], [0, yw, 0]); for (let i = 0; i < 4; i++) k.box(0.06, 0.6, 0.5, 0x7a7e82, [x - Math.sin(yw) * 2.8 + Math.cos(yw) * (i - 1.5) * 0.55, 0.3, z - Math.cos(yw) * 2.8 - Math.sin(yw) * (i - 1.5) * 0.55], [0.4, yw, 0]);
+        k.box(0.1, 0.1, 1.6, 0x5a5e62, [x - Math.sin(yw) * 1.8, 0.7, z - Math.cos(yw) * 1.8], [0, yw, 0]); }
+      for (let i = 0; i < 14; i++) { const x = 34, z = -150 + i * 26; k.cyl(0.1, 0.14, 7.5, 5, 0x5a4a3a, [x, 3.75, z]); k.box(1.8, 0.1, 0.1, 0x5a4a3a, [x, 7, z]); for (const o of [-0.7, 0.7]) k.cyl(0.04, 0.04, 0.12, 4, 0xe8e8e0, [x + o, 7.1, z]); }
+      k.cyl(0.7, 0.7, 0.9, 10, 0x8a8478, [-9, 0.45, 8]); for (const o of [-0.7, 0.7]) k.box(0.1, 1.6, 0.1, 0x5a4a3a, [-9 + o, 1.2, 8]); k.box(1.9, 0.08, 0.9, 0x6a5a42, [-9, 2.1, 8], [0, 0, 0.3]); k.cyl(0.07, 0.07, 1.4, 6, 0x5a4a3a, [-9, 1.6, 8], [0, 0, Math.PI / 2]);
+      for (let i = 0; i < 40; i++) { k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-44, 0.55, -12 + i * 2.2]); k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-44 + i * 2.2, 0.55, 42]); } for (const y of [0.5, 0.95]) { k.box(0.05, 0.05, 88, 0x6a5a42, [-44, y, 31]); k.box(88, 0.05, 0.05, 0x6a5a42, [-1, y, 42]); }
+      for (const [x, z, w, d, h, yw] of [[-30, 62, 16, 8, 4.5, 0.1], [-8, 66, 7, 5, 3, -0.2], [12, 64, 9, 6, 3.4, 0.15]]) { k.box(w, h, d, 0x6a4e34, [x, h / 2, z], [0, yw, 0]); for (const s2 of [-1, 1]) k.box(w + 0.6, 0.14, d * 0.62, 0x4a3e34, [x - Math.sin(yw) * s2 * d * 0.26, h + d * 0.2, z - Math.cos(yw) * s2 * d * 0.26], [s2 * -0.62, yw, 0]); k.box(1.6, 2.2, 0.08, 0x3a2a1e, [x - Math.sin(yw) * d / 2 * 1.01, 1.1, z - Math.cos(yw) * d / 2 * 1.01], [0, yw, 0]); } }
     // a fence and a cart track
     // (with a gate standing open where the track goes through: his way to the two of them)
     for (let i = 0; i < 31; i++) if (i !== 15) k.box(0.08, 1.1, 0.08, 0x5a4a3a, [-30 + i * 2.2, 0.55, -12]);
