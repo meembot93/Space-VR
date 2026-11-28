@@ -160,7 +160,7 @@ export default class Handshake extends Chapter3 {
     this.soyuzR = new Rocket(g, { parts: [{ M: M.r7_vostok, y: 1.3 }], engines: [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].map(([x, z]) => ({ x, z, y: -1.2, len: 10, width: 1.4, kind: 'kero' })), size: 1.1, hold: 2.6, accel: 9, az: 63, tilt: 40, tiltAt: 1400, env: envMap('day'), trench: 0, glowEnd: 60, trailEnd: 50 });
     this.soyuzR.place(pad.x, 2, pad.z);
     this.bkPuffs = new Puffs(600, { floor: 2 }); g.add(this.bkPuffs.mesh);
-    this.bkFolk = [['soviet_engineer', -2, -1, Math.PI], ['soviet_woman', 1.2, -1.6, Math.PI + 0.2], ['soviet_engineer', 3, -0.5, Math.PI - 0.2]].map(([w, x, z, yaw]) => person(g, w, V(x, 0, z), yaw));
+    this.bkFolk = [['soviet_engineer', -2, -1, Math.PI], ['soviet_woman', 1.2, -1.6, Math.PI + 0.2], ['soviet_worker', 3, -0.5, Math.PI - 0.2]].map(([w, x, z, yaw]) => person(g, w, V(x, 0, z), yaw));
     this.people.push(...this.bkFolk);
     this.addScene('baikonur', { group: g, bounds: 1.2, place: { lat: 45.9, year: 1975, sunLon: 113 }, amb: 0.6, fogFar: 5000, mist: 0.05,
       sky: () => { this.G.sky.set(230, 45); this.key.position.set(-200, 260, 160); this.key.target.position.set(0, 0, -300); this.key.intensity = 2.4; },
