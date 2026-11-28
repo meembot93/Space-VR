@@ -144,7 +144,7 @@ export default class A11Liftoff extends Chapter3 {
     g.add(k.mesh(FLAT));
     // the crowd: hundreds of people along the shore, watching (cheering when it goes)
     const spots = [...rows({ x0: -45, x1: 45, z0: 1.2, rows: 6, gap: 1.0, depth: 1.1, yaw: Math.PI, jit: 0.5, seed: 2321 }), ...rows({ x0: -40, x1: -4, z0: -7, rows: 6, gap: 1.0, depth: 1.0, yaw: Math.PI, jit: 0.5, seed: 2323 }), ...rows({ x0: 4, x1: 40, z0: -7, rows: 6, gap: 1.0, depth: 1.0, yaw: Math.PI, jit: 0.5, seed: 2324 })];
-    spots.forEach((p) => { p.yaw = Math.PI + (Math.random() - 0.5) * 0.3; p.x += (Math.random() - 0.5) * 0.8; p.z += (Math.random() - 0.5) * 0.6; });   // a loose crowd, not ranks
+    spots.forEach((p) => { p.yaw = Math.PI + (Math.random() - 0.5) * 0.3; p.x += (Math.random() - 0.5) * 0.9; p.z += (Math.random() - 0.5) * 1.3; });   // a loose crowd, not ranks
     this.beachCrowd = new Crowd(spots, { seed: 2322, who: ['man_casual', 'woman_summer', 'girl', 'boy', 'woman_dress', 'man_casual', 'woman_older', 'reporter'] }); g.add(this.beachCrowd.group);
     this.kids = [0, 1].map((i) => { const P = makeFolk({ kind: 'kid', coat: [0xd84040, 0x4080d0][i], girl: i === 1, seed: 2330 + i }); P.g.position.set(-1.2 + i * 2.6, 0, -2.2); P.g.rotation.y = Math.PI; P.look = V(PAD_BEACH.x, 120, PAD_BEACH.z); g.add(P.g); return P; });
     this.people.push(...this.kids);

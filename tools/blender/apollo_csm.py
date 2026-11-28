@@ -147,6 +147,12 @@ for i in range(13):   # 13 stripes beside a blue canton, wrapped round the body 
     k.lathe([(R + 0.008, z - 0.042), (R + 0.008, z)], 40, a0=fa - 0.24, a1=fa + 0.24,
             colors=lambda s, b, i=i: ('blue' if (s < 16 and i < 7) else ('red' if i % 2 == 0 else 'flagwhite')))
 
-out = sys.argv[-1] if sys.argv[-1].endswith('.glb') else os.path.join(os.path.dirname(__file__), 'out', 'apollo_csm.glb')
+out = sys.argv[-1] if sys.argv[-1].endswith('.glb') else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models', 'era3', 'craft', 'apollo_csm.glb')
 os.makedirs(os.path.dirname(out), exist_ok=True)
-k.export(out)
+# painted detail (panel seams, rivets, kapton strips, scorched shield, foil): see detail.py
+from detail import export_detail
+export_detail(k, out, {
+    'silver': ('hull', {'rows': 0.42, 'cols': 30, 'tint': 0.3, 'rivet': 0}), 'silver2': ('hull', {'rows': 0.42, 'cols': 30, 'tint': 0.3, 'rivet': 0}),
+    'white': ('hull', {'rows': 1.25, 'cols': 12, 'aligned': True}), 'white2': ('hull', {'rows': 0.14, 'cols': 36, 'aligned': True, 'rivet': 0, 'line': 0.006}),
+    'heat': 'heat', 'gold': 'foil', 'grey': 'metal', 'bell': 'metal', 'bell2': 'metal', 'dark': 'plain', 'line': 'plain', 'inside': 'plain',
+    'glass': 'plain', 'red': 'plain', 'blue': 'plain', 'flagwhite': 'plain'})

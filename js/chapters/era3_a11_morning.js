@@ -65,7 +65,7 @@ export default class A11Morning extends Chapter3 {
   // ---------- 1. The crew quarters, 4:15 a.m. ----------
   buildQuarters() {
     const R = room(4.4, 4.0, 2.6, { floor: surfMat('lino', '#7a7466'), wall: surfMat('plaster', '#d4ccb4'), ceil: surfMat('acoustic'),
-      windows: [{ side: 'w', at: 0.4, y: 1.0, w: 1.0, h: 1.0 }], doors: [{ side: 's', at: 1.3, w: 0.9, h: 2.05 }] });
+      windows: [{ side: 'w', at: 0.4, y: 1.0, w: 1.0, h: 1.0 }], doors: [{ side: 's', at: -1.3, w: 0.9, h: 2.05 }] });   // (the south wall counts from the other end: this puts the doorway at x = +1.3)
     const g = R.group, k = new Kit();
     bed(k, -0.9, -0.85, 0, { blanket: 0x5a6a8a }); bed(k, 1.2, -0.85, 0, { blanket: 0x6a5a4a });
     k.box(0.82, 0.1, 1.2, 0x5a6a8a, [-0.9, 0.66, -0.3]);              // Collins's blanket, over him

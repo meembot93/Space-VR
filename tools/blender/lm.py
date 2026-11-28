@@ -11,7 +11,7 @@ import bpy  # (loads mathutils)
 from mathutils import Matrix, Vector
 from kit import Kit, reset
 
-OUT = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith('.py') else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'era3')
+OUT = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith('.py') else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models', 'era3', 'craft')
 os.makedirs(OUT, exist_ok=True)
 
 PAL = {
@@ -103,7 +103,11 @@ BLANKET = [('kblack', 5), ('black', 2), ('dark', 1)]
 
 
 def save(k, name):
-    tris = k.export(os.path.join(OUT, name + '.glb'), smooth_angle=20)
+    from detail import export_detail   # painted detail: crinkled foil, panel seams, rivets
+    tris = export_detail(k, os.path.join(OUT, name + '.glb'), {
+        'gold': 'foil', 'gold2': 'foil', 'amber': 'foil', 'mylar': 'foil', 'kblack': 'foil', 'cabin': ('plate', {'cell': 0.34}), 'cabin2': ('plate', {'cell': 0.27}),
+        'cabin3': ('plate', {'cell': 0.4}), 'strut': 'metal', 'bell': 'metal', 'dark': 'plain', 'black': 'plain', 'glass': 'plain', 'inside': 'plain',
+        'white': 'plain', 'red': 'plain', 'blue': 'plain', 'dish': 'plain'}, smooth_angle=20)
     print(f'MODEL {name}: {tris} triangles')
 
 

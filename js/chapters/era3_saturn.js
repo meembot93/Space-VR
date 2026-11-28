@@ -319,6 +319,15 @@ export default class Saturn extends Chapter3 {
     const g = new THREE.Group(), k = new Kit(), N = noise2(39);
     g.add(groundPlane({ size: 5000, seg: 160, h: (x, z) => (Math.abs(x) < 30 && z > -112 ? 0 : (N(x / 60, z / 60) - 0.5) * 0.6 * clamp01((Math.abs(x) - 30) / 20)), color: (x, z, c) => { const m = N(x / 4, z / 4); const ax = Math.abs(x); if (z > -112 && ax > 6 && ax < 20) c.setRGB(0.5 + m * 0.08, 0.47 + m * 0.07, 0.41 + m * 0.06); else if (z > -112 && ax < 30) c.setRGB(0.4 + m * 0.08, 0.44 + m * 0.08, 0.3); else c.setRGB(0.36 + m * 0.1, 0.4 + m * 0.1, 0.26); } }));
     g.add(capeDressing({ at: { x: 0, z: -190 }, r: 210, seaX: 3000, road: null, gear: false, seed: 39, keep: [{ x: 0, z: 30, r: 80 }, { x: 40, z: 60, r: 50 }, { x: 0, z: 160, r: 70 }, { x: 0, z: 300, r: 70 }] }));
+    // round the apron: a second mobile launcher parked on its pedestals, the Launch Control Center, the staff
+    // car park, light poles down both sides of the crawlerway, service trucks, the fence
+    { const T2 = copy(M.launch_tower, envMap('dawn'), 0.8); T2.position.set(-150, 6, 10); T2.rotation.y = 0.5; g.add(T2);
+      for (const [ox, oz] of [[-18, -18], [18, -18], [-18, 18], [18, 18], [0, -18], [0, 18]]) k.box(5, 6, 5, 0x9a968c, [-150 + ox, 3, 10 + oz]);
+      k.box(36, 22, 116, 0xe4e4dc, [170, 11, VAB_Z + 20]); k.box(4, 13, 112, 0x2a3a48, [151.5, 14, VAB_Z + 20], [0, 0, 0.28]); for (let i = 0; i < 22; i++) k.box(4.4, 13.4, 0.5, 0xd8d8d0, [151.4, 14, VAB_Z + 20 - 55 + i * 5.2], [0, 0, 0.28]); k.box(40, 1.2, 120, 0xb8b8b0, [170, 22.6, VAB_Z + 20]);
+      for (let i = 0; i < 60; i++) { const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0][i % 6], x = 90 + (i % 15) * 3.2, z = -70 + Math.floor(i / 15) * 9; k.box(1.9, 0.75, 4.4, col, [x, 0.6, z]); k.box(1.7, 0.5, 2.2, 0x1a2a3a, [x, 1.2, z - 0.2]); }
+      for (let z = -90; z <= 230; z += 32) for (const sx of [-1, 1]) { k.cyl(0.12, 0.18, 12, 6, 0x6a6e72, [sx * 27, 6, z]); k.box(2.4, 0.12, 0.12, 0x6a6e72, [sx * 26, 12, z]); k.box(0.8, 0.2, 0.5, 0xfff0c0, [sx * 25, 11.85, z]); }
+      for (const [x, z, yw, col] of [[62, 44, 0.3, 0xd8b020], [70, 30, -0.2, 0xe8e8e0], [-46, 70, 1.2, 0x3a6a8a], [-60, 20, 0.1, 0xd8b020]]) { k.box(2.4, 2.2, 6.5, col, [x, 1.7, z], [0, yw, 0]); k.box(2.3, 1.0, 0.1, 0x1e2c36, [x + Math.sin(yw) * 3.26, 2.2, z + Math.cos(yw) * 3.26], [0, yw, 0]); for (const o of [-2, 2]) for (const sx of [-1.2, 1.2]) k.cyl(0.5, 0.5, 0.35, 10, 0x141414, [x + Math.cos(yw) * sx + Math.sin(yw) * o, 0.5, z - Math.sin(yw) * sx + Math.cos(yw) * o], [0, yw, Math.PI / 2]); }
+      for (let i = 0; i < 40; i++) { k.cyl(0.05, 0.05, 2.2, 4, 0x7a7a7a, [80, 1.1, -90 + i * 8]); } k.box(0.04, 0.04, 320, 0x8a8a8a, [80, 2.1, 66]); k.box(0.04, 0.04, 320, 0x8a8a8a, [80, 1.1, 66]); }
     // the building: walls round a dark high bay, the south face with its doorway shaped like an
     // upside-down T (wide at the bottom for the platform, tall and narrow above for the rocket)
     const Z = VAB_Z, D = 158, Wd = 218, H = 160, LW = 28, LH = 26, UW = 14, UH = 148, face = 0xd6d6d0;
