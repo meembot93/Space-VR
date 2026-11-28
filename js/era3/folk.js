@@ -251,7 +251,11 @@ export function wear(P, obj, { lift = 0.06, fwd = 0.0, size = null } = {}) {
     const head = P.rig?.bones.Head; if (!head) return false;
     head.add(obj); head.updateWorldMatrix(true, false);
     const ws = new THREE.Vector3(); head.getWorldScale(ws); const gs = new THREE.Vector3(); P.g.getWorldScale(gs);
-    const k = gs.x / ws.x; obj.scale.setScalar(k * (size || 1)); obj.position.set(0, lift, fwd).multiplyScalar(k);
+    // (set by the figure's own up and forward, whichever way this rig's head bone is turned)
+    const hq = head.quaternion.clone(), rest = P.rig.rest?.get(head); if (rest) { head.quaternion.copy(rest); head.updateWorldMatrix(true, false); }
+    const qh = head.getWorldQuaternion(new THREE.Quaternion()).invert(), qg = P.g.getWorldQuaternion(new THREE.Quaternion());
+    obj.quaternion.copy(qh.multiply(qg)); head.quaternion.copy(hq);
+    const k = gs.x / ws.x; obj.scale.setScalar(k * (size || 1)); obj.position.set(0, lift, fwd).applyQuaternion(obj.quaternion).multiplyScalar(k);
     return true;
   };
   if (!put()) { const iv = setInterval(() => { if (put() || !P.g.parent) clearInterval(iv); }, 300); }

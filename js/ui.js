@@ -161,7 +161,10 @@ export class UI {
     const fx = Math.sin(this.subYaw), fz = Math.cos(this.subYaw);
     const desk = G.mode === 'desktop';
     const pt = clamp(this.subPitch, -1.1, 0.6), cp = Math.cos(pt), sp = Math.sin(pt);
-    for (const [card, dist, drop] of [[this.sub, 1.6, 0.56], [this.hint, 1.5, 0.08], [this.pauseCard, 1.3, -0.05], [this.menuCard, 1.3, -0.02]]) {
+    // (in a cramped cabin, this.near < 1 brings the cards in, smaller, so they sit inside the walls, at the same size to the eye)
+    const nk = this.nearK = damp(this.nearK ?? 1, this.near ?? 1, 4, dt);
+    for (const [card, d0, drop0] of [[this.sub, 1.6, 0.56], [this.hint, 1.5, 0.08], [this.pauseCard, 1.3, -0.05], [this.menuCard, 1.3, -0.02]]) {
+      const dist = d0 * nk, drop = drop0 * nk; card.scale.setScalar(nk);
       // straight ahead along your (lazy) gaze, then `drop` lower on the card's own up direction
       card.position.set(_a.x + fx * dist * cp, _a.y + dist * sp - drop * cp, _a.z + fz * dist * cp);
       card.position.x += fx * drop * sp; card.position.z += fz * drop * sp;

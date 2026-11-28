@@ -129,17 +129,16 @@ export default class Voskhod extends Chapter3 {
     C.group.updateMatrixWorld(true);
     this.clock = panelLamp(0.12, 0.04, { text: '00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // the little globe, turning
-    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), new THREE.MeshStandardMaterial({ map: new THREE.TextureLoader().load(new URL('../../data/earth.jpg', import.meta.url).href), roughness: 0.6 }));
-    gl.material.map.colorSpace = THREE.SRGBColorSpace; const sp = C.spots.globe; if (sp) { gl.position.copy(sp).add(V(0, 0, 0.03)); C.panel.add(gl); } this.globe = gl;
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 20), new THREE.MeshStandardMaterial({ map: new THREE.TextureLoader().load(new URL('../../data/earth_day.jpg', import.meta.url).href), roughness: 0.6 }));
+    gl.material.map.colorSpace = THREE.SRGBColorSpace; const sp = C.spots.globe; if (sp) { gl.position.copy(sp).add(V(0, 0, 0.035)); C.panel.add(gl); } this.globe = gl;
     // a seagull drawn on a card taped by the window (her call sign)
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.07), new THREE.MeshLambertMaterial({ map: canvasTex(120, 84, (c, w, h) => { c.fillStyle = '#f4f0e4'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a3a5a'; c.lineWidth = 4; c.beginPath(); c.moveTo(16, 50); c.quadraticCurveTo(38, 22, 60, 46); c.quadraticCurveTo(82, 22, 104, 50); c.stroke(); c.fillStyle = '#2a3a5a'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText('ЧАЙКА', w / 2, 76); }) }));
-    card.position.set(-0.3, 0.12, 0.02); C.panel.add(card);
+    card.position.set(0.3, 0.125, 0.014); C.panel.add(card);
     // the Earth under the porthole, the horizon a blue band across it
-    const wd = C.dirOf('vzor');
+    // the Earth ahead and below: it fills the lower half of the big window, daylight on it
     const SP = this.SP = earthSpace(this.G, { earthR: 400 });
-    const ax = V(0, 1, 0).cross(wd).normalize(); if (ax.lengthSq() < 0.01) ax.set(1, 0, 0);
-    SP.earth.position.copy(wd).applyAxisAngle(ax, -54 * D2R).multiplyScalar(460).add(V(0, 1.5, 0)); SP.earth.rotation.set(0.7, 1.2, 0.3);
-    SP.sunDir.copy(wd).applyAxisAngle(ax, 30 * D2R).add(V(0.6, 0, 0)).normalize();
+    SP.earth.position.set(40, -306, -378); SP.earth.rotation.set(0.7, 1.2, 0.3);
+    SP.sunDir.set(0.35, 0.5, 0.8).normalize();
     this.addScene('cabin', { group: g, bounds: 0.25, space: SP, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
       update: (dt, t) => {

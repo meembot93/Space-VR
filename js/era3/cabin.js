@@ -132,7 +132,7 @@ export function panelMesh(w, h, opts = {}) {
 // A lathed wall round the z axis (profile [radius, z] from back to front), painted: padding,
 // rivets, cable runs, stowage bags; holes where the windows are (alpha). wins: [{ ang (deg round
 // from up, clockwise seen from behind), z, w, h (metres), round }]
-function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian = false, cables = true } = {}) {
+function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian = false, cables = true, lockers = 26 } = {}) {
   const pts = profile.map(([r, z]) => new THREE.Vector2(r, z));
   const geo = new THREE.LatheGeometry(pts, 64); geo.rotateX(Math.PI / 2);   // the lathe's axis (y) becomes z
   // the lathe's texture v steps evenly per profile point; u = 0.5 - angle/360 (0 = down)
@@ -144,7 +144,7 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
     // quilted insulation / padding
     if (quilt) { g.strokeStyle = 'rgba(0,0,0,0.1)'; g.lineWidth = 2; for (let x = 0; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.04})`; g.fillRect(r() * W, r() * H, 3, 3); } }
     // stowage lockers, bags, cable runs, labels
-    for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, w = 60 + r() * 160, h = 40 + r() * 90; g.fillStyle = r() < 0.5 ? 'rgba(80,82,86,0.55)' : 'rgba(205,200,185,0.9)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.fillStyle = 'rgba(20,20,20,0.7)'; g.font = '14px sans-serif'; g.fillText((russian ? RU : WORDS)[(r() * 14) | 0], x + 6, y + 18); for (let k = 0; k < 4; k++) { g.fillStyle = '#999'; g.beginPath(); g.arc(x + (k % 2 ? w - 6 : 6), y + (k < 2 ? 6 : h - 6), 2.5, 0, 7); g.fill(); } }
+    for (let i = 0; i < lockers; i++) { const x = r() * W, y = r() * H, w = 60 + r() * 160, h = 40 + r() * 90; g.fillStyle = r() < 0.5 ? 'rgba(80,82,86,0.55)' : 'rgba(205,200,185,0.9)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.fillStyle = 'rgba(20,20,20,0.7)'; g.font = '14px sans-serif'; g.fillText((russian ? RU : WORDS)[(r() * 14) | 0], x + 6, y + 18); for (let k = 0; k < 4; k++) { g.fillStyle = '#999'; g.beginPath(); g.arc(x + (k % 2 ? w - 6 : 6), y + (k < 2 ? 6 : h - 6), 2.5, 0, 7); g.fill(); } }
     if (cables) for (let i = 0; i < 10; i++) { g.strokeStyle = `rgba(${40 + r() * 40},${40 + r() * 40},${50 + r() * 40},0.8)`; g.lineWidth = 4 + r() * 6; const y = r() * H; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 80, W * 0.6, y + (r() - 0.5) * 80, W, y + (r() - 0.5) * 30); g.stroke(); }
     // the window holes (alpha 0) with a dark frame round each
     for (const wn of wins) {
@@ -152,6 +152,7 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
       const t = (z - profile[i - 1][1]) / ((profile[i][1] - profile[i - 1][1]) || 1), rad = profile[i - 1][0] + (profile[i][0] - profile[i - 1][0]) * t;
       const v = (i - 1 + t) / (NP - 1), seg = pts[i].distanceTo(pts[i - 1]);
       wn.rad = rad;
+      if (wn.cut) continue;   // (cut as a true circle in the wall itself, below)
       const u = (((0.5 - wn.ang / 360) % 1) + 1) % 1, pw = wn.w / circ(rad) * W, ph = wn.h / seg * H / (NP - 1);
       for (const du of [-1, 0, 1]) {
         const cx = (u + du) * W, cy = (1 - v) * H;
@@ -162,6 +163,18 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
   });
   tex.wrapS = THREE.RepeatWrapping;
   const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  // round windows marked `cut` are cut out of the wall itself, so they stay true circles anywhere on a ball
+  const cuts = wins.filter((w) => w.cut).map((w) => { const p = winDir(w); return new THREE.Vector4(p.x, p.y, p.z, w.w / 2); });
+  if (cuts.length) {
+    while (cuts.length < 4) cuts.push(new THREE.Vector4(0, 0, 0, 0));
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uWin = { value: cuts };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWallPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWallPos = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWallPos; uniform vec4 uWin[4];')
+        .replace('#include <map_fragment>', 'float wd = 9.0; for (int i = 0; i < 4; i++) { if (uWin[i].w > 0.0) wd = min(wd, distance(vWallPos, uWin[i].xyz) / uWin[i].w); }\nif (wd < 1.0) discard;\n#include <map_fragment>\nif (wd < 1.22) diffuseColor.rgb = vec3(0.1, 0.11, 0.11);');
+    };
+    mat.customProgramCacheKey = () => 'wallcut';
+  }
   const m = new THREE.Mesh(geo, mat);
   return m;
 }
@@ -178,7 +191,53 @@ function glass(wn, axisY) {
   const g = new THREE.Mesh(wn.round ? new THREE.CircleGeometry(0.5, 24) : new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x88aacc, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }));
   g.scale.set(wn.w * 1.05, wn.h * 1.05, 1);
   const p = winDir(wn); g.position.copy(p).multiplyScalar(0.985); g.position.y += axisY;
+  if (wn.cut) { const c = new THREE.Vector3(0, 0, wn.cz ?? 0), v = p.clone().sub(c), R = v.length(); g.position.copy(c).addScaledVector(v, Math.sqrt(Math.max(0.01, R * R - wn.w * wn.w * 0.3025)) / R - 0.012); g.position.y += axisY; g.lookAt(new THREE.Vector3(0, axisY, wn.cz ?? 0)); return g; }   // (set in by the ball's curve, so the rim stands proud of the wall)   // on a ball: square to its middle
   g.lookAt(new THREE.Vector3(0, axisY, wn.z)); return g;
+}
+
+// a metal rim with bolts round a window (set on its glass)
+const RIM = new THREE.MeshStandardMaterial({ color: 0x70787a, roughness: 0.5, metalness: 0.7 });
+function windowRim(gl, wn) {
+  const g = new THREE.Group(); g.position.copy(gl.position); g.quaternion.copy(gl.quaternion);
+  const r = wn.w / 2 * 1.1; g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.026, 8, 48), RIM));
+  const n = Math.round(r * 40); for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), RIM); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.022); g.add(b); }
+  return g;
+}
+// What Vostok has round you: the glare shield under the big window, the hand controller, the radio,
+// the TV camera that watches the pilot, lamps, cable runs, and the code keypad on the panel.
+// Returns { keys: [{ n, mesh, press() }], keyLamp, update(dt) }.
+function vostokFittings(inner, P) {
+  const k = new Kit(), dark = 0x2a3030, grey = 0x6a7474;
+  k.box(1.05, 0.03, 0.24, dark, [0, EYE - 0.3, -0.76], [0.25, 0, 0]); k.box(1.05, 0.05, 0.03, 0x1a1e1e, [0, EYE - 0.265, -0.645], [0.25, 0, 0]);   // the glare shield
+  for (const sx of [-1, 1]) k.box(0.03, 0.3, 0.3, dark, [sx * 0.47, EYE - 0.47, -0.6], [-0.73, 0, 0]);                                              // the panel's cheeks
+  // the hand controller by your right hand: a black grip on a stalk
+  k.cyl(0.05, 0.06, 0.04, 12, grey, [0.36, EYE - 0.57, -0.3]); k.cyl(0.012, 0.012, 0.13, 8, 0x9a9c9e, [0.36, EYE - 0.5, -0.3]); k.cyl(0.022, 0.018, 0.1, 10, 0x1a1a1a, [0.36, EYE - 0.4, -0.3]); k.ball(0.014, 1, 0xc02818, [0.36, EYE - 0.345, -0.3]);
+  // the radio set at your left: a grey box with a dial, knobs and a speaker grille
+  k.box(0.26, 0.2, 0.12, grey, [-0.6, EYE - 0.52, -0.5], [0, 0.95, 0]); k.box(0.12, 0.08, 0.005, 0x1a1a1a, [-0.548, EYE - 0.49, -0.455], [0, 0.95, 0]);
+  for (let i = 0; i < 3; i++) k.cyl(0.016, 0.016, 0.03, 10, 0x1a1a1a, [-0.565 + i * 0.035, EYE - 0.58, -0.475 - i * 0.05], [0, 0.95, Math.PI / 2]);
+  // the TV camera that watches the pilot, up on the right
+  k.box(0.1, 0.1, 0.18, 0x4a5252, [0.5, EYE + 0.42, -0.5], [0.5, -0.7, 0]); k.cyl(0.035, 0.04, 0.06, 12, 0x1a1a1a, [0.455, EYE + 0.365, -0.425], [0.5 + Math.PI / 2, -0.7, 0]);
+  // two little lamps, and bundled cables running round the wall
+  for (const sx of [-1, 1]) { k.cyl(0.035, 0.05, 0.05, 10, 0xd8d0b0, [sx * 0.42, EYE + 0.52, -0.3]); k.box(0.02, 0.1, 0.02, grey, [sx * 0.42, EYE + 0.6, -0.3]); }
+  for (const [a0, a1, zz, col] of [[2.2, 3.6, 0.3, 0x3a3e44], [-0.6, 0.9, 0.42, 0x4a4238], [3.7, 5.4, 0.36, 0x2a2e30], [3.3, 4.0, -0.62, 0x4a4238]]) { const pts = []; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, rr = Math.sqrt(Math.max(0.01, 1.11 * 1.11 - (zz - 0.25) * (zz - 0.25))); pts.push([Math.sin(a) * rr, EYE - 0.1 + Math.cos(a) * rr, zz + Math.sin(i) * 0.02]); } k.tube(pts, 0.014, col, 5); }
+  // a ship's clock up on the left, the food locker and a strapped bag on the right, hand-holds
+  k.cyl(0.07, 0.07, 0.04, 20, 0x2a2e30, [-0.5, EYE + 0.34, -0.62], [1.1, 0.6, 0]); k.cyl(0.058, 0.058, 0.045, 20, 0xe8e4d4, [-0.5, EYE + 0.34, -0.62], [1.1, 0.6, 0]);
+  k.box(0.3, 0.2, 0.14, 0x8a9a8a, [0.74, EYE - 0.35, -0.2], [0, -1.1, 0]); k.box(0.31, 0.03, 0.15, 0x5a665a, [0.74, EYE - 0.3, -0.2], [0, -1.1, 0]); k.box(0.31, 0.03, 0.15, 0x5a665a, [0.74, EYE - 0.4, -0.2], [0, -1.1, 0]);
+  k.box(0.24, 0.3, 0.1, 0xb8b09a, [-0.82, EYE - 0.3, 0.3], [0, 1.4, 0.1]); for (const dy of [-0.08, 0.08]) k.box(0.25, 0.025, 0.11, 0x4a4a42, [-0.82, EYE - 0.3 + dy, 0.3], [0, 1.4, 0.1]);
+  for (const [x, y, z] of [[-0.3, EYE + 0.78, -0.35], [0.3, EYE + 0.78, -0.35]]) k.tube([[x - 0.07, y, z], [x - 0.07, y - 0.05, z], [x + 0.07, y - 0.05, z], [x + 0.07, y, z]], 0.01, 0xc8c8c0, 5);
+  inner.add(k.mesh(FLAT));
+  // the code keypad on the panel's right: six square keys, numbered, that push in
+  const keys = [], plate = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.155, 0.012), new THREE.MeshStandardMaterial({ color: 0x23282a, roughness: 0.7 })); plate.position.set(0.3, -0.045, 0.008); P.group.add(plate);
+  for (let i = 0; i < 6; i++) {
+    const n = i + 1, tex = canvasTex(64, 64, (g) => { g.fillStyle = '#d8d4c4'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#6a665a'; g.lineWidth = 4; g.strokeRect(2, 2, 60, 60); g.fillStyle = '#1a1a1a'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText(String(n), 32, 48); });
+    const side = new THREE.MeshStandardMaterial({ color: 0x9a968a, roughness: 0.6 }), top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffc060, emissiveMap: tex, emissiveIntensity: 0 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.022), [side, side, side, side, top, side]);
+    m.position.set(0.3 + ((i % 3) - 1) * 0.062, -0.012 - Math.floor(i / 3) * 0.066, 0.025); P.group.add(m);
+    const K = { n, mesh: m, down: 0, lit: false, press() { K.down = 1; K.lit = true; } }; keys.push(K);
+  }
+  const keyLamp = panelLamp(0.15, 0.036, { text: 'РУЧНОЕ УПР.', col: '#3a1a10', font: 'bold 30px sans-serif' }); keyLamp.position.set(0.3, 0.052, 0.012); P.group.add(keyLamp);
+  const update = (dt) => { for (const K of keys) { K.down = Math.max(0, K.down - dt * 3); K.mesh.position.z = 0.025 - Math.min(1, K.down * 2) * 0.012; K.mesh.material[4].emissiveIntensity = K.lit ? 0.5 : 0; } };
+  return { keys, keyLamp, update };
 }
 
 // ---------- The cabins ----------
@@ -187,17 +246,19 @@ function glass(wn, axisY) {
 // Returns { group, windows: [{ dir (world, after the group is placed) }], panel, spots, crew: [seat
 // spots for other people {pos, yaw}], light (PointLight), lights(on), setTimer(text), warn(name, on) }
 export function cabin(kind, opts = {}) {
-  const group = new THREE.Group(), inner = new THREE.Group(); group.add(inner);
-  let wins = [], profile, axisY = EYE, P, crew = [], extra = [];
+  const group = new THREE.Group(), inner = new THREE.Group(); group.add(inner); group.userData.cabin = true;
+  let wins = [], profile, axisY = EYE, P, crew = [], extra = [], tilt = 0, lockers = 26, legDrop = 0;
   const panelCol = { vostok: '#5a6a6a', mercury: '#2c2e30', gemini: '#2c2e30', apollo: '#38393a', lm: '#3a3b3c', soyuz: '#5a6a6a' }[kind];
   if (kind === 'vostok') {
     // a ball 2.3 m across; the Vzor porthole low in front (it shows the Earth sliding by), a
     // round side window, the panel in front of you, the globe instrument that shows where you are
     const R = 1.15; profile = []; for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; profile.push([Math.max(0.02, Math.sin(a) * R), 0.25 - Math.cos(a) * R]); }
-    wins = [{ ang: 180, z: -0.75, w: 0.36, h: 0.36, round: true, name: 'vzor' }, { ang: 255, z: -0.2, w: 0.26, h: 0.26, round: true, name: 'side' }, { ang: 20, z: 0.05, w: 0.24, h: 0.24, round: true, name: 'hatch' }];
-    axisY = EYE - 0.1;
-    P = panelMesh(0.7, 0.36, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, special: [{ name: 'globe', u: 0.5, v: 0.55, s: 0.32, kind: 'globe' }, { name: 'timer', u: 0.15, v: 0.25, s: 0.14, kind: 'timer', text: '00:00' }] });
-    P.group.position.set(0, EYE - 0.18, -0.68); P.group.rotation.x = -0.35;
+    // (the real ship's portholes were small; this one is big, so you can see the Earth from your seat)
+    wins = [{ ang: 0, z: 0.25 - R * Math.cos(Math.PI / 6), w: 0.86, h: 0.86, round: true, cut: true, name: 'front' }, { ang: 180, z: -0.75, w: 0.36, h: 0.36, round: true, cut: true, name: 'vzor' }, { ang: 262, z: -0.2, w: 0.5, h: 0.5, round: true, cut: true, name: 'side' }, { ang: 100, z: -0.15, w: 0.34, h: 0.34, round: true, cut: true, name: 'right' }];
+    for (const w of wins) w.cz = 0.25;
+    axisY = EYE - 0.1; tilt = -0.227; lockers = 9; legDrop = 0.14;
+    P = panelMesh(0.9, 0.36, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, special: [{ name: 'globe', u: 0.13, v: 0.5, s: 0.36, kind: 'globe' }, { name: 'timer', u: 0.37, v: 0.82, s: 0.13, kind: 'timer', text: '00:00' }] });
+    P.group.position.set(0, EYE - 0.465, -0.6); P.group.rotation.x = -0.73;
   } else if (kind === 'mercury') {
     // a cone you wear: panel 55 cm away, the trapezoid window above it, the periscope screen
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
@@ -240,9 +301,12 @@ export function cabin(kind, opts = {}) {
     P.group.position.set(-0.6, EYE - 0.3, -0.35); P.group.rotation.y = 1.0;
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
-  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { cables: !ball, col: ball ? '#8e9890' : kind === 'apollo' ? '#b8b4a8' : '#9a9690', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
-  if (kind !== 'lm') { S.position.y = axisY; for (const wn of wins) inner.add(glass(wn, axisY)); }
-  inner.add(S);
+  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#8e9890' : kind === 'apollo' ? '#b8b4a8' : '#9a9690', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
+  const wall = new THREE.Group(); inner.add(wall);
+  if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
+  if (kind !== 'lm') { S.position.y = axisY; for (const wn of wins) { const gl = glass(wn, axisY); wall.add(gl); if (kind === 'vostok') wall.add(windowRim(gl, wn)); } }
+  wall.add(S);
   inner.add(P.group);
   // the floor of the cabin (the couch's base and the bulkhead behind your feet) — a dark disc
   if (kind !== 'lm') { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ color: 0x5a5a58, roughness: 0.9 }));
@@ -255,7 +319,7 @@ export function cabin(kind, opts = {}) {
   if (kind !== 'lm') for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.5), pad); arm.position.set(sx * 0.3 - inner.position.x * 0, EYE - 0.62, -0.15); couch.add(arm); }
   // knees up in front (you lie back in the couch): two suited legs reaching toward the panel
   if (kind !== 'lm' && kind !== 'soyuz') for (const sx of [-1, 1]) {
-    const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 8), sm); th.rotation.x = Math.PI / 2 - 0.5; th.position.set(sx * 0.11, EYE - 0.58, -0.32); couch.add(th);
+    const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 8), sm); th.rotation.x = Math.PI / 2 - 0.5; th.position.set(sx * 0.11, EYE - 0.58 - legDrop, -0.32); couch.add(th);
   }
   couch.position.x = -inner.position.x;   // the couch follows you, not the cabin's middle
   // ceiling light, warm-white
@@ -263,9 +327,10 @@ export function cabin(kind, opts = {}) {
   // a little red/amber glow from the lit lights on the panel
   const glow = new THREE.PointLight(0xffa060, 0.0, 1.2, 2); glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
 
+  const fit = kind === 'vostok' ? vostokFittings(inner, P) : {};
   const C = {
-    group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
-    windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY - EYE, 0)) })),
+    ...fit, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
+    windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY, 0)).applyQuaternion(wall.quaternion).add(wall.position).sub(new THREE.Vector3(0, EYE, 0)) })),
     // look direction through a window, in world space (after the group's been placed)
     dirOf(name) { const w = C.windows.find((x) => x.name === name) || C.windows[0]; group.updateMatrixWorld(true); const p = w.local.clone().add(inner.position).add(new THREE.Vector3(0, EYE, 0)).applyMatrix4(group.matrixWorld); const e = new THREE.Vector3(0, EYE, 0).applyMatrix4(group.matrixWorld); return p.sub(e).normalize(); },
     // a world point on the panel (for touch spots)
