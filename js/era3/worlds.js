@@ -222,21 +222,110 @@ export function groundPlane({ size = 3000, seg = 140, h = () => 0, color = (x, z
 // ---------- The sea ----------
 // A big sea that glints and swells (a shader on a flat disc): col deep colour, sky the colour it
 // reflects near the horizon. update(t) moves the waves.
-export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THREE.Vector3(0.3, 0.5, -0.8) } = {}) {
+// ---------- The ocean (v94: Meem, "the ocean's so cartoonish... we can use more triangles there") ----------
+// One sea for every Era 3 water scene. Real swell (Gerstner waves that move the surface, dense round you and
+// thinning to the horizon: the grid follows your eyes), wind chop and ripples in the light, sky reflection that
+// grows toward the horizon, deep colour with green light through the crests, whitecaps, a sun path of glitter,
+// and haze into the sky at the far edge. About 31k triangles, one draw call.
+//   const S = sea({ size, col, sky, sun, swell = 1, foam = 1 });  S.position.set(...);  S.userData.update(t)
+//   S.userData.height(x, z)        the water's height (world y) at a world x, z right now: float things on it
+//   S.userData.splash(x, z, big)   a capsule hits the water: a column of spray, then a foam ring spreading out
+//   S.userData.wake(x, z, r)       a standing patch of foam (round a floating capsule, behind a ship); r = 0 clears
+// (the disc of water is centred on S.position with radius size / 2, as before, so shores stay where they were)
+const SEA_WAVES = [   // direction x, z; wavelength; height; (speed follows from the wavelength, as in deep water)
+  [0.86, 0.5, 46, 0.34], [0.5, 0.87, 29, 0.2], [0.98, -0.2, 17, 0.12], [0.26, 0.97, 9.5, 0.06],
+];
+const seaW = (L) => Math.sqrt(9.81 * 6.2832 / L);
+export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THREE.Vector3(0.3, 0.5, -0.8), swell = 1, foam = 1 } = {}) {
+  const waves = SEA_WAVES.map(([x, z, L, A]) => new THREE.Vector4(x, z, 6.2832 / L, A * swell));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 }, col: { value: new THREE.Color(col) }, sky: { value: new THREE.Color(sky) }, sun: { value: sun.clone().normalize() }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 3000 } },
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float t; uniform vec3 col, sky, sun; varying vec3 vW;
-      void main(){ vec2 p = vW.xz;
-        float w = sin(p.x * 0.11 + t * 0.9) * 0.5 + sin(p.y * 0.17 - t * 1.1) * 0.35 + sin((p.x + p.y) * 0.31 + t * 1.7) * 0.2 + sin((p.x - p.y) * 0.9 + t * 2.3) * 0.08;
-        vec3 n = normalize(vec3(cos(p.x * 0.11 + t * 0.9) * 0.05 + cos((p.x - p.y) * 0.9 + t * 2.3) * 0.06, 1.0, cos(p.y * 0.17 - t * 1.1) * 0.05 + cos((p.x + p.y) * 0.31 + t * 1.7) * 0.06));
-        vec3 v = normalize(cameraPosition - vW); float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-        vec3 c = mix(col * (0.8 + 0.15 * w), sky, clamp(fres * 0.9 + 0.1, 0.0, 1.0));
-        vec3 h = normalize(sun + v); c += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, h), 0.0), 180.0) * 1.4 * step(0.0, sun.y);
+    uniforms: { t: { value: 0 }, col: { value: new THREE.Color(col) }, sky: { value: new THREE.Color(sky) }, sun: { value: sun.clone().normalize() },
+      eye: { value: new THREE.Vector3() }, mid: { value: new THREE.Vector3() }, rad: { value: size / 2 }, W: { value: waves }, foamK: { value: foam },
+      ring: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, pat: { value: new THREE.Vector4(0, 0, 0, 0) } },
+    side: THREE.DoubleSide,
+    vertexShader: `uniform float t; uniform vec3 eye, mid; uniform vec4 W[4]; varying vec3 vW; varying float vH, vFar;
+      void main(){ vec2 p = eye.xz + position.xz; float d = length(position.xz); float k = 1.0 - smoothstep(120.0, 700.0, d);
+        vec3 o = vec3(p.x, mid.y, p.y); float h = 0.0;
+        for (int i = 0; i < 4; i++) { vec2 D = W[i].xy; float f = W[i].z, a = W[i].w * k, ph = f * dot(D, p) - sqrt(9.81 * f) * t;
+          o.xz -= D * a * 0.75 * sin(ph); h += a * cos(ph); }
+        o.y += h; vW = o; vH = h; vFar = d; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0); }`,
+    fragmentShader: `uniform float t, rad, foamK; uniform vec3 col, sky, sun, mid; uniform vec4 W[4], ring[2], pat; varying vec3 vW; varying float vH, vFar;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ return n2(p) * 0.55 + n2(p * 2.13 + 7.1) * 0.3 + n2(p * 4.7 + 3.3) * 0.15; }
+      void main(){ vec2 p = vW.xz; if (length(p - mid.xz) > rad) discard;
+        float near = 1.0 - smoothstep(120.0, 700.0, vFar), mid2 = 1.0 - smoothstep(18.0, 150.0, vFar);
+        // the slope of the swell (exact, from the same waves that move the surface), then wind chop and ripples
+        vec2 g = vec2(0.0); float steep = 0.0;
+        for (int i = 0; i < 4; i++) { vec2 D = W[i].xy; float f = W[i].z, a = W[i].w * near, ph = f * dot(D, p) - sqrt(9.81 * f) * t; g -= D * (a * f * sin(ph)); steep += a * f * cos(ph); }
+        vec2 q = p * 0.9 + vec2(t * 0.55, t * 0.32), q2 = p * 2.3 - vec2(t * 0.7, -t * 0.45);
+        float e = 0.12;
+        vec2 chop = vec2(fbm(q + vec2(e, 0.0)) - fbm(q - vec2(e, 0.0)), fbm(q + vec2(0.0, e)) - fbm(q - vec2(0.0, e))) * 1.7 * mid2
+                  + vec2(n2(q2 + vec2(e, 0.0)) - n2(q2 - vec2(e, 0.0)), n2(q2 + vec2(0.0, e)) - n2(q2 - vec2(0.0, e))) * 0.7 * mid2;
+        vec2 far = vec2(sin(p.x * 0.05 + t * 0.6) + sin(p.y * 0.083 - t * 0.5), sin(p.y * 0.061 + t * 0.55) + sin((p.x + p.y) * 0.04 - t * 0.4)) * 0.035;
+        vec3 n = normalize(vec3(-(g.x + chop.x + far.x), 1.0, -(g.y + chop.y + far.y)));
+        vec3 v = normalize(cameraPosition - vW); float nv = max(dot(n, v), 0.0);
+        float fres = 0.03 + 0.97 * pow(1.0 - nv, 5.0);
+        // deep water, lighter and greener where a crest stands up into the light
+        float crest = smoothstep(0.05, 0.55, vH) * near;
+        vec3 deep = col * 0.55, lit = mix(col, vec3(0.16, 0.62, 0.58), 0.35);
+        float day = clamp(sun.y * 3.0 + 0.25, 0.08, 1.0);
+        vec3 c = mix(deep, lit, crest * 0.7 + 0.15 * max(dot(n, sun), 0.0)) * (0.55 + 0.45 * day);
+        // the sky mirrored in it (brighter toward the horizon), and the Sun's glitter path
+        vec3 r = reflect(-v, n); vec3 skyR = mix(sky, sky * 1.25 + 0.05, pow(1.0 - max(r.y, 0.0), 3.0));
+        c = mix(c, skyR, clamp(fres, 0.0, 1.0) * 0.92);
+        vec3 hv = normalize(sun + v); float sp = pow(max(dot(n, hv), 0.0), 420.0) * 5.0 + pow(max(dot(n, hv), 0.0), 60.0) * 0.35;
+        c += vec3(1.0, 0.94, 0.82) * sp * step(0.0, sun.y) * (0.4 + 0.6 * day);
+        // whitecaps where the swell is steepest; streaks of old foam trailing down the backs of the waves
+        float fn = fbm(p * 0.55 + vec2(t * 0.12, 0.0)), fd = n2(p * 3.1 - vec2(t * 0.3, t * 0.1));
+        float cap = smoothstep(0.30, 0.46, steep * 2.2 + fn * 0.42 - 0.2) * near * foamK;
+        float streak = smoothstep(0.62, 0.9, fbm(vec2(dot(p, W[0].xy) * 0.06, dot(p, vec2(-W[0].y, W[0].x)) * 0.9) + t * 0.02)) * 0.22 * near * foamK;
+        float fo = clamp(cap * (0.55 + 0.6 * fd) + streak * fd, 0.0, 1.0);
+        // a splash's spreading ring, and standing foam round something afloat
+        for (int i = 0; i < 2; i++) { float d = length(p - ring[i].xy), R = ring[i].z, w = 0.6 + R * 0.16;
+          float band = (1.0 - smoothstep(0.0, w, abs(d - R))) + (1.0 - smoothstep(R * 0.5, R * 0.95, d)) * 0.6;
+          fo = max(fo, clamp(band * ring[i].w * (0.45 + 0.9 * fd), 0.0, 1.0)); }
+        { float d = length(p - pat.xy); fo = max(fo, (1.0 - smoothstep(pat.z * 0.55, pat.z, d + (fn - 0.5) * pat.z * 0.5)) * pat.w * (0.4 + 0.8 * fd)); }
+        c = mix(c, vec3(0.93, 0.96, 0.97) * (0.5 + 0.5 * day), fo);
+        // haze: the far water melts into the sky at the horizon
+        c = mix(c, sky, smoothstep(900.0, 3200.0, vFar) * 0.85);
         gl_FragColor = vec4(c, 1.0); }`,
   });
-  const m = new THREE.Mesh(new THREE.CircleGeometry(size / 2, 64).rotateX(-Math.PI / 2), mat);
-  m.userData.update = (t) => { mat.uniforms.t.value = t; };
+  // a round grid of rings, close-packed near the middle (0.5 m) and stretching out to the horizon
+  const RINGS = 160, SEG = 96, pos = [0, 0, 0], idx = [];
+  for (let i = 0; i < RINGS; i++) { const rr = i < 60 ? 0.9 + i * 0.9 : 54 * Math.pow(1.049, i - 59); for (let j = 0; j < SEG; j++) { const a = (j + (i % 2) * 0.5) / SEG * 6.2832; pos.push(Math.cos(a) * rr, 0, Math.sin(a) * rr); } }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let i = 0; i < RINGS - 1; i++) for (let j = 0; j < SEG; j++) { const a = 1 + i * SEG + j, b = 1 + i * SEG + (j + 1) % SEG, c2 = a + SEG, d = b + SEG; if (i % 2) idx.push(a, d, b, a, c2, d); else idx.push(a, c2, b, b, c2, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.noGroundTex = true;
+  const U = mat.uniforms, _wp = new THREE.Vector3(), rings = [null, null];
+  m.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(U.eye.value); m.getWorldPosition(U.mid.value); };
+  // spray: a burst of drops thrown up and out, falling back
+  const NS = 260, sp0 = new Float32Array(NS * 3), sv = new Float32Array(NS * 3);
+  const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.BufferAttribute(sp0, 3)); sgeo.setAttribute('vel', new THREE.BufferAttribute(sv, 3));
+  const smat = new THREE.ShaderMaterial({ uniforms: { age: { value: 99 }, at: { value: new THREE.Vector3() }, k: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: 'attribute vec3 vel; uniform float age, k; uniform vec3 at; varying float vA; void main(){ float a = max(age, 0.0); vec3 p = at + vel * k * a + vec3(0.0, -4.9 * a * a, 0.0); vA = clamp(1.0 - a / 2.6, 0.0, 1.0) * step(at.y - 0.6, p.y); vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp((90.0 + 160.0 * fract(vel.x * 7.3)) * k / -mv.z, 2.0, 60.0); }',
+    fragmentShader: 'varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = 1.0 - smoothstep(0.1, 0.5, length(c)); gl_FragColor = vec4(0.95, 0.97, 1.0, d * vA * 0.75); }' });
+  for (let i = 0; i < NS; i++) { const a = Math.random() * 6.2832, out = Math.pow(Math.random(), 0.7) * 3.4, up = 3.5 + Math.random() * 7.5 * (1 - out / 5); sv[i * 3] = Math.cos(a) * out; sv[i * 3 + 1] = up; sv[i * 3 + 2] = Math.sin(a) * out; }
+  const spray = new THREE.Points(sgeo, smat); spray.frustumCulled = false; spray.visible = false; m.add(spray);
+  spray.onBeforeRender = () => {};
+  let tNow = 0, sprayT0 = -99;
+  m.userData.update = (t) => {
+    U.t.value = tNow = t;
+    rings.forEach((R, i) => { const v = U.ring.value[i]; if (!R) { v.w = 0; return; } const a = t - R.t0; if (a > R.life) { rings[i] = null; v.w = 0; return; } v.set(R.x, R.z, 0.6 + R.speed * a * (1 - 0.35 * a / R.life), Math.min(1, a * 3) * (1 - a / R.life) * 1.3); });
+    const sa = t - sprayT0; spray.visible = sa < 2.8; smat.uniforms.age.value = sa;
+  };
+  // the same waves, in JS, for floating things (world x, z -> world y); follows the camera fade like the shader
+  m.userData.height = (x, z) => {
+    m.getWorldPosition(_wp); const e = U.eye.value, k = 1 - THREE.MathUtils.smoothstep(Math.hypot(x - e.x, z - e.z), 120, 700); let h = 0;
+    for (const w of waves) h += w.w * k * Math.cos(w.z * (w.x * x + w.y * z) - Math.sqrt(9.81 * w.z) * tNow);
+    return _wp.y + h;
+  };
+  m.userData.splash = (x, z, big = 1) => {
+    const i = !rings[0] ? 0 : !rings[1] ? 1 : (rings[0].t0 < rings[1].t0 ? 0 : 1); rings[i] = { x, z, t0: tNow, life: 9 * big, speed: 2.4 * big };
+    m.getWorldPosition(_wp); smat.uniforms.at.value.set(x, _wp.y, z); smat.uniforms.k.value = big; sprayT0 = tNow; spray.position.set(0, 0, 0); m.updateWorldMatrix(true, false);
+  };
+  m.userData.wake = (x, z, r = 3, k = 0.8) => { U.pat.value.set(x, z, r, r > 0 ? k : 0); };
   return m;
 }
 
