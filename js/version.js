@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 89;
-export const CHANGES = ['Cockpit buttons you can press', 'Works in every capsule'];
+export const VERSION = 90;
+export const CHANGES = ['Earth fills the view', 'Finer clouds and land', 'Thin blue atmosphere', 'Nixon holds the phone'];
