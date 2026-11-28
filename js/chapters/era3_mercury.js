@@ -559,11 +559,64 @@ export default class Mercury extends Chapter3 {
     const road = quad(40, 400, surfMat('concrete', '#5a5a58'), 3); road.rotation.x = -Math.PI / 2; road.position.z = -120; g.add(road);
     for (const sx of [-1, 1]) k.box(4, 0.18, 400, 0x9a968e, [sx * 9, 0.09, -120]);
     for (let i = 0; i < 40; i++) k.box(0.15, 0.02, 3, 0xe8e4c8, [0, 0.01, 20 - i * 8]);
-    // the canyon of office towers, their window grids from one shared texture
-    const fac = surfMat('plaster', '#b8b0a0'); fac.map = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#b8ae9a'; c.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { c.fillStyle = (x + y) % 3 ? '#3a4450' : '#5a6470'; c.fillRect(14 + x * 82, 20 + y * 62, 56, 38); c.fillStyle = '#d8d0c0'; c.fillRect(14 + x * 82, 58 + y * 62, 56, 4); } }); fac.map.wrapS = fac.map.wrapT = THREE.RepeatWrapping;
-    const planes = [], r = rng(21); this.windows = [];
-    for (const sx of [-1, 1]) { let z = 30; while (z > -320) { const w = 14 + r() * 22, h = 30 + r() * 110, x = sx * 11; const p = new THREE.PlaneGeometry(w, h); const uv = p.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 7.5, uv.getY(i) * h / 7.5); p.rotateY(-sx * Math.PI / 2); p.translate(x, h / 2, z - w / 2); planes.push(p); for (let n = 0; n < 6; n++) this.windows.push(V(x - sx * 0.3, 6 + r() * Math.min(60, h - 8), z - r() * w)); z -= w + 0.2; } }
-    const facade = new THREE.Mesh(mergeGeometries(planes), fac); g.add(facade);
+    // Lower Broadway, the "Canyon of Heroes" (v97): real office blocks, each with a shop floor at the pavement
+    // (windows, doors, awnings, signs), a stone band and cornice, sash windows in piers above, a set-back upper
+    // tier on the tall ones, and their side walls where the cross streets open; flags hung out over the street,
+    // lamp posts, police barriers on the kerbs, a welcome banner, and Trinity Church's spire closing the canyon.
+    const BAY = 3, FLR = 3.6;   // one drawn tile = 4 bays x 3 floors
+    const facTex = (style) => { const t = canvasTex(512, 512, (c, w, h) => {
+      const P = [['#b9ae98', '#a39882', '#cfc6b2'], ['#8a5a44', '#74493a', '#c9bfa8'], ['#9aa0a2', '#7e8688', '#d0d4d4']][style], rr = rng(31 + style);
+      c.fillStyle = P[0]; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${rr() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + rr() * 0.04})`; c.fillRect(rr() * w, rr() * h, 2 + rr() * 22, 1 + rr() * 5); }
+      if (style === 1) { c.strokeStyle = 'rgba(40,24,18,0.35)'; c.lineWidth = 1; for (let y = 0; y < h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 8 % 2) * 10; x < w; x += 20) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 8); c.stroke(); } } }
+      const bw = w / 4, fh = h / 3;
+      for (let fy = 0; fy < 3; fy++) for (let bx = 0; bx < 4; bx++) { const x = bx * bw, y = fy * fh;
+        c.fillStyle = P[1]; c.fillRect(x, y, bw * 0.13, fh); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x, y, 3, fh); c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(x + bw * 0.13 - 3, y, 3, fh);          // the pier
+        c.fillStyle = P[2]; c.fillRect(x + bw * 0.13, y + fh * 0.86, bw * 0.87, fh * 0.14); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + bw * 0.13, y + fh * 0.97, bw * 0.87, 4);                    // the spandrel and its shadow
+        const wx = x + bw * 0.24, wy = y + fh * 0.1, ww = bw * 0.66, wh = fh * 0.7;
+        c.fillStyle = '#2a2622'; c.fillRect(wx - 5, wy - 5, ww + 10, wh + 10); const gr = c.createLinearGradient(wx, wy, wx + ww, wy + wh); const lit = rr(); gr.addColorStop(0, lit < 0.3 ? '#5c6e80' : '#3a4856'); gr.addColorStop(0.5, '#27323c'); gr.addColorStop(1, lit < 0.3 ? '#8698a8' : '#4a5a68'); c.fillStyle = gr; c.fillRect(wx, wy, ww, wh);
+        if (rr() < 0.4) { c.fillStyle = ['#d8d0b8', '#c8c0a4', '#b4b8a8'][Math.floor(rr() * 3)]; c.fillRect(wx, wy, ww, wh * (0.2 + rr() * 0.45)); }                                                      // a blind, part way down
+        c.fillStyle = style === 2 ? '#c8ccce' : '#e4dcc8'; c.fillRect(wx, wy + wh * 0.5 - 3, ww, 6); c.fillRect(wx + ww / 2 - 2, wy, 4, wh); c.fillRect(wx - 8, wy + wh + 3, ww + 16, 8);                 // sash bars and the sill
+        c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(wx - 8, wy + wh + 11, ww + 16, 4); }
+    }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+    const shopTex = canvasTex(1024, 256, (c, w, h) => { const rr = rng(47); c.fillStyle = '#6a6258'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8d0bc'; c.fillRect(0, 0, w, 26); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, 26, w, 5); c.fillStyle = '#3a3632'; c.fillRect(0, h - 22, w, 22);
+      const names = ['BARCLAY HATS', 'COFFEE SHOP', 'WESTERN UNION', 'BOOKS', 'CIGARS AND NEWS', 'FIRST NATIONAL', 'SHOES', 'LUNCHEONETTE'];
+      for (let i = 0; i < 8; i++) { const x = i * 128, door = i % 3 === 1; c.fillStyle = '#2c2824'; c.fillRect(x + 8, 62, 112, h - 84);
+        const gr = c.createLinearGradient(x, 70, x + 128, h); gr.addColorStop(0, '#6a7a86'); gr.addColorStop(0.55, '#2c3640'); gr.addColorStop(1, '#55626c'); c.fillStyle = gr; c.fillRect(x + 14, 70, door ? 58 : 100, h - 100);
+        if (door) { c.fillStyle = '#4a3424'; c.fillRect(x + 78, 84, 36, h - 106); c.fillStyle = '#7a8a96'; c.fillRect(x + 84, 92, 24, 70); c.fillStyle = '#c8b060'; c.fillRect(x + 82, 170, 5, 16); }
+        else for (let j = 0; j < 5; j++) { c.fillStyle = ['#c8b48a', '#8a3a2a', '#d8d4c8', '#3a5a7a', '#b89a4a'][Math.floor(rr() * 5)]; c.fillRect(x + 20 + j * 19, h - 60 - rr() * 40, 12, 30 + rr() * 20); }                // things in the window
+        c.fillStyle = ['#7a2a22', '#2a4a3a', '#22365a', '#8a6a2a'][i % 4]; c.beginPath(); c.moveTo(x + 4, 34); c.lineTo(x + 124, 34); c.lineTo(x + 128, 66); c.lineTo(x, 66); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; for (let j = 0; j < 8; j += 2) c.fillRect(x + 4 + j * 15, 34, 15, 32);   // the awning
+        c.fillStyle = '#f0e8d0'; c.font = 'bold 15px Georgia, serif'; c.textAlign = 'center'; c.fillText(names[i], x + 64, 56); } });
+    shopTex.wrapS = THREE.RepeatWrapping; shopTex.anisotropy = 4;
+    const facs = [0, 1, 2].map((i) => new THREE.MeshLambertMaterial({ map: facTex(i) })), shopM = new THREE.MeshLambertMaterial({ map: shopTex });
+    const geos = [[], [], []], shops = [], r = rng(21); this.windows = [];
+    const face = (list, w, h, x, y, z, yaw, uw, uh, u0 = 0) => { const p = new THREE.PlaneGeometry(w, h); const uv = p.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * w / uw, uv.getY(i) * h / uh); p.rotateY(yaw); p.translate(x, y, z); list.push(p); };
+    const SHOP = 5.2, TW = BAY * 4, TH = FLR * 3;
+    for (const sx of [-1, 1]) { let z = 30, n = 0; while (z > -330) {
+      if (n === 3 || n === 8) { z -= 13; n++; continue; }                                    // a cross street
+      const w = BAY * (5 + Math.floor(r() * 7)), floors = 9 + Math.floor(r() * 26), h = SHOP + floors * FLR, x = sx * 11, st = Math.floor(r() * 3), yaw = -sx * Math.PI / 2, zc = z - w / 2, D = 26;
+      face(shops, w, SHOP, x, SHOP / 2, zc, yaw, 40, SHOP, r());
+      const tall = floors > 20, h1 = tall ? Math.round(floors * 0.62) * FLR : floors * FLR;
+      face(geos[st], w, h1, x, SHOP + h1 / 2, zc, yaw, TW, TH);
+      for (const e of [-1, 1]) face(geos[st], D, SHOP + h1, x + sx * D / 2, (SHOP + h1) / 2, zc + e * w / 2, e > 0 ? 0 : Math.PI, TW, TH);
+      k.box(0.9, 0.5, w + 0.3, 0xd8d0bc, [x - sx * 0.3, SHOP + 0.1, zc]); k.box(1.4, 0.9, w + 0.5, 0xcfc6b2, [x - sx * 0.5, SHOP + h1 - 0.2, zc]); k.box(0.7, 0.35, w + 0.3, 0xa39882, [x - sx * 0.25, SHOP + h1 - 1.0, zc]);   // band and cornice
+      if (tall) { const h2 = floors * FLR - h1, w2 = w - BAY * 2, xs = x + sx * 3.5; face(geos[st], w2, h2, xs, SHOP + h1 + h2 / 2, zc, yaw, TW, TH); for (const e of [-1, 1]) face(geos[st], D, h2, xs + sx * D / 2, SHOP + h1 + h2 / 2, zc + e * w2 / 2, e > 0 ? 0 : Math.PI, TW, TH); k.box(1.2, 0.8, w2 + 0.4, 0xcfc6b2, [xs - sx * 0.4, SHOP + h1 + h2 - 0.2, zc]); k.box(D, 0.3, w, 0x5a564e, [x + sx * D / 2, SHOP + h1 + 0.15, zc]); }
+      // flags hung out over the pavement from the third floor, on angled poles
+      for (let f = 0; f < Math.floor(w / 9); f++) { const fz = z - 4 - f * 9; if (fz < -170) break; k.cyl(0.035, 0.045, 3.4, 5, 0xd8d4c8, [x - sx * 1.4, SHOP + 5.6, fz], [0, 0, sx * 1.05]); k.box(0.03, 1.5, 2.3, f % 2 ? 0xe8e4dc : 0x1e2e62, [x - sx * 2.3, SHOP + 5.3, fz], [0, 0, sx * 0.12]); for (let s2 = 0; s2 < 4; s2++) k.box(0.035, 0.2, 2.3, 0xb02a26, [x - sx * 2.3 + sx * 0.02 * 0, SHOP + 5.95 - s2 * 0.38, fz], [0, 0, sx * 0.12]); }
+      for (let m = 0; m < 6; m++) this.windows.push(V(x - sx * 0.3, 6 + r() * Math.min(60, h - 8), z - r() * w));
+      z -= w + 0.2; n++; } }
+    facs.forEach((m, i) => { if (geos[i].length) g.add(new THREE.Mesh(mergeGeometries(geos[i]), m)); }); g.add(new THREE.Mesh(mergeGeometries(shops), shopM));
+    // the street furniture: lamp posts with twin globes, police sawhorses along both kerbs, hydrants, a mailbox
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 12; i++) { const z = 22 - i * 22; k.cyl(0.09, 0.14, 6.4, 8, 0x2e3a34, [sx * 7.25, 3.2, z]); k.box(1.5, 0.08, 0.08, 0x2e3a34, [sx * 7.25, 6.1, z], [0, Math.PI / 2, 0]); for (const dz of [-0.7, 0.7]) k.ball(0.2, 1, 0xf0ecd8, [sx * 7.25, 6.35, z + dz]); }
+      for (let i = 0; i < 40; i++) { const z = 15 - i * 3.2; k.box(0.1, 0.16, 2.6, i % 2 ? 0xe8e4d8 : 0x3a5a8a, [sx * 6.9, 0.95, z]); for (const dz of [-1.1, 1.1]) for (const lean of [-1, 1]) k.box(0.06, 1.0, 0.06, 0x8a8478, [sx * 6.9 + lean * 0.18, 0.5, z + dz], [0, 0, lean * 0.35]); }
+      for (const z of [8, -40, -90]) { k.cyl(0.13, 0.16, 0.6, 8, 0xb02a20, [sx * 7.5, 0.48, z + sx * 3]); k.ball(0.14, 1, 0xb02a20, [sx * 7.5, 0.8, z + sx * 3]); }
+    }
+    k.box(0.7, 1.1, 0.6, 0x22365a, [7.9, 0.75, -6.5]); k.cyl(0.35, 0.35, 0.6, 10, 0x22365a, [7.9, 1.3, -6.5], [Math.PI / 2, 0, 0]);
+    // the banner across the street, and the old church spire where Broadway bends
+    { const ban = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#f0ecdc'; c.fillRect(0, 0, w, h); c.fillStyle = '#b02a26'; c.fillRect(0, 0, w, 12); c.fillRect(0, h - 12, w, 12); c.fillStyle = '#1e2e62'; c.font = 'bold 74px Georgia, serif'; c.textAlign = 'center'; c.fillText('WELCOME  JOHN  GLENN', w / 2, 90); }) })); ban.position.set(0, 11, -34); g.add(ban);
+      for (const sx of [-1, 1]) k.box(2.2, 0.03, 0.03, 0x2a2a2a, [sx * 10, 11.9, -34]);
+      k.box(9, 34, 9, 0x6a5a4a, [0, 17, -352]); k.cyl(0.2, 5.2, 46, 8, 0x5a4c40, [0, 57, -352]); for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) k.cyl(0.1, 0.9, 10, 6, 0x5a4c40, [dx, 39, -352 + dz]); k.box(26, 16, 40, 0x6a5a4a, [0, 8, -378]); }
     g.add(k.mesh(FLAT));
     // the crowds on both pavements, cheering
     const crowdSpots = [];
