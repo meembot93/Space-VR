@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRack, waterCooler } from './dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
-import { person, sit } from './folk.js';
+import { person, sit, mccChair } from './folk.js';
 import { copy } from './craft.js';
 import { envMap } from './fx.js';
 import { room, surfMat, table, chair, picture } from './sets.js';
@@ -93,13 +93,14 @@ export class ProblemBoard {
     if (busy || this.dirty) { this.draw(this.tex.image.getContext('2d')); this.tex.needsUpdate = true; this.dirty = false; }
     if (!this.pop) return;
     this.popT = Math.max(0, this.popT - dt);
-    this.popK = damp(this.popK, this.popT > 0 ? 1 : 0, 5, dt);
+    this.popK = damp(this.popK, this.popT > 0 && !this.quiet ? 1 : 0, 5, dt); if (this.quiet) this.popK = 0;
     this.pop.visible = this.popK > 0.01;
     this.popMat.opacity = this.popK; this.popFrame.opacity = this.popK;
     if (!this.pop.visible) return;
-    // beside your view, a little right and below eye level, 1.25 m away, turning with your head
+    // well off to the lower right of your view, 1.25 m away, turning with your head (it used to sit just right of
+    // centre, over the window and whatever you were meant to be looking at)
     const cam = this.G.camera; cam.getWorldPosition(_a); cam.getWorldDirection(_b); _b.y = 0; _b.normalize();
-    const tgt = _a.clone().addScaledVector(_b, 1.25).add(V(-_b.z * 0.42, -0.16, _b.x * 0.42));
+    const tgt = _a.clone().addScaledVector(_b, 1.25).add(V(-_b.z * 0.7, -0.55, _b.x * 0.7));
     if (this.snap) { this.pop.position.copy(tgt); this.snap = false; } else this.pop.position.lerp(tgt, 1 - Math.exp(-4 * dt));
     this.pop.lookAt(_a);
   }
@@ -151,11 +152,11 @@ export class ProblemBoard {
 export function mcc13(ch, M, name, { screen = null, place = { lat: 29.6, year: 1970, sunLon: 25 } } = {}) {
   const g = new THREE.Group();
   g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 5, mission: 'APOLLO 13' });
-  const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [3.0, 1.8, 'eng_white_shirt'], [-1.5, 1.8, 'eng_blue_shirt']];
-  const ctl = seats.map(([x, z, who]) => { const P = person(g, who, V(x, 0, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
-  const lieb = person(g, 'sy_liebergot', V(-3.0, 0, 1.8), Math.PI); sit(lieb); lieb.look = V(-1, 3, -9);
-  const capcom = person(g, 'joe_kerwin', V(0, 0, 1.8), Math.PI); sit(capcom); capcom.look = V(0, 3, -9);
-  const kranz = person(g, 'kranz', V(1.4, 0, 5.6), Math.PI + 0.3); kranz.look = V(0, 3, -9);
+  const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [3.0, 1.8, 'eng_white_shirt'], [-1.5, 3.8, 'eng_blue_shirt']];
+  const ctl = seats.map(([x, z, who]) => { const P = person(g, who, mccChair(x, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
+  const lieb = person(g, 'sy_liebergot', mccChair(-3.0, 1.8), Math.PI); sit(lieb); lieb.look = V(-1, 3, -9);
+  const capcom = person(g, 'joe_kerwin', mccChair(0, 1.8), Math.PI); sit(capcom); capcom.look = V(0, 3, -9);
+  const kranz = person(g, 'kranz', V(1.4, 0, 6.35), Math.PI + 0.3); kranz.look = V(0, 3, -9);
   ch.people.push(...ctl, lieb, capcom, kranz);
   let scr = null, tex = null;
   if (screen) {
@@ -289,6 +290,7 @@ export function backRoom(ch, name, board, { amb = 0.03 } = {}) {
   const R = room(8, 6, 3.2, { floor: surfMat('lino', '#7a7466'), wall: surfMat('plaster', '#d8d2c0'), ceil: surfMat('acoustic'), frame: 0x5a5a52 });
   const g = R.group, k = new Kit();
   const b = board.mesh(3.0); b.position.set(0, 1.75, -2.93); g.add(b);
+  (board.rooms ||= new Set()).add(name);   // the real board hangs here: no pop-up copy in front of it
   // the long table, chairs, coffee, ashtrays, rolled drawings; a filing cabinet and a clock
   table(k, 0, -0.2, 0, { w: 3.2, d: 1.1, col: 0x6a5a4a });
   for (const x of [-1.2, 0, 1.2]) { chair(k, x, -1.05, 0, { col: 0x3a3a3a, seat: 0x4a4a4a }); chair(k, x, 0.65, Math.PI, { col: 0x3a3a3a, seat: 0x4a4a4a }); }
@@ -366,7 +368,7 @@ export class Apollo13 extends Chapter3 {
     G.renderer.localClippingEnabled = true;
     this.board = new ProblemBoard(G, n); this.board.popup(G);
   }
-  update(dt, t) { super.update(dt, t); this.board.update(dt); }
+  update(dt, t) { super.update(dt, t); this.board.quiet = !!this.board.rooms?.has(this.s.scene); this.board.update(dt); }
   dispose() { this.board.dispose(); super.dispose(); }
 }
 

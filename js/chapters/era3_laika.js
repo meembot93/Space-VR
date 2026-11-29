@@ -310,8 +310,8 @@ export default class Laika extends Chapter3 {
 
   // ---------- Orbit: Sputnik 2 (and later Belka and Strelka's ship) above the Earth ----------
   buildOrbit() {
-    const SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -470, -180); SP.earth.rotation.set(0.3, 2.2, 0);
-    SP.sunDir.set(-0.8, 0.12, -0.6).normalize();
+    const SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -470, -180); SP.face(44, 34);   // over the Black Sea: sea, green land and cloud (it used to hang over bare desert at sunset and read as Mars)
+    SP.sunDir.set(-0.6, 0.5, 0.5).normalize();   // the Sun well up and behind you: full daylight below (at 7 degrees, ahead, the whole ball went sunset-brown)
     this.orbitSP = SP;
     const g = new THREE.Group(), env = envMap('space');
     this.sp2 = copy(M.sputnik2, env, 1.2); this.sp2.position.set(2.2, 0.6, -10); this.sp2.rotation.z = 0.5; g.add(this.sp2);
@@ -321,7 +321,7 @@ export default class Laika extends Chapter3 {
     // the paths they fly: round the Earth, and right past you
     this.pathD = orbitPath(SP.earth.position, V(0.1, 1.42, -2.05), V(0.62, 0, 0.78)); this.pathH = orbitPath(SP.earth.position, V(0, 1.4, -1.45), V(-0.62, 0, 0.78));
     this.lineD = this.pathD.line(); this.lineH = this.pathH.line(0xffd8a0); g.add(this.lineD, this.lineH);
-    this.sunGlow = glowSprite(0xfff4e0, 60, 0.9); this.sunGlow.position.set(-160, 24, -120); g.add(this.sunGlow);
+    this.sunGlow = glowSprite(0xfff4e0, 60, 0.9); this.sunGlow.position.set(-150, 107, 107); g.add(this.sunGlow);
     this.addScene('orbit', { group: g, bounds: 0.6, space: SP, amb: 0, fogFar: 9000, update: (dt, t) => this.orbitUpdate(dt, t) });
   }
   orbitUpdate(dt, t) {

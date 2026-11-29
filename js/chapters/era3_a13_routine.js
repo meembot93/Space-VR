@@ -146,7 +146,8 @@ export default class A13Routine extends Apollo13 {
   buildStage() {
     const g = new THREE.Group();
     const SP = this.SPst = earthSpace(this.G, { earthR: 1500 });
-    SP.earth.position.set(0, -1500 - 160, -150); SP.sunDir.set(-0.6, 0.55, 0.3).normalize();
+    SP.earth.position.set(0, -1500 - 160, -150); SP.face(30, -72);   // climbing out over the Atlantic off Florida (not the white pole)
+    SP.sunDir.set(-0.6, 0.55, 0.3).normalize();
     // the rocket lies across the view, climbing to the right: S-II, third stage, adapter, Odyssey
     const st = this.stS = new THREE.Group(); st.rotation.z = -Math.PI / 2 + 0.12; st.position.set(-20, -2, -46); g.add(st);
     const env = envMap('space');

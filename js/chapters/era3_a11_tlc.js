@@ -63,7 +63,8 @@ export default class A11TLC extends Chapter3 {
   buildSpace() {
     const g = new THREE.Group();
     const SP = this.SPs = earthSpace(this.G, { earthR: 400 });
-    SP.earth.position.set(60, -520, -260); SP.sunDir.set(0.5, 0.6, 0.6).normalize();
+    SP.earth.position.set(60, -520, -260); SP.face(18, -108);   // off Mexico's Pacific coast (unturned, the ball showed its white pole: an ice world)
+    SP.sunDir.set(0.5, 0.6, 0.6).normalize();
     this.sunS = spaceSun(60); SP.group.add(this.sunS);
     // the stack lies along +x, nose to the right
     const st = this.stackG = new THREE.Group(); st.rotation.z = -Math.PI / 2; st.position.set(-26, 1.2, -24); g.add(st);

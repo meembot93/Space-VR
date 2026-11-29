@@ -128,12 +128,13 @@ export default class A11Moonwalk extends Chapter3 {
     this.G.sky.set(90, -60); skyLevel(this.G, 0.35, 0.3);
     SP.sunDir.copy(SUN); SP.atmoU.sun.value.copy(SUN); SP.earth.rotation.y += dt * 0.01; SP.earth.position.copy(EARTH_DIR).multiplyScalar(1300);
     this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.set(0, 0, 6); this.key.intensity = 3.0;
+    this.bounce.position.set(-60, -45, -10); this.bounce.target.position.set(0, 0, 6); this.bounce.intensity = 0.9;   // the bright ground lights the shadow side: nobody is a black cut-out
     // the hatch and the porch: Neil backs out onto the porch, comes down the ladder
     const lad = LADDER, top = H(0, 0) + LM_Y + 2.15;
     if (!s.step) {
       this.downK = clamp01((this.downK || 0) + (s.down ? dt * this.F / 16 : 0));
       const y = lerp(top + 0.5, H(lad.x, lad.z) + 0.25, ease(this.downK));
-      this.neil.g.position.set(lad.x, y, lerp(3.4, lad.z - 0.35, ease(Math.min(1, this.downK * 3))));
+      this.neil.g.position.set(lad.x, y, lerp(3.0, lad.z - 0.35, ease(this.downK)));   // along the sloping ladder, never hanging in the air in front of it
       this.neil.g.rotation.y = Math.PI; this.neil.pose = s.down ? 'hold' : 'idle';
       this.neil.g.visible = s.hatch > 0 && !s.fpv;
     }
@@ -152,7 +153,7 @@ export default class A11Moonwalk extends Chapter3 {
     // Buzz: down the ladder, then hopping and loping
     if (s.buzz === 1) {
       this.bK = clamp01((this.bK || 0) + dt * this.F / 10);
-      this.buzz.g.visible = true; this.buzz.g.position.set(lad.x - 0.1, lerp(top + 0.5, H(lad.x, lad.z) + 0.25, ease(this.bK)), lad.z - 0.35); this.buzz.g.rotation.y = Math.PI; this.buzz.pose = 'hold';
+      this.buzz.g.visible = true; this.buzz.g.position.set(lad.x - 0.1, lerp(top + 0.5, H(lad.x, lad.z) + 0.25, ease(this.bK)), lerp(3.0, lad.z - 0.35, ease(this.bK))); this.buzz.g.rotation.y = Math.PI; this.buzz.pose = 'hold';
       if (this.bK >= 1) { s.buzz = 2; this.buzz.g.position.set(lad.x - 0.5, H(lad.x - 0.5, lad.z + 0.8), lad.z + 0.8); }
     }
     if (s.hop) {
@@ -361,7 +362,7 @@ export default class A11Moonwalk extends Chapter3 {
     s.guide = [-1.5, 2.0, 0.2];
     await D.say('ch27_15');
     // 5. The experiments
-    s.exp = 1; this.neil.g.position.set(4.6, H(4.6, 11.4), 11.4); this.neil.g.rotation.y = 2.4; this.buzz.g.position.set(2.0, H(2.0, 12.0), 12.0); this.buzz.g.rotation.y = 2.0;
+    s.exp = 1; this.neil.g.position.set(4.6, H(4.6, 11.4), 11.4); this.neil.g.rotation.y = 2.4; this.buzz.g.position.set(3.6, H(3.6, 10.0), 10.0); this.buzz.g.rotation.y = 0.65;   // three metres off, turned to the instruments (he used to stand a step in front of you, blocking them)
     await this.go(D, 'site', yawTo(80), 0.6, { x: 0.8, z: 11.6 });
     s.guide = [1.6, 2.4, 10.2];
     this.guideTo(this.lrrr, 0.6, 0.6);

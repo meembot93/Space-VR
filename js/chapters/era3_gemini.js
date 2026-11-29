@@ -16,7 +16,7 @@ import { dressMCC } from '../era3/dressing.js';
 import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
-import { person, makeFolk, sit, wear } from '../era3/folk.js';
+import { person, makeFolk, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, staticBurst, breath, beep, tune, JINGLE, hiss, bang, masterAlarm } from '../era3/fx.js';
@@ -54,8 +54,8 @@ export default class Gemini extends Chapter3 {
     // the controllers at their consoles (headsets on), and Gene Kranz in his white vest
     this.ctl = [];
     const seats = [[-4.5, 3.8], [-1.5, 3.8], [1.5, 3.8], [4.5, 3.8], [-3.0, 1.8], [0.0, 1.8], [3.0, 1.8]];   // in the console rows' chairs
-    seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 600 + i }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
-    this.kranz = person(g, 'kranz', V(0.9, 0, 5.6), Math.PI); this.kranz.look = V(0, 3, -9);
+    seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 600 + i }); P.g.position.copy(mccChair(x, z)); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
+    this.kranz = person(g, 'kranz', V(0.9, 0, 6.35), Math.PI); this.kranz.look = V(0, 3, -9);
     this.people.push(...this.ctl, this.kranz);
     // the big world map at the front, with the ship's track crawling across it
     const mapTex = canvasTex(1024, 384, (c, w, h) => drawMap(c, w, h, 0));
@@ -82,6 +82,7 @@ export default class Gemini extends Chapter3 {
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
     this.sun = spaceSun(60); SP.group.add(this.sun);
     this.addScene('eva', { group: g, bounds: 0.4, suit: 0xe4e4e0, suitRing: 0xa8acb0, space: SP, amb: 0, fogFar: 9000,
+      exit: () => { if (this.gun.parent !== g) g.add(this.gun); }, dispose: () => { this.gun.removeFromParent(); },   // (the gun stayed in your hand through the rest of the chapter)
       update: (dt, t) => {
         const s = this.s, W = this.white;
         SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir); this.sun.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
@@ -99,8 +100,9 @@ export default class Gemini extends Chapter3 {
         this.g4.rotation.set(this.g4Rot.x + Math.sin(t * 0.08) * 0.18, this.g4Rot.y + Math.sin(t * 0.05) * 0.35 + t * 0.012, this.g4Rot.z + Math.sin(t * 0.06) * 0.12);
         // the gas gun: in your right hand if you hold a controller, else floating by your right hand's place
         { const hand = this.G.player?.hands?.find?.((h) => h.side === 'right' && h.src); const gun = this.gun;
-          if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, 0.02, -0.06); gun.rotation.set(0, Math.PI, 0); }
+          if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, -0.035, -0.03); gun.rotation.set(0, Math.PI, 0); gun.scale.setScalar(0.8); }   // down in the palm, not hovering over the glove
           if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); gun.rotation.set(0.15, Math.PI + 0.2, 0); } }
+        this.gun.visible = !!s.gun || this.puff.material.opacity > 0.02;   // only while he steers with it
         this.puff.material.opacity = s.gun && Math.sin(t * 2.2) > 0.7 ? 0.8 : damp(this.puff.material.opacity, 0, 6, dt);
         this.g4.updateMatrixWorld(true);
         const hatch = g.worldToLocal(this.g4.localToWorld(V(0.35, 0.75, 0.3))), w = g.worldToLocal(_a.copy(this.eyeW).add(V(-0.12, -0.55, -0.1))).clone(), mid = hatch.clone().lerp(w, 0.5).add(V(0.3, -0.5, 0.2));

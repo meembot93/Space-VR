@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { dressMCC } from '../era3/dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo } from '../era3/base.js';
-import { person, sit, wear } from '../era3/folk.js';
+import { person, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, staticBurst, quindar, beep, masterAlarm, breath, applause, click } from '../era3/fx.js';
@@ -157,12 +157,12 @@ export default class A11Landing extends Chapter3 {
   buildMCC() {
     const g = new THREE.Group();
     g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 4, mission: 'APOLLO 11' });
-    const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [-3.0, 1.8, 'eng_blue_shirt'], [3.0, 1.8, 'eng_white_shirt'], [-4.5, 1.8, 'eng_black']];
-    this.ctl = seats.map(([x, z, who]) => { const P = person(g, who, V(x, 0, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
-    this.bales = person(g, 'bales', V(-1.5, 0, 3.8), Math.PI); sit(this.bales);
-    this.garman = person(g, 'jack_garman', V(-2.4, 0, 4.3), Math.PI - 0.5);
-    this.duke = person(g, 'duke', V(0, 0, 1.8), Math.PI); sit(this.duke);
-    this.kranz = person(g, 'kranz', V(1.4, 0, 5.6), Math.PI + 0.3);
+    const seats = [[-4.5, 3.8, 'eng_white_shirt'], [1.5, 3.8, 'eng_blue_shirt'], [4.5, 3.8, 'eng_black'], [-3.0, 1.8, 'eng_blue_shirt'], [3.0, 1.8, 'eng_white_shirt'], [-1.5, -0.85, 'eng_black']];
+    this.ctl = seats.map(([x, z, who]) => { const P = person(g, who, mccChair(x, z), Math.PI); sit(P); P.look = V(x * 0.3, 3, -9); return P; });
+    this.bales = person(g, 'bales', mccChair(-1.5, 3.8), Math.PI); sit(this.bales);
+    this.garman = person(g, 'jack_garman', V(-2.3, 0, 6.3), Math.PI - 0.1);
+    this.duke = person(g, 'duke', mccChair(0, 1.8), Math.PI); sit(this.duke);
+    this.kranz = person(g, 'kranz', V(1.4, 0, 6.35), Math.PI + 0.3);
     this.people.push(...this.ctl, this.bales, this.garman, this.duke, this.kranz);
     const tex = this.pdiTex = canvasTex(1024, 384, (c, w, h) => drawPDI(c, w, h, 15000, 999, 0));
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 3.2, -9.9); g.add(scr);
