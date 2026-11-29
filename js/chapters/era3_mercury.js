@@ -74,15 +74,12 @@ export default class Mercury extends Chapter3 {
     const cap = copy(M.mercury, envMap('room'), 0.8); cap.scale.multiplyScalar(0.12); cap.position.set(-3.5, 1.32, -3.3); g.add(cap);
     const banner = quad(4.2, 0.6, new THREE.MeshLambertMaterial({ map: canvasTex(560, 80, (c, w, h) => { c.fillStyle = '#1a2a4a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0e8d0'; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.fillText('PROJECT MERCURY', w / 2, 56); }) }));
     banner.position.set(0, 3.3, -4.97); g.add(banner);
-    // the seven, sitting at the table: four of Meem's models, three more in their suits
+    // the seven, sitting at the table: all seven are Meem's models
     this.seven = [];
-    const who = ['slayton', 'shepard', null, 'glenn', 'schirra', null, null];
-    const folkLook = [null, null, { model: 'man_suit', seed: 301 }, null, null, { model: 'eng_black', seed: 302 }, { model: 'eng_white_shirt', seed: 303 }]   // three different men, bare-headed;
+    const who = ['slayton', 'shepard', 'grissom', 'glenn', 'schirra', 'carpenter', 'cooper'];
     who.forEach((m, i) => {
       const x = -2.7 + i * 0.9;
-      let P;
-      if (m) { P = person(g, m, V(x, 0.3, -3.85), 0); sit(P); }
-      else { P = makeFolk({ kind: 'suit', tie: 0x2a2a3a, ...folkLook[i] }); P.g.position.set(x, 0.3, -3.85); g.add(P.g); sit(P); }
+      const P = person(g, m, V(x, 0.3, -3.85), 0); sit(P);
       P.look = V(x * 0.3, 1.5, 2); this.seven.push(P); this.people.push(P);
     });
     // the reporters in rows, the photographers at the front with their flashbulbs

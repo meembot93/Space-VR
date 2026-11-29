@@ -830,5 +830,29 @@
   "height": 1.28,
   "turn": 0,
   "far": "era3/folk/far/boy_c.glb"
+ },
+ "grissom": {
+  "file": "era3/grissom.glb",
+  "height": 1.7,
+  "turn": 0,
+  "hd": "era3/hd/grissom.glb"
+ },
+ "carpenter": {
+  "file": "era3/carpenter.glb",
+  "height": 1.79,
+  "turn": 0,
+  "hd": "era3/hd/carpenter.glb"
+ },
+ "cooper": {
+  "file": "era3/cooper.glb",
+  "height": 1.73,
+  "turn": 0,
+  "hd": "era3/hd/cooper.glb"
+ },
+ "leonov_home": {
+  "file": "era3/leonov_home.glb",
+  "height": 1.63,
+  "turn": 0,
+  "hd": "era3/hd/leonov_home.glb"
  }
 }

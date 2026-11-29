@@ -515,6 +515,8 @@ export default class Voskhod extends Chapter3 {
       dk.cyl(0.05, 0.045, 0.14, 8, 0x8ab0c0, [1.75, 0.82, -1.05]); for (let i = 0; i < 6; i++) dk.cyl(0.005, 0.005, 0.26, 4, 0x8a6a3a, [1.75 + Math.cos(i) * 0.02, 0.93, -1.05 + Math.sin(i) * 0.02], [Math.cos(i) * 0.2, 0, Math.sin(i) * 0.2]);
       for (let i = 0; i < 3; i++) dk.box(0.7 - i * 0.1, 0.9 - i * 0.12, 0.03, [0xe8e4d8, 0xd8d0c0, 0xc8c0a8][i], [-2.2 + i * 0.06, 0.48 - i * 0.05, 1.8 - i * 0.12], [0, Math.PI / 2, 0.14]);   // canvases stacked against the wall
       g.add(dk.mesh(FLAT)); }
+    // Leonov himself, at home in his jumper, sitting at the easel with a pencil
+    this.leoHome = person(g, 'leonov_home', V(0.6, 0.3, -0.4), Math.PI * 0.85); sit(this.leoHome); this.leoHome.pose = 'work'; this.leoHome.look = V(0, 1.25, -0.82); this.people.push(this.leoHome);
     this.drawTex = canvasTex(1024, 768, (c, w, h) => drawSunrise(c, w, h, 0));
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.72), new THREE.MeshLambertMaterial({ map: this.drawTex })); pic.position.set(0, 1.25, -0.82); pic.rotation.x = -0.12; g.add(pic);
     this.addScene('easel', { group: g, bounds: 0.8, indoors: true, place: { lat: 55.8, year: 1966, sunLon: 120 }, amb: 0.05, fogFar: 200,
