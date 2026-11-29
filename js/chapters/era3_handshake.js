@@ -111,7 +111,7 @@ export default class Handshake extends Chapter3 {
       update: (dt, t) => {
         const s = this.s;
         SP.atmoU.sun.value.copy(SP.sunDir);
-        this.key.position.copy(SP.sunDir).multiplyScalar(80); this.key.target.position.set(0, 0, 0); this.key.intensity = 2.8;
+        this.key.position.copy(SP.sunDir).multiplyScalar(80); this.key.target.position.set(0, 0, 0); this.key.intensity = 2.8; this.bounce.position.set(-48, -40, -40); this.bounce.target.position.set(0, 0, 0); this.bounce.intensity = 0.9;
         // the drive: from far off, bouncing toward the LM, stopping by it
         this.rK = s.rove ? clamp01((this.rK || 0) + dt * this.F / 16) : 0;
         const k = ease(this.rK), x = lerp(-34, 3.5, k) + Math.sin(k * 7) * 2.5 * (1 - k), z = lerp(-18, 7, k), a = Math.atan2(37.5, 25);
@@ -220,7 +220,8 @@ export default class Handshake extends Chapter3 {
   buildDock() {
     const g = new THREE.Group();
     const SP = this.SPd = earthSpace(this.G, { earthR: 1500 });
-    SP.earth.position.set(0, -1500 - 220, -300); SP.sunDir.set(0.5, 0.6, 0.4).normalize();
+    SP.earth.position.set(0, -1500 - 220, -300); SP.face(46, 4);   // they met over Europe (not the white pole)
+    SP.sunDir.set(0.5, 0.6, 0.4).normalize();
     this.sunD = spaceSun(50); SP.group.add(this.sunD);
     const env = envMap('space');
     // Apollo with the docking module on its nose (from the right), Soyuz (from the left)

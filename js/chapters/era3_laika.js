@@ -310,7 +310,7 @@ export default class Laika extends Chapter3 {
 
   // ---------- Orbit: Sputnik 2 (and later Belka and Strelka's ship) above the Earth ----------
   buildOrbit() {
-    const SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -470, -180); SP.earth.rotation.set(0.3, 2.2, 0);
+    const SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -470, -180); SP.face(22, -62);   // over the Caribbean: blue sea, cloud and coasts (it used to hang over bare desert and read as Mars)
     SP.sunDir.set(-0.8, 0.12, -0.6).normalize();
     this.orbitSP = SP;
     const g = new THREE.Group(), env = envMap('space');

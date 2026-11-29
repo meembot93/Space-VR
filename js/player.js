@@ -96,7 +96,10 @@ export class Player {
 
   // Suit sleeves on both hands (a colour, or null to take them off): spacewalks and the Moon, through your own eyes
   sleeves(cloth = null, ring = 0x3a5aa0) {
-    for (const h of this.hands) { if (!h.sleeve) continue; h.sleeve.visible = cloth != null; if (cloth != null) { h.sleeve.userData.cloth.color.setHex(cloth); h.sleeve.userData.ring.color.setHex(ring); } }
+    // OFF since v104: from the seat they read as two thick pipes, not arms (the glove sits at an angle to the
+    // controller, so a straight sleeve never lines up with it). Gloves only, as before v101, until an arm is modelled.
+    const SLEEVES_ON = false;
+    for (const h of this.hands) { if (!h.sleeve) continue; h.sleeve.visible = SLEEVES_ON && cloth != null; if (cloth != null) { h.sleeve.userData.cloth.color.setHex(cloth); h.sleeve.userData.ring.color.setHex(ring); } }
   }
 
   headPos(out) { return this.G.camera.getWorldPosition(out); }

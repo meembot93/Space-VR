@@ -38,6 +38,9 @@ export class Chapter3 {
     this.lamp = new THREE.PointLight(0xffe8c8, 0, 12, 1.4); this.root.add(this.lamp);
     this.lamp2 = new THREE.PointLight(0xffe8c8, 0, 12, 1.4); this.root.add(this.lamp2);
     this.flameLight = new THREE.PointLight(0xff9a40, 0, 0, 1.15); this.root.add(this.flameLight);
+    // sunlight thrown back up by bright ground (the Moon): shines from below, so it fills the shadow side of people and
+    // craft without touching the ground itself. Off unless a scene's update turns it up.
+    this.bounce = new THREE.DirectionalLight(0xc8c2b4, 0); this.root.add(this.bounce, this.bounce.target);
     this.film = new Film(G);
   }
 
@@ -67,7 +70,7 @@ export class Chapter3 {
     G.ui.near = (S.cabin ?? S.group.children.some((c) => c.userData.cabin)) ? 0.42 : 1;   // inside a spacecraft the captions come in close (inside the walls)
     G.sky.airless = !!(S.space || S.airless);
     G.sky.hideMoon?.();   // each scene shows its own Moon (sky() sets it every frame)
-    this.key.intensity = 0; this.lamp.intensity = 0; this.lamp2.intensity = 0; this.flameLight.intensity = 0;
+    this.key.intensity = 0; this.lamp.intensity = 0; this.lamp2.intensity = 0; this.flameLight.intensity = 0; this.bounce.intensity = 0;
     S.enter?.();
   }
   // Fade out, move to a place (pos: where you stand in it), fade in

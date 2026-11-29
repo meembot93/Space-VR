@@ -312,3 +312,13 @@ export function wear(P, obj, { lift = 0.06, fwd = 0.0, size = null } = {}) {
   if (!put()) { const iv = setInterval(() => { if (put() || !P.g.parent) clearInterval(iv); }, 300); }
   return obj;
 }
+
+// Mission Control's own chairs (models/era3/craft/mission_control.glb: three rows on stepped floors, all facing
+// the screens). Give it roughly where someone should sit and it returns the nearest real chair's place, at
+// that row's floor height, so nobody sits on thin air or sinks into a step.
+const MCC_ROWS = [{ z: 4.46, y: 0, xs: [-3.12, -1.86, -0.60, 0.66, 1.92, 3.18] }, { z: 1.79, y: 0.40, xs: [-2.49, 0.03, 2.55] }, { z: -0.85, y: 0.80, xs: [-4.38, -1.86, 0.66, 3.18] }];
+export function mccChair(x, z) {
+  const row = z > 3 ? MCC_ROWS[0] : z > 0.5 ? MCC_ROWS[1] : MCC_ROWS[2];
+  const cx = row.xs.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+  return new THREE.Vector3(cx, row.y, row.z);
+}

@@ -104,7 +104,7 @@ export default class A11Leaving extends Chapter3 {
       update: (dt, t) => {
         const s = this.s; this.G.sky.set(90, -60); skyLevel(this.G, 0.35, 0.3);
         SP.atmoU.sun.value.copy(SUN); SP.earth.rotation.y += dt * 0.01;
-        this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.set(0, 2, 4); this.key.intensity = 3.0;
+        this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.set(0, 2, 4); this.key.intensity = 3.0; this.bounce.position.set(-60, -45, -10); this.bounce.target.position.set(0, 2, 4); this.bounce.intensity = 0.9;
         this.liftT = s.lift ? (this.liftT || 0) + dt * this.F : 0;
         const k = this.liftT;
         asc.position.y = this.ascY0 + (k > 0.3 ? 0.5 * 1.6 * (k - 0.3) ** 2 : 0);

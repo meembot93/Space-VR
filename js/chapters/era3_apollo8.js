@@ -22,7 +22,7 @@ import { outlook } from '../era3/outlook.js';
 import { whiteRoom } from '../era3/whiteroom.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
-import { person, makeFolk, sit, wear } from '../era3/folk.js';
+import { person, makeFolk, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar } from '../era3/fx.js';
@@ -220,9 +220,9 @@ export default class Apollo8 extends Chapter3 {
     g.add(copy(M.mission_control, envMap('room'), 0.6)); dressMCC(g, { seed: 2, mission: 'APOLLO 8' });
     this.ctl = [];
     const seats = [[-4.5, 3.8], [1.5, 3.8], [4.5, 3.8], [-3.0, 1.8], [0.0, 1.8], [3.0, 1.8]];
-    seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 820 + i }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
-    this.collins = person(g, 'collins', V(-1.5, 0, 3.8), Math.PI); sit(this.collins); this.collins.look = V(-0.5, 2.2, -9);
-    this.kranzM = person(g, 'kranz', V(0.9, 0, 5.6), Math.PI); this.kranzM.look = V(0, 3, -9);
+    seats.forEach(([x, z], i) => { const P = makeFolk({ kind: 'shirt', coat: [0xeeeee8, 0xd8e0e8, 0xe8e4dc][i % 3], tie: [0x2a2a4a, 0x5a2a2a, 0x2a4a2a][i % 3], glasses: i % 3 === 1, headset: true, seed: 820 + i }); P.g.position.copy(mccChair(x, z)); P.g.rotation.y = Math.PI; sit(P); P.look = V(x * 0.3, 2.2, -9); g.add(P.g); this.ctl.push(P); });
+    this.collins = person(g, 'collins', mccChair(-1.5, 3.8), Math.PI); sit(this.collins); this.collins.look = V(-0.5, 2.2, -9);
+    this.kranzM = person(g, 'kranz', V(0.9, 0, 6.35), Math.PI); this.kranzM.look = V(0, 3, -9);
     this.people.push(...this.ctl, this.collins, this.kranzM);
     // a little Christmas tree on a console, and the big screen showing the Moon and the ship's path
     const k = new Kit();
