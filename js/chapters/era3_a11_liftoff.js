@@ -245,7 +245,7 @@ export default class A11Liftoff extends Chapter3 {
     s.heard = 0; this.beachRocket.reset?.(); this.puffs.clear();
     this.beachRocket.ignite(G, { mute: true, puffs: this.puffs }); this.beachRocket.T = this.beachRocket.o.hold + 3;
     await this.go(D, 'beach', yawTo(bearing(PAD_BEACH.x, PAD_BEACH.z) ), 0.6, { x: 0, z: 0 });
-    s.guide = [-2.4, 2.2, -2.0];
+    s.guide = [3.4, 2.5, -1.4];   // well off to the right: Astra used to hang in front of the far rocket
     await D.say('ch23_08');
     await D.wait(fast ? 0.2 : 0.6);
     s.heard = 1; roar(G, null, 30, 2.8, 2.5); rumble(G, 14, 0.7, null); this.shake(0.012, 6); s.rumble = 0.004;
