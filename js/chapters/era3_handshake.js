@@ -20,7 +20,7 @@ import { person, sit, wear } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, clank, hiss, click, roar } from '../era3/fx.js';
-import { earthSpace, spaceSun, moonGround, groundPlane, sea } from '../era3/worlds.js';
+import { earthSpace, spaceSun, moonGround, moonMassif, groundPlane, sea } from '../era3/worlds.js';
 import { picture, surfMat, floodTower } from '../era3/sets.js';
 import { capeDressing, kscDressing } from '../era3/places.js';
 import { grove } from '../trees.js';
@@ -91,12 +91,7 @@ export default class Handshake extends Chapter3 {
     const MG = this.MG = moonGround({ size: 900, seed: 72, craters: [[-40, -60, 10, 2], [30, -30, 6, 1.2], [70, 40, 14, 2.5], [-80, 30, 8, 1.6]], flatten: [[0, 0, 10], [-12, 6, 8]], rocks: 1000, boulders: [[-20, -25, 1.2], [25, 18, 0.9], [-35, 40, 1.6]], clear: [[0, 0, 22, 0.15]] });
     g.add(MG.group); const H = this.H = MG.height;
     const env = envMap('moon'), k = new Kit(), N = noise2(17);
-    for (const [x, z, r, h] of [[-300, -330, 260, 120], [260, -380, 240, 140], [420, 120, 200, 90], [-420, 180, 220, 100]]) {
-      const geo = new THREE.SphereGeometry(r, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2); const p = geo.attributes.position;
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i) / r; p.setY(i, y * h * (0.85 + N(p.getX(i) / 60, p.getZ(i) / 60) * 0.3)); }
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a8884, roughness: 1 })); m.position.set(x, -4, z); g.add(m);
-    }
+    [[-300, -330, 260, 120], [260, -380, 240, 140], [420, 120, 200, 90], [-420, 180, 220, 100]].forEach(([x, z, r, h], i) => g.add(moonMassif({ x, z, r: r * 1.25, h: h * 1.15, seed: 17 + i * 5 })));
     // Challenger, the flag, the rover's tracks
     const lm = this.lm17 = new THREE.Group(); lm.add(copy(M.lm_descent, env, 1.0)); const as = copy(M.lm_ascent, env, 1.0); as.position.y = LM_DECK; lm.add(as);
     lm.position.set(0, H(0, 0) + LM_Y, 0); g.add(lm);

@@ -278,3 +278,75 @@ export function bed(k, x, z, yaw = 0, { blanket = 0x6a4a3a, frame = 0x3a3a3a } =
   k.box(0.9, 0.2, 2.0, frame, R(0, 0.35, 0), r); for (const sz of [-1, 1]) k.box(0.9, sz < 0 ? 0.9 : 0.6, 0.05, frame, R(0, sz < 0 ? 0.45 : 0.3, sz * 1.0), r);
   k.box(0.86, 0.14, 1.94, 0xe8e4dc, R(0, 0.52, 0), r); k.box(0.6, 0.1, 0.36, 0xf0ece4, R(0, 0.64, -0.75), r);
 }
+
+// ---------- The Mobile Quarantine Facility (Apollo 11's silver trailer on the Hornet's hangar deck) ----------
+// A polished aluminium trailer body with rounded shoulders and domed ends, riveted panel seams, a
+// rub rail, a picture window in the near (+x) wall with the room behind it left hollow (the crew
+// stand inside), a door with steps, air units and vents on the roof, the flag and lettering, all on
+// its cargo pallet, chained down. Origin = middle of the trailer at deck level, length along z.
+//   const T = quarantineTrailer({ env: envMap('day') }); T.position.set(0, 0, -9); g.add(T);
+//   T.userData.window = { z0, z1, y0, y1, x }  (the opening, in the trailer's own measures)
+export function quarantineTrailer({ env = null, W = 1.3, L = 5, sign = 'HORNET + 3' } = {}) {
+  const out = new THREE.Group(); out.name = 'quarantine_trailer';
+  const Y0 = 0.2, YS = 2.3, Y1 = 2.8, R = Y1 - YS, WZ0 = 1.8, WZ1 = 3.2, WY0 = 1.55, WY1 = 2.25, DEP = 0.95;
+  const AL = 0xd4d8dc, AL2 = 0xb4b8be, SEAM = 0x8a8e94, DARK = 0x2a2c30;
+  const m = new Kit(), k = new Kit();          // m: the bright metal (smooth, mirrors the sky), k: everything painted or rubber
+  // the two long walls: far one whole, near one round the window
+  m.box(0.05, YS - Y0, 2 * L, AL, [-W, (Y0 + YS) / 2, 0]);
+  m.box(0.05, WY0 - Y0, 2 * L, AL, [W, (Y0 + WY0) / 2, 0]); m.box(0.05, YS - WY1, 2 * L, AL, [W, (WY1 + YS) / 2, 0]);
+  m.box(0.05, WY1 - WY0, WZ0 + L, AL, [W, (WY0 + WY1) / 2, (-L + WZ0) / 2]); m.box(0.05, WY1 - WY0, L - WZ1, AL, [W, (WY0 + WY1) / 2, (WZ1 + L) / 2]);
+  // the rounded shoulders and the roof between them
+  for (const sx of [-1, 1]) { const q = new THREE.CylinderGeometry(R, R, 2 * L, 10, 1, true, sx > 0 ? 0 : -Math.PI / 2, Math.PI / 2); q.rotateX(Math.PI / 2); m.add(q, AL, [sx * (W - R), YS, 0]); }
+  m.box(2 * (W - R), 0.04, 2 * L, AL, [0, Y1 - 0.02, 0]);
+  k.box(2 * W - 0.1, 0.08, 2 * L, 0x7a7468, [0, Y0, 0]);                                           // the floor inside
+  k.box(2 * W - 0.12, 0.03, 2 * L, 0xe4e0d4, [0, YS + 0.2, 0]);                                    // the ceiling inside
+  // the domed ends: the wall's outline drawn in toward a rounded nose
+  const prof = []; prof.push([W, Y0], [W, YS]); for (let i = 1; i <= 5; i++) { const a = i / 5 * Math.PI / 2; prof.push([W - R + R * Math.cos(a), YS + R * Math.sin(a)]); }
+  for (let i = 1; i <= 5; i++) { const a = Math.PI / 2 + i / 5 * Math.PI / 2; prof.push([-(W - R) + R * Math.cos(a), YS + R * Math.sin(a)]); } prof.push([-W, Y0]);
+  for (const dir of [-1, 1]) {
+    const RINGS = 7, pos = [], idx = [], yc = 1.25;
+    for (let r = 0; r <= RINGS; r++) { const a = r / RINGS * Math.PI / 2, c = Math.pow(Math.cos(a), 0.75), sy = 0.5 + 0.5 * c; for (const [x, y] of prof) pos.push(x * (0.12 + 0.88 * c), Math.max(Y0, yc + (y - yc) * sy), dir * (L + DEP * Math.sin(a))); }
+    const n = prof.length;
+    for (let r = 0; r < RINGS; r++) for (let j = 0; j < n - 1; j++) { const a = r * n + j, b = a + 1, c = a + n, d = c + 1; if (dir > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+    const last = RINGS * n; for (let j = 1; j < n - 2; j++) { if (dir > 0) idx.push(last, last + j + 1, last + j); else idx.push(last, last + j, last + j + 1); }   // close the nose
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); m.add(geo, AL);
+  }
+  // panel seams (raised strips) every metre, belt lines, and the rub rail with its rivets
+  for (let z = -L; z <= L + 0.01; z += 1) for (const sx of [-1, 1]) { if (sx > 0 && z > WZ0 - 0.2 && z < WZ1 + 0.2) continue; m.box(0.012, YS - Y0, 0.035, SEAM, [sx * (W + 0.028), (Y0 + YS) / 2, z]); }
+  for (const sx of [-1, 1]) {
+    m.box(0.03, 0.09, 2 * L + 0.2, AL2, [sx * (W + 0.035), 1.02, 0]); m.box(0.012, 0.03, 2 * L, SEAM, [sx * (W + 0.028), YS - 0.02, 0]); m.box(0.012, 0.03, 2 * L, SEAM, [sx * (W + 0.028), Y0 + 0.28, 0]);
+    for (let z = -L + 0.125; z < L; z += 0.25) { m.box(0.014, 0.022, 0.022, 0xe8ecf0, [sx * (W + 0.052), 1.02, z]); m.box(0.012, 0.018, 0.018, 0xe8ecf0, [sx * (W + 0.034), YS - 0.07, z]); }
+  }
+  // the picture window: a dark rubber gasket in a bright frame, a sill
+  { const zc = (WZ0 + WZ1) / 2, zw = WZ1 - WZ0, yc = (WY0 + WY1) / 2, yh = WY1 - WY0;
+    for (const [y, z, h, d] of [[WY0 - 0.035, zc, 0.07, zw + 0.14], [WY1 + 0.035, zc, 0.07, zw + 0.14], [yc, WZ0 - 0.035, yh + 0.14, 0.07], [yc, WZ1 + 0.035, yh + 0.14, 0.07]]) { m.box(0.07, h, d, AL2, [W + 0.02, y, z]); k.box(0.075, Math.max(0.02, h - 0.045), Math.max(0.02, d - 0.045), DARK, [W + 0.021, y + (h < 0.1 ? Math.sign(yc - y) * 0.02 : 0), z + (d < 0.1 ? Math.sign(zc - z) * 0.02 : 0)]); }
+    k.box(0.5, 0.04, zw + 0.3, 0xd8d4c8, [W - 0.28, WY0 - 0.03, zc]);                              // the shelf inside, under the window (the microphone sat here)
+    k.cyl(0.02, 0.03, 0.16, 8, DARK, [W - 0.2, WY0 + 0.07, zc + 0.3]); k.box(0.06, 0.05, 0.04, 0x8a8e94, [W - 0.2, WY0 + 0.17, zc + 0.3]);
+    // inside: pale panelled far wall, a bunk and lockers, so the room behind the crew is not a blank
+    k.box(0.02, YS - Y0 - 0.1, 2 * L - 0.1, 0xe8e2d2, [-W + 0.04, (Y0 + YS) / 2, 0]); for (let z = -4; z <= 4; z += 1) k.box(0.03, YS - Y0 - 0.1, 0.03, 0xc8c0aa, [-W + 0.06, (Y0 + YS) / 2, z]);
+    k.box(0.5, 0.9, 1.6, 0xa8b0b4, [-W + 0.32, Y0 + 0.5, zc + 0.9]); k.box(0.52, 0.03, 1.62, 0x6a7074, [-W + 0.32, Y0 + 0.96, zc + 0.9]); k.box(0.7, 0.12, 1.9, 0x4a6a8a, [-W + 0.42, Y0 + 0.5, zc - 1.6]); k.box(0.7, 0.4, 1.9, 0x8a8478, [-W + 0.42, Y0 + 0.24, zc - 1.6]);
+    out.userData.window = { z0: WZ0, z1: WZ1, y0: WY0, y1: WY1, x: W }; }
+  // the door (toward the far end of the near wall): its seam, a porthole, the handle, two steps
+  { const dz = -2.6, dw = 0.78; for (const z of [dz - dw / 2, dz + dw / 2]) m.box(0.016, 1.9, 0.03, SEAM, [W + 0.03, Y0 + 1.0, z]); m.box(0.016, 0.03, dw, SEAM, [W + 0.03, Y0 + 1.95, dz]);
+    m.add(new THREE.TorusGeometry(0.17, 0.03, 6, 16), AL2, [W + 0.035, 1.75, dz], [0, Math.PI / 2, 0]); k.cyl(0.16, 0.16, 0.02, 16, 0x1a2630, [W + 0.03, 1.75, dz], [0, 0, Math.PI / 2]);
+    m.box(0.05, 0.035, 0.16, AL2, [W + 0.06, 1.12, dz + 0.26]); for (const z of [dz - 0.3, dz + 0.3]) m.box(0.03, 0.1, 0.04, AL2, [W + 0.04, 0.45, z]);
+    k.box(0.5, 0.04, 0.9, 0x8a8e92, [W + 0.3, 0.2, dz]); k.box(0.4, 0.04, 0.9, 0x8a8e92, [W + 0.75, 0.02, dz]); for (const z of [dz - 0.43, dz + 0.43]) { k.box(0.5, 0.2, 0.03, 0x6a6e72, [W + 0.3, 0.1, z]); } }
+  // on the roof: two air units with grilles, mushroom vents, a hatch
+  for (const z of [-2.6, 1.2]) { m.box(1.0, 0.28, 1.3, AL2, [0, Y1 + 0.14, z]); k.box(0.8, 0.03, 1.0, 0x3a3e42, [0, Y1 + 0.285, z]); for (let i = -3; i <= 3; i++) k.box(0.78, 0.035, 0.03, 0x9a9ea2, [0, Y1 + 0.29, z + i * 0.14]); }
+  for (const z of [-4.3, -0.6, 3.6]) { m.cyl(0.07, 0.07, 0.14, 10, AL2, [0.35, Y1 + 0.07, z]); m.cyl(0.16, 0.16, 0.05, 12, AL, [0.35, Y1 + 0.16, z]); }
+  m.box(0.7, 0.05, 0.7, AL2, [-0.3, Y1 + 0.025, 3.4]);
+  // the cargo pallet it rides on, tie-down chains to the deck, a power lead to a deck box
+  k.box(2 * W + 0.5, 0.14, 2 * L + 1.5, 0x5a5e62, [0, 0.07, 0]); for (const sx of [-1, 1]) k.box(0.1, 0.2, 2 * L + 1.5, 0x4a4e52, [sx * (W + 0.25), 0.1, 0]);
+  for (const sx of [-1, 1]) for (const z of [-4.2, -1.4, 1.4, 4.2]) { k.cyl(0.018, 0.018, 0.95, 5, 0x3a3a3c, [sx * (W + 0.55), 0.3, z], [0, 0, sx * 0.95]); k.cyl(0.05, 0.05, 0.03, 8, 0x3a3a3c, [sx * (W + 0.94), 0.015, z]); k.box(0.07, 0.07, 0.05, 0x6a6e72, [sx * (W + 0.06), 0.58, z]); }
+  k.tube([[W + 0.03, 0.5, -4.4], [W + 0.25, 0.12, -4.5], [W + 0.9, 0.03, -4.9], [W + 1.6, 0.03, -5.6], [W + 1.9, 0.03, -6.4]], 0.025, 0x1a1a1c, 5); k.box(0.4, 0.5, 0.3, 0x8a7a2a, [W + 1.9, 0.25, -6.6]); k.box(0.42, 0.04, 0.32, 0x5a4e1a, [W + 1.9, 0.52, -6.6]);
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.3, envMap: env, envMapIntensity: 1.0 });
+  out.add(m.mesh(metal), k.mesh(FLAT));
+  // painted on the side: the flag, the name, the welcome sign over the window
+  const flag = picture(0.62, 0.36, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#f4f0e8' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); } c.fillStyle = '#3c3b6e'; c.fillRect(0, 0, w * 0.42, h * 7 / 13); c.fillStyle = '#f4f0e8'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) c.fillRect(w * (0.03 + x * 0.065), h * (0.035 + y * 0.1), 3, 3); }, { frame: 0xd4d8dc, px: 256 });
+  flag.position.set(W + 0.045, 1.9, -0.2); flag.rotation.y = Math.PI / 2; out.add(flag);
+  const name = picture(2.6, 0.2, (c, w, h) => { c.fillStyle = '#d0d4d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a5a'; c.font = `bold ${h * 0.6 | 0}px sans-serif`; c.textAlign = 'center'; c.fillText('MOBILE  QUARANTINE  FACILITY', w / 2, h * 0.72); }, { frame: 0xb4b8be, px: 1024 });
+  name.position.set(W + 0.045, 1.3, (WZ0 + WZ1) / 2 - 0.1); name.rotation.y = Math.PI / 2; out.add(name);
+  if (sign) { const s = picture(2.4, 0.42, (c, w, h) => { c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a5a'; c.font = `bold ${h * 0.6 | 0}px sans-serif`; c.textAlign = 'center'; c.fillText(sign, w / 2, h * 0.72); }, { frame: 0x1a2a5a, px: 512 });
+    s.position.set(W + 0.3, Y1 + 0.3, (WZ0 + WZ1) / 2); s.rotation.y = Math.PI / 2; out.add(s); for (const dz of [-1.0, 1.0]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 5), new THREE.MeshLambertMaterial({ color: 0x8a8e92 })); p.position.set(W + 0.28, Y1 + 0.0, (WZ0 + WZ1) / 2 + dz); out.add(p); } }
+  return out;
+}

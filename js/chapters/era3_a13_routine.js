@@ -33,7 +33,7 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
-const PAD = V(-60, 0, -650);            // the pad from the press site (brought in from 5.6 km)
+const PAD = V(-45, 0, -470);            // the pad from the press site (brought in from 5.6 km, close enough for the rocket to stand tall)
 
 // the TV camera the crew used (a grey box with a lens and a handle)
 function tvCamera() { const k = new Kit(); k.box(0.1, 0.12, 0.2, 0x8a8c8e, [0, 0, 0]); k.cyl(0.035, 0.04, 0.08, 12, 0x1a1a1a, [0, 0, -0.14], [Math.PI / 2, 0, 0]); k.box(0.03, 0.06, 0.12, 0x2a2a2a, [0, 0.09, 0]); return k.mesh(FLAT); }

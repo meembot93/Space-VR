@@ -17,7 +17,7 @@ import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
 import { envMap, flameMesh, cabinRumble, clank, beep, wave } from '../era3/fx.js';
 import { moonGround, spaceSun, sea, groundPlane } from '../era3/worlds.js';
-import { picture } from '../era3/sets.js';
+import { picture, quarantineTrailer } from '../era3/sets.js';
 import { glowSprite, glowPoints, rumble, whoosh } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
 import { rng } from '../shapes.js';
@@ -188,28 +188,22 @@ export default class A11Home extends Chapter3 {
       this.railCrew = new Crowd(spots, { seed: 2941, near: 16, who: ['sailor_us'] }); g.add(this.railCrew.group); }
     k.box(0.2, 1.0, 120, 0x9a9e9a, [-16, 0.5, -20]);
     // a bunting-hung platform for the President, a band's music stands, a red carpet to the trailer
-    k.box(4, 0.3, 3, 0x6a3a2a, [-3.5, 0.15, -4]); k.box(1.6, 0.04, 6, 0xa02020, [-1.2, 0.02, -2]);
+    k.box(4, 0.3, 3, 0x6a3a2a, [-4.6, 0.15, -1.2]); k.box(1.7, 0.04, 8, 0xa02020, [3.0, 0.02, -4.2]);
     for (let i = 0; i < 6; i++) k.cyl(0.015, 0.015, 1.1, 4, 0x2a2a2a, [-9 + i * 0.7, 0.55, 3]);
     g.add(k.mesh(FLAT));
     const bunting = picture(4.2, 0.6, (c, w, h) => { const cols = ['#b22234', '#f4f0e8', '#3c3b6e']; for (let i = 0; i < 9; i++) { c.fillStyle = cols[i % 3]; c.beginPath(); c.moveTo(i * w / 9, 0); c.lineTo((i + 1) * w / 9, 0); c.quadraticCurveTo((i + 0.5) * w / 9, h * 1.6, i * w / 9, 0); c.fill(); } }, { frame: 0x6a3a2a, px: 512 });
-    bunting.position.set(-3.5, 0.6, -2.45); g.add(bunting);
+    bunting.position.set(-4.6, 0.6, 0.35); g.add(bunting);
     // the Mobile Quarantine Facility: a silver trailer with a rounded back and a window in it
     // (hollow, so you can see the crew through the window: walls, roof and floor as separate panels)
-    const mq = new Kit(), SIL = 0xc8ccd0, W = 1.3, L = 5, Y0 = 0.2, Y1 = 2.8, WZ0 = 1.8, WZ1 = 3.2, WY0 = 1.55, WY1 = 2.25;
-    mq.box(0.05, Y1 - Y0, 2 * L, SIL, [-W, (Y0 + Y1) / 2, 0]);                                  // the far wall
-    mq.box(0.05, WY0 - Y0, 2 * L, SIL, [W, (Y0 + WY0) / 2, 0]); mq.box(0.05, Y1 - WY1, 2 * L, SIL, [W, (WY1 + Y1) / 2, 0]);   // the near wall, below and above the window
-    mq.box(0.05, WY1 - WY0, WZ0 + L, SIL, [W, (WY0 + WY1) / 2, (-L + WZ0) / 2]); mq.box(0.05, WY1 - WY0, L - WZ1, SIL, [W, (WY0 + WY1) / 2, (WZ1 + L) / 2]);
-    mq.box(2 * W, 0.08, 2 * L, 0x9a9ea2, [0, Y1, 0]); mq.box(2 * W, 0.08, 2 * L, 0x6a6a6a, [0, Y0, 0]); mq.box(2 * W, Y1 - Y0, 0.05, SIL, [0, (Y0 + Y1) / 2, L]);
-    mq.cyl(W, W, Y1 - Y0, 20, SIL, [0, (Y0 + Y1) / 2, -L], [0, 0, 0], [1, 1, 0.6]);
-    for (let z = -4.5; z <= 4.5; z += 0.5) for (const sx of [-1, 1]) mq.box(0.02, 0.03, 0.03, 0xa8acb0, [sx * (W + 0.03), 1.0, z]);
-    mq.box(0.05, 0.08, WZ1 - WZ0 + 0.16, 0x7a7e82, [W + 0.02, WY0 - 0.04, (WZ0 + WZ1) / 2]); mq.box(0.05, 0.08, WZ1 - WZ0 + 0.16, 0x7a7e82, [W + 0.02, WY1 + 0.04, (WZ0 + WZ1) / 2]);
-    mq.box(1.6, 0.05, 0.6, 0xd8d4c8, [0.2, 1.0, (WZ0 + WZ1) / 2]);                                // a shelf inside, under the window
-    mq.cyl(0.35, 0.35, 0.3, 12, 0x2a2a2a, [1.1, 0.35, -3.2], [0, 0, Math.PI / 2]); mq.cyl(0.35, 0.35, 0.3, 12, 0x2a2a2a, [-1.1, 0.35, -3.2], [0, 0, Math.PI / 2]);
-    const mqf = mq.mesh(FLAT); mqf.position.set(0, 0, -9); g.add(mqf);
+    // (the trailer itself is quarantineTrailer in js/era3/sets.js; the window's measures below match it)
+    const W = 1.3, WZ0 = 1.8, WZ1 = 3.2, WY0 = 1.55, WY1 = 2.25;
+    const mqf = quarantineTrailer({ env: envMap('day') }); mqf.position.set(0, 0, -9); g.add(mqf);
     const inside = new THREE.PointLight(0xfff0d8, 1.2, 4, 1.5); inside.position.set(0.3, 2.3, -6.5); g.add(inside);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(WZ1 - WZ0, WY1 - WY0), new THREE.MeshBasicMaterial({ color: 0x9ab8d0, transparent: true, opacity: 0.12, depthWrite: false })); glass.position.set(W + 0.01, (WY0 + WY1) / 2, -9 + (WZ0 + WZ1) / 2); glass.rotation.y = Math.PI / 2; g.add(glass);
-    const sign = picture(2.4, 0.5, (c, w, h) => { c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a5a'; c.font = `bold ${h * 0.42 | 0}px sans-serif`; c.textAlign = 'center'; c.fillText('HORNET + 3', w / 2, h * 0.66); }, { frame: 0x1a2a5a, px: 512 });
-    sign.position.set(1.33, 2.55, -10.5); sign.rotation.y = Math.PI / 2; g.add(sign);
+    // the President's microphones on their stand, and brass posts with a rope along the red carpet
+    { const pk = new Kit(); pk.cyl(0.14, 0.16, 0.03, 12, 0x2a2a2c, [2.05, 0.015, -6.45]); pk.cyl(0.014, 0.014, 1.38, 6, 0x9a9ea2, [2.05, 0.7, -6.45]); for (const dz of [-0.05, 0.05]) { pk.cyl(0.022, 0.022, 0.14, 8, 0x3a3a3e, [2.02, 1.42, -6.45 + dz], [0, 0, 0.9]); pk.ball(0.03, 1, 0x6a6e72, [1.96, 1.47, -6.45 + dz]); }
+      for (const sx of [4.0]) { for (const z of [-7.6, -5.4, -3.2, -1.0]) { pk.cyl(0.025, 0.025, 0.95, 8, 0xc8a850, [sx, 0.475, z]); pk.cyl(0.13, 0.15, 0.03, 12, 0xc8a850, [sx, 0.015, z]); pk.ball(0.04, 1, 0xc8a850, [sx, 0.97, z]); } for (const z of [-6.5, -4.3, -2.1]) pk.tube([[sx, 0.9, z - 1.1], [sx, 0.72, z], [sx, 0.9, z + 1.1]], 0.018, 0x7a1a1a, 5); }
+      g.add(pk.mesh(FLAT)); }
     // the crew at the window (in their flight suits), the President outside it
     this.crewW = [['armstrong_casual', 2.5], ['aldrin_casual', 3.0], ['collins_casual', 2.0]].map(([w, z], i) => { const P = person(g, w, V(0.55 - i * 0.12, 0.24, -9 + z), Math.PI / 2); P.pose = 'wave'; return P; });
     this.nixon = person(g, 'nixon', V(2.6, 0, -6.3), -Math.PI / 2 + 0.2); this.nixon.look = V(1.3, 1.9, -6.5);

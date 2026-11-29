@@ -153,12 +153,12 @@ export function rackBank(k, x, z, yaw, n = 5, { h = 2.0, seed = 3 } = {}) {
 }
 
 // Mission Control's bare side and back walls (the mission_control model: 26 m wide, 20 m deep, screens
-// on the north wall). Plot boards, status boards, clocks for the world's time zones, mission plaques,
+// on the north wall, floor stepping down 1.2 m from the back platform at y = 0 to the pit under the screens). Plot boards, status boards, clocks for the world's time zones, mission plaques,
 // framed photos, doors with lit EXIT signs, the flag, a water cooler and coat racks down at the front.
 //   dressMCC(group, { seed, mission: 'GEMINI VIII' })
 import { Kit as _Kit, FLAT as _FLAT } from '../kit.js';
 export function dressMCC(g, { seed = 1, mission = 'APOLLO' } = {}) {
-  const RM = { w: 26.2, d: 20.2 }, k = new _Kit(), out = new THREE.Group(); out.name = 'mcc_dressing';
+  const RM = { w: 25.9, d: 20.2 }, k = new _Kit(), PIT = -1.2, out = new THREE.Group(); out.name = 'mcc_dressing';
   for (const side of ['e', 'w']) {
     const sg = side === 'e' ? 1 : -1, sd = seed + (sg > 0 ? 0 : 20);
     hang(out, wallArt('graph', { w: 3.2, h: 1.9, seed: sd + 1, px: 512 }), RM, side, -5.2 * sg, 3.7);
@@ -169,15 +169,15 @@ export function dressMCC(g, { seed = 1, mission = 'APOLLO' } = {}) {
     for (let i = 0; i < 4; i++) hang(out, wallArt('photo', { w: 0.62, h: 0.62, seed: sd + 30 + i, frame: '#2a2a2a' }), RM, side, (5.2 + i * 0.85) * sg, 4.3);     // mission plaques
     hang(out, wallArt('sign', { w: 3.2, h: 0.26, seed: sd + 5, text: sg > 0 ? 'MISSION OPERATIONS CONTROL ROOM' : mission + '  ·  MANNED SPACECRAFT CENTER', bg: '#d8d4c4', fg: '#2a2a2a' }), RM, side, 6.5 * sg, 3.75);
     // a door down at the front with a lit EXIT sign, a fire extinguisher, a coat rack
-    const x = sg * 13.02, z = -7.6;
+    const x = sg * 13.02, z = -7.6;   // (this end of the room is the pit: its floor is PIT below the back platform; the kit mesh is set down by that much)
     k.box(0.1, 2.15, 1.05, 0x5a4a38, [x, 1.07, z]); k.box(0.12, 2.25, 0.08, 0x8a8a84, [x, 1.12, z - 0.56]); k.box(0.12, 2.25, 0.08, 0x8a8a84, [x, 1.12, z + 0.56]); k.box(0.12, 0.08, 1.2, 0x8a8a84, [x, 2.22, z]); k.box(0.06, 0.4, 0.3, 0x2a3a44, [x - sg * 0.04, 1.6, z]); k.cyl(0.03, 0.03, 0.1, 8, 0xc8b060, [x - sg * 0.09, 1.05, z + 0.4], [0, 0, Math.PI / 2]);
-    hang(out, wallArt('sign', { w: 0.5, h: 0.2, seed: 1, text: 'EXIT', bg: '#b02018', fg: '#fff4e0', lit: true, glow: 1 }), RM, side, z * sg * (side === 'e' ? 1 : 1), 2.5);
+    hang(out, wallArt('sign', { w: 0.5, h: 0.2, seed: 1, text: 'EXIT', bg: '#b02018', fg: '#fff4e0', lit: true, glow: 1 }), RM, side, z * sg * (side === 'e' ? 1 : 1), 2.5 + PIT);
     extinguisher(k, sg * 12.95, 1.2, z + 1.2); coatRack(k, sg * 12.5, z - 1.4, { coats: sg > 0 ? [0x3a3a3e, 0x6a5a40] : [0x2a3a4a] });
   }
   // down at the front, clear of the consoles: the flag on its stand and a water cooler
   k.cyl(0.02, 0.02, 2.5, 6, 0xc8b060, [-11.6, 1.25, -8.9]); k.cyl(0.2, 0.22, 0.05, 12, 0xc8b060, [-11.6, 0.03, -8.9]); k.box(0.05, 0.95, 0.7, 0xb22234, [-11.6, 1.95, -8.55], [0, 0, 0.06]); k.box(0.055, 0.5, 0.3, 0x3c3b6e, [-11.6, 2.18, -8.75], [0, 0, 0.06]); for (let i = 0; i < 3; i++) k.box(0.056, 0.07, 0.4, 0xf4f0e8, [-11.6, 1.62 + i * 0.15, -8.4], [0, 0, 0.06]);
   waterCooler(k, 11.9, -9.3);
-  out.add(k.mesh(_FLAT)); g.add(out); return out;
+  const km = k.mesh(_FLAT); km.position.y = PIT; out.add(km); g.add(out); return out;
 }
 
 // Pictures for homes and grand rooms: a painted landscape, a portrait in oils, a family snapshot

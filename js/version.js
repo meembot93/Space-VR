@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 104;
-export const CHANGES = ['Mission Control people sit in chairs', 'Moon walk staging and light fixed', 'Earth looks right from orbit', 'Suit sleeves removed'];
+export const VERSION = 105;
+export const CHANGES = ['Mission Control rows step down', 'Real quarantine trailer on Hornet', 'Cratered Moon from orbit', 'Saturn V closer, Moon mountains'];

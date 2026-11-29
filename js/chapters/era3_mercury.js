@@ -123,7 +123,7 @@ export default class Mercury extends Chapter3 {
     k.box(3.2, 1.0, 3.2, 0x6a6e70, [REDSTONE_AT.x, 0.8, REDSTONE_AT.z]);
     lattice(k, REDSTONE_AT.x - 22, REDSTONE_AT.z - 2, 6, 6, 26, { step: 3.2, floors: true });
     for (const sz of [-1, 1]) k.box(60, 0.2, 0.3, 0x5a5a5a, [REDSTONE_AT.x - 10, 0.35, REDSTONE_AT.z - 2 + sz * 3]);
-    for (const [x, z] of [[-40, -40], [40, -40], [0, 40]]) floodTower(k, REDSTONE_AT.x + x, REDSTONE_AT.z + z, Math.atan2(-x, -z), 20);
+    for (const [x, z] of [[-40, -40], [40, -40], [34, 30]]) floodTower(k, REDSTONE_AT.x + x, REDSTONE_AT.z + z, Math.atan2(-x, -z), 20);
     // the beach road and its fence, where you stand with a few early watchers
     k.box(600, 0.06, 6, 0x4a4a48, [0, 0.03, 4]);
     for (let i = 0; i < 40; i++) k.box(0.1, 1.0, 0.1, 0x8a8478, [-60 + i * 3, 0.5, -0.5]);
@@ -132,7 +132,7 @@ export default class Mercury extends Chapter3 {
     const r = rng(12);
     g.add(grove('palm', Array.from({ length: 10 }, () => ({ x: -60 + r() * 120, z: 10 + r() * 60, s: 0.8 + r() * 0.4 })), { seed: 4, detail: 'mid' }).group);
     g.add(grove('bush', Array.from({ length: 30 }, () => ({ x: -90 + r() * 180, z: 8 + r() * 70, s: 0.7 + r() * 0.6 })), { seed: 6 }).group);
-    for (const [x, z] of [[-40, -40], [40, -40], [0, 40]]) { const s = glowSprite(0xfff4d8, 6, 0.8); s.position.set(REDSTONE_AT.x + x, 21, REDSTONE_AT.z + z); g.add(s); }
+    for (const [x, z] of [[-40, -40], [40, -40], [34, 30]]) { const s = glowSprite(0xfff4d8, 6, 0.8); s.position.set(REDSTONE_AT.x + x, 21, REDSTONE_AT.z + z); g.add(s); }
     g.add(capeDressing({ at: REDSTONE_AT, r: 48, seaX: 470, road: 4, seed: 5 }));
     this.padFolk = [];
     for (const [x, z, look] of [[-2.4, 1.2, { kind: 'shirt', coat: 0xe8e8e0, tie: 0x2a2a5a, hat: 'none' }], [2.2, 1.5, { kind: 'jacket', coat: 0x5a4a3a, hat: 'fedora' }], [3.4, 2.4, { kind: 'dress', coat: 0x8a5a6a, hair: 0x3a2a1e }]]) { const P = makeFolk({ ...look, seed: 340 + this.padFolk.length }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.atan2(REDSTONE_AT.x - x, REDSTONE_AT.z - z); P.look = REDSTONE_AT.clone().setY(15); g.add(P.g); this.padFolk.push(P); this.people.push(P); }
@@ -153,7 +153,7 @@ export default class Mercury extends Chapter3 {
     { const low = new THREE.Group(); low.position.y = -DROP; g.add(low); const N = noise2(72);
       low.add(groundPlane({ size: 4000, seg: 100, h: (x, z) => (x > 500 ? -2 : 0), color: (x, z, c) => { const m = N(x / 14, z / 14); c.setRGB(0.5 + m * 0.14, 0.5 + m * 0.1, 0.36 + m * 0.06); } }));
       const S = sea({ size: 8000, col: 0x1a2a3a, sky: 0x6a7a9a, sun: V(0.9, 0.05, 0.1) }); S.position.set(4500, -1.2, 0); low.add(S); this.gSea = S;
-      const lk = new Kit(); lk.box(60, 0.3, 50, 0xa8a49c, [0, 0.15, 0]); lk.box(600, 0.06, 6, 0x4a4a48, [0, 0.03, 60]); for (const [x, z] of [[-40, -40], [40, -40], [0, 40]]) floodTower(lk, x, z, Math.atan2(-x, -z), 20); low.add(lk.mesh(FLAT));
+      const lk = new Kit(); lk.box(60, 0.3, 50, 0xa8a49c, [0, 0.15, 0]); lk.box(600, 0.06, 6, 0x4a4a48, [0, 0.03, 60]); for (const [x, z] of [[-40, -40], [40, -40], [34, 30]]) floodTower(lk, x, z, Math.atan2(-x, -z), 20); low.add(lk.mesh(FLAT));
       low.add(capeDressing({ at: V(0, 0, 0), r: 48, seaX: 470, road: 60, seed: 9 })); }
     // the rocket under the capsule (Redstone: white with its black roll bands; Atlas: bare steel, wider)
     const band = (r, col, tex) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, DROP, 40, 1, true), new THREE.MeshStandardMaterial({ map: tex, color: col, roughness: 0.45, metalness: col === 0xffffff ? 0.1 : 0.7 })); m.position.y = -DROP / 2 - 0.2; g.add(m); return m; };
