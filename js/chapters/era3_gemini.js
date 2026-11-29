@@ -82,6 +82,7 @@ export default class Gemini extends Chapter3 {
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
     this.sun = spaceSun(60); SP.group.add(this.sun);
     this.addScene('eva', { group: g, bounds: 0.4, suit: 0xe4e4e0, suitRing: 0xa8acb0, space: SP, amb: 0, fogFar: 9000,
+      exit: () => { if (this.gun.parent !== g) g.add(this.gun); }, dispose: () => { this.gun.removeFromParent(); },   // (the gun stayed in your hand through the rest of the chapter)
       update: (dt, t) => {
         const s = this.s, W = this.white;
         SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir); this.sun.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
