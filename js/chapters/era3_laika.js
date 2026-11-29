@@ -190,7 +190,7 @@ export default class Laika extends Chapter3 {
       sky: () => { this.G.sky.set(235, -6); this.dim(0.15, 0.3); this.lamp.position.copy(lp); this.lamp.intensity = 2.2; this.lamp.distance = 9; this.lamp2.position.set(0.6, 2.6, 0); this.lamp2.intensity = 0.9; this.lamp2.distance = 8; },
       update: (dt, t) => this.homeUpdate(dt, t) });
     this.dog2 = animal(g, 'laika', V(0.1, 0, -0.5), Math.PI * 0.85);
-    this.yaz = person(g, 'yazdovsky', V(1.82, 0, -0.88), -1.25); sit(this.yaz);   // in the armchair, turned to the children
+    this.yaz = person(g, 'doctor_man', V(1.82, 0, -0.88), -1.25); sit(this.yaz);   // (the doctor, as a doctor: Meem read the uniformed Yazdovsky model as "the wrong character")   // in the armchair, turned to the children
     this.kid1 = makeFolk({ kind: 'kid', seed: 31, coat: 0x3a5a8a, height: 1.22, hair: 0x6a4a2a }); this.kid1.g.position.set(-0.75, 0, -0.85); this.kid1.g.rotation.y = 0.9; g.add(this.kid1.g);
     this.kid2 = makeFolk({ kind: 'dress', girl: true, seed: 33, coat: 0xb83a3a, height: 1.1, hair: 0xb88a4a }); this.kid2.g.position.set(0.85, 0, 0.0); this.kid2.g.rotation.y = -2.1; g.add(this.kid2.g);
     this.people.push(this.dog2, this.yaz, this.kid1, this.kid2);

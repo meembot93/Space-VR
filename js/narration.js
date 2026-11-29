@@ -4,6 +4,7 @@
 // Which clips exist is listed in sounds/narration/index.json, e.g. { "ch2_01": "ch2_01.mp3" }.
 // tools/narration/import.py writes that file when it adds Meem's recordings.
 import { LINES, GUIDE_NAME, SPEAKERS } from './script.js';
+import { retry, fetchOk } from './util.js';
 
 const DIR = new URL('../sounds/narration/', import.meta.url).href;
 
@@ -17,7 +18,7 @@ export class Narration {
     this.otherLevel = 0;  // ...and anyone else's (SPEAKERS in script.js): a chapter can make them glow with it
     this.radio = {};      // Era 3: line id -> 'nasa' (radio with the beeps), 'ussr' (radio), 'tv' (an old TV set)
     this.speed = G.params.has('fast') ? 6 : 1; // ?fast: placeholder lines go by quickly (testing)
-    this.ready = fetch(DIR + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { this.files = j || {}; }).catch(() => {});
+    this.ready = retry(() => fetchOk(DIR + 'index.json', { cache: 'no-cache' }).then((r) => r.json()), 7, 'narration list').then((j) => { this.files = j || {}; }).catch((e) => console.error('Narration list failed', e));
   }
 
   has(id) { return !!this.files[id]; }
@@ -30,10 +31,10 @@ export class Narration {
   load(id) {
     if (!this.buffers.has(id)) {
       const ctx = this.G.audio.ctx;
-      const p = fetch(DIR + this.files[id]).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
-        .then((ab) => new Promise((ok, fail) => (ctx || new OfflineAudioContext(1, 1, 44100)).decodeAudioData(ab, ok, fail)));
+      const p = retry(() => fetchOk(DIR + this.files[id]).then((r) => r.arrayBuffer())
+        .then((ab) => new Promise((ok, fail) => (ctx || new OfflineAudioContext(1, 1, 44100)).decodeAudioData(ab, ok, fail))), 5, id);
       this.buffers.set(id, p);
-      p.catch(() => this.buffers.delete(id));
+      p.catch((e) => { console.error('Narration clip failed', id, e); this.buffers.delete(id); });
     }
     return this.buffers.get(id);
   }

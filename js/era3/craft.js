@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { flameMesh, roar, envMap, setEnv } from './fx.js';
 import { glowSprite, glowPoints } from '../wow/fx.js';
-import { clamp, lerp } from '../util.js';
+import { clamp, lerp, retry } from '../util.js';
 
 const DIR = new URL('../../models/era3/', import.meta.url).href;
 const loader = new GLTFLoader();
@@ -19,12 +19,12 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // A GLB under models/era3/ (e.g. 'craft/saturn_s1c' or 'props/lm'). Resolves with a template:
 // { make() a fresh copy (shares meshes and materials), size, box } or null if it isn't there.
 export function loadE3(name) {
-  if (!cache.has(name)) cache.set(name, loader.loadAsync(DIR + name + '.glb').then((gltf) => {
+  if (!cache.has(name)) cache.set(name, retry(() => loader.loadAsync(DIR + name + '.glb'), 7, name).then((gltf) => {
     const scene = gltf.scene; scene.updateMatrixWorld(true);
     scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const m = o.material; if (m && m.isMeshStandardMaterial) { m.transparent = false; m.alphaTest = m.alphaTest || 0; m.depthWrite = true; } } });
     const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3());
     return { scene, box, size, make: () => scene.clone(true) };
-  }).catch((e) => { console.warn('Era 3 model failed', name, e); return null; }));
+  }).catch((e) => { console.error('Era 3 model failed', name, e); cache.delete(name); return null; }));
   return cache.get(name);
 }
 // Load several at once: resolves { name: template } (the key is the file's name without its folder)
