@@ -100,7 +100,7 @@ function shade(hex, d) { const n = parseInt(hex.slice(1), 16); const c = (s) => 
 // A flat (or curved) panel with painted face and 3D toggle levers. w, h metres; curve: radius of
 // the arc it bends round (0 = flat). Returns { mesh, group, spots: { name: local Vector3 } }
 export function panelMesh(w, h, opts = {}) {
-  const PX = 1024, PY = Math.round(PX * h / w);
+  const PX = opts.photo ? 1536 : 1024, PY = Math.round(PX * h / w);
   let info;
   const tex = canvasTex(PX, PY, (g) => { info = paintPanel(g, PX, PY, opts); });
   tex.anisotropy = 8;
@@ -123,16 +123,34 @@ export function panelMesh(w, h, opts = {}) {
     T.forEach(([u, v, up], i) => { const x = (u - 0.5) * w, y = (v - 0.5) * h, [bx, bz] = bend(x); m.compose(new THREE.Vector3(bx, y, bz + 0.002), q.setFromEuler(e.set(up * 0.45, curve ? x / curve * -1 : 0, 0, 'YXZ')), s); lev.setMatrixAt(i, m); });
     group.add(lev);
   }
-  // a real photo of the real panel (textures/panels/, credits in textures/panels/CREDITS.md) takes the place of
-  // the painted face once it has loaded; the painted one stays if it can't load, or with ?nophoto
+  // a real photo of the real panel (textures/panels/, credits in textures/panels/CREDITS.md). It is not pasted
+  // on as a picture: the photo is cut to the panel's real outline and painted INTO the panel's own face, set in
+  // a housing of the cabin's own metal (bevelled edge, bolts, a shadow where the instruments stand proud), so the
+  // cabin's light falls on photo and housing alike. `frame: false` (Apollo) keeps the cut-out outline as the
+  // panel's own edge instead. The painted face stays if the photo can't load, or with ?nophoto.
   if (opts.photo && !(typeof location !== 'undefined' && /[?&]nophoto/.test(location.search))) {
-    new THREE.TextureLoader().load(`textures/panels/${opts.photo}`, (ph) => {
-      ph.colorSpace = THREE.SRGBColorSpace; ph.anisotropy = 8;
-      const m = mesh.material; m.map = ph; m.emissiveMap = ph; m.emissiveIntensity = 0.1; m.roughness = 0.8; m.metalness = 0.05;
-      if (opts.photo.endsWith('.webp')) { m.alphaTest = 0.5; back.visible = false; }
-      m.needsUpdate = true;
+    const img = new Image();
+    img.onload = () => {
+      const g = tex.image.getContext('2d'), W = PX, H = PY;
+      if (opts.frame === false) { g.clearRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H); mesh.material.alphaTest = 0.5; back.visible = false; }
+      else {
+        const base = opts.base || '#3a3c3e', r = rng((opts.seed || 1) + 400);
+        g.fillStyle = base; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.035})`; g.fillRect(0, r() * H, W, 1); }
+        const e = Math.round(W * 0.012);   // the housing's bevelled edge: light from above
+        g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(0, 0, W, e); g.fillRect(0, 0, e, H);
+        g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(0, H - e, W, e); g.fillRect(W - e, 0, e, H);
+        const m = Math.round(W * 0.03);
+        for (const [x, y] of [[m, m], [W - m, m], [m, H - m], [W - m, H - m], [W / 2, m * 0.8], [W / 2, H - m * 0.8]]) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(x + 1, y + 2, W * 0.007, 0, 7); g.fill(); g.fillStyle = '#9a9c9e'; g.beginPath(); g.arc(x, y, W * 0.006, 0, 7); g.fill(); g.strokeStyle = '#444'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - W * 0.004, y); g.lineTo(x + W * 0.004, y); g.stroke(); }
+        // the instruments stand a little proud of the housing: a soft shadow under their outline, then the photo
+        const ix = W * 0.04, iy = H * 0.045;
+        g.save(); g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = W * 0.018; g.shadowOffsetY = W * 0.006; g.drawImage(img, ix, iy, W - ix * 2, H - iy * 2); g.restore();
+        g.drawImage(img, ix, iy, W - ix * 2, H - iy * 2);
+      }
+      tex.needsUpdate = true;
       for (const c of group.children) if (c.isInstancedMesh) c.visible = false;   // the photo has its own switches
-    }, undefined, () => {});
+    };
+    img.src = `textures/panels/${opts.photo}`;
   }
   const spots = {};
   for (const [k, [u, v]] of Object.entries(info.spots)) { const x = (u - 0.5) * w, [bx, bz] = bend(x); spots[k] = new THREE.Vector3(bx, (v - 0.5) * h, bz + 0.01); }
@@ -169,13 +187,59 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
   const NP = pts.length;
   const W = 2048, H = 1024, r = rng(seed);
   const circ = (rad) => 2 * Math.PI * rad;
+  // The wall is painted twice: its colours, and its relief (ribs, rivets, boxes and padding stand out, seams sit
+  // in), which the cabin's light then picks out. A ball (Vostok, Soyuz) is lined with quilted padding; a capsule
+  // shows its metal skin: stringers and ring frames with rivet rows, equipment boxes, cable bundles in clamps.
+  // (No lettering on the wall: the wall's texture stretches with the hull's shape and words came out giant.)
+  const hgt = document.createElement('canvas'); hgt.width = W / 2; hgt.height = H / 2;
+  const hg = hgt.getContext('2d'); hg.scale(0.5, 0.5); hg.fillStyle = '#808080'; hg.fillRect(0, 0, W, H);
+  const lift = (v) => `rgb(${v},${v},${v})`;
   const tex = canvasTex(W, H, (g) => {
     g.fillStyle = col; g.fillRect(0, 0, W, H);
-    // quilted insulation / padding
-    if (quilt) { g.strokeStyle = 'rgba(0,0,0,0.1)'; g.lineWidth = 2; for (let x = 0; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.04})`; g.fillRect(r() * W, r() * H, 3, 3); } }
-    // stowage lockers, bags, cable runs, labels
-    for (let i = 0; i < lockers; i++) { const x = r() * W, y = r() * H, w = 60 + r() * 160, h = 40 + r() * 90; g.fillStyle = r() < 0.5 ? 'rgba(80,82,86,0.55)' : 'rgba(205,200,185,0.9)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.fillStyle = 'rgba(20,20,20,0.7)'; g.font = '14px sans-serif'; g.fillText((russian ? RU : WORDS)[(r() * 14) | 0], x + 6, y + 18); for (let k = 0; k < 4; k++) { g.fillStyle = '#999'; g.beginPath(); g.arc(x + (k % 2 ? w - 6 : 6), y + (k < 2 ? 6 : h - 6), 2.5, 0, 7); g.fill(); } }
-    if (cables) for (let i = 0; i < 10; i++) { g.strokeStyle = `rgba(${40 + r() * 40},${40 + r() * 40},${50 + r() * 40},0.8)`; g.lineWidth = 4 + r() * 6; const y = r() * H; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 80, W * 0.6, y + (r() - 0.5) * 80, W, y + (r() - 0.5) * 30); g.stroke(); }
+    // worn paint: soft lighter and darker patches, fine grain
+    for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * H, R = 40 + r() * 160, gr = g.createRadialGradient(x, y, 0, x, y, R), c = r() < 0.5 ? '255,255,255' : '0,0,0'; gr.addColorStop(0, `rgba(${c},${0.03 + r() * 0.05})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2); }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * W, r() * H, 2, 2); }
+    if (!cables) {
+      // quilted padding: diamonds with a stitched seam, each pad swelling a little
+      const D = 64;
+      for (let y = 0; y < H + D; y += D) for (let x = 0; x < W + D; x += D) { const ox = (Math.round(y / D) % 2) * D / 2, cx = x + ox, gr = hg.createRadialGradient(cx, y, 0, cx, y, D * 0.62); gr.addColorStop(0, lift(168)); gr.addColorStop(1, lift(104)); hg.fillStyle = gr; hg.beginPath(); hg.moveTo(cx, y - D / 2); hg.lineTo(cx + D / 2, y); hg.lineTo(cx, y + D / 2); hg.lineTo(cx - D / 2, y); hg.fill();
+        const g2 = g.createRadialGradient(cx - 8, y - 10, 0, cx, y, D * 0.6); g2.addColorStop(0, 'rgba(255,255,255,0.07)'); g2.addColorStop(1, 'rgba(0,0,0,0.1)'); g.fillStyle = g2; g.fillRect(cx - D / 2, y - D / 2, D, D); }
+      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 2; g.setLineDash([6, 4]);
+      for (let k = -H; k < W + H; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke(); g.beginPath(); g.moveTo(k + H, 0); g.lineTo(k, H); g.stroke(); }
+      g.setLineDash([]);
+    } else {
+      // the metal skin: stringers run fore and aft, ring frames go round, rivets both sides of each
+      const rib = (x, y, w, h) => { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x + 2, y + 4, w, h); g.fillStyle = col; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(x, y, w, Math.max(2, h * 0.2)); g.fillRect(x, y, Math.max(2, w * 0.2), h); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x + w - 2, y, 2, h); hg.fillStyle = lift(200); hg.fillRect(x, y, w, h); };
+      const rivet = (x, y) => { g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 1, y + 1.5, 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(x - 0.5, y - 0.5, 2.2, 0, 7); g.fill(); hg.fillStyle = lift(235); hg.beginPath(); hg.arc(x, y, 3, 0, 7); hg.fill(); };
+      const NS = 16, NF = Math.max(4, NP + 1);
+      for (let i = 0; i < NS; i++) { const x = (i + 0.5) * W / NS - 7; rib(x, 0, 14, H); for (let y = 12; y < H; y += 26) { rivet(x - 8, y); rivet(x + 22, y); } }
+      for (let j = 1; j < NF; j++) { const y = j * H / NF - 8; rib(0, y, W, 16); for (let x = 10; x < W; x += 24) { rivet(x, y - 8); rivet(x, y + 24); } }
+      // skin panel seams between the ribs
+      g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1.5; hg.strokeStyle = lift(96); hg.lineWidth = 2;
+      for (let i = 0; i < NS; i += 2) { const x = i * W / NS; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); hg.beginPath(); hg.moveTo(x, 0); hg.lineTo(x, H); hg.stroke(); }
+    }
+    // equipment boxes bolted to the wall: a cast shadow, a lit top edge, bolts, a small blank placard
+    for (let i = 0; i < lockers; i++) {
+      const w = 70 + r() * 150, h = 44 + r() * 80, x = r() * (W - w), y = r() * (H - h), dark = r() < 0.55;
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 5, y + 8, w, h);
+      const gr = g.createLinearGradient(0, y, 0, y + h); if (dark) { gr.addColorStop(0, '#5c6064'); gr.addColorStop(1, '#3a3d40'); } else { gr.addColorStop(0, '#d2cdbd'); gr.addColorStop(1, '#a8a394'); }
+      g.fillStyle = gr; g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x, y, w, 3); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + h - 3, w, 3);
+      hg.fillStyle = lift(225); hg.fillRect(x, y, w, h);
+      for (const [bx, by] of [[7, 7], [w - 7, 7], [7, h - 7], [w - 7, h - 7]]) { g.fillStyle = '#1c1c1c'; g.beginPath(); g.arc(x + bx, y + by, 3, 0, 7); g.fill(); g.fillStyle = '#a8aaac'; g.beginPath(); g.arc(x + bx - 0.5, y + by - 0.5, 2, 0, 7); g.fill(); }
+      if (r() < 0.6) { g.fillStyle = dark ? '#c8c2a8' : '#2c2e30'; g.fillRect(x + w * 0.2, y + h * 0.22, w * 0.42, Math.min(12, h * 0.2)); }
+      if (r() < 0.4) { g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(x + w * 0.78, y + h * 0.62, Math.min(9, h * 0.18), 0, 7); g.fill(); g.fillStyle = '#8a8c8e'; g.beginPath(); g.arc(x + w * 0.78, y + h * 0.62, Math.min(5, h * 0.1), 0, 7); g.fill(); }
+    }
+    // cable bundles held in clamps
+    if (cables) for (let i = 0; i < 5; i++) {
+      const y = r() * H, a = (r() - 0.5) * 80, b2 = (r() - 0.5) * 80, c = (r() - 0.5) * 30, n = 2 + (r() * 2 | 0);
+      const path = (ctx, dy) => { ctx.beginPath(); ctx.moveTo(0, y + dy); ctx.bezierCurveTo(W * 0.3, y + a + dy, W * 0.6, y + b2 + dy, W, y + c + dy); ctx.stroke(); };
+      g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = n * 3.5 + 2; path(g, 4);
+      for (let k = 0; k < n; k++) { const v = 34 + r() * 40; g.strokeStyle = `rgb(${v},${v},${v + 4})`; g.lineWidth = 3; path(g, (k - (n - 1) / 2) * 3.5); g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.8; path(g, (k - (n - 1) / 2) * 3.5 - 1); }
+      hg.strokeStyle = lift(215); hg.lineWidth = n * 3.5; path(hg, 0);
+    }
+    // scuffs and scratches from use
+    for (let i = 0; i < 220; i++) { const x = r() * W, y = r() * H, a = r() * 6.3, l = 6 + r() * 30; g.strokeStyle = `rgba(${r() < 0.6 ? '255,255,255' : '0,0,0'},${0.05 + r() * 0.1})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     // the window holes (alpha 0) with a dark frame round each
     for (const wn of wins) {
       const z = wn.z; let i = 1; while (i < profile.length - 1 && !((profile[i - 1][1] - z) * (profile[i][1] - z) <= 0)) i++;
@@ -192,7 +256,8 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
     }
   });
   tex.wrapS = THREE.RepeatWrapping;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  const bump = new THREE.CanvasTexture(hgt); bump.wrapS = THREE.RepeatWrapping;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: cables ? 0.72 : 0.95, metalness: cables ? 0.12 : 0, bumpMap: bump, bumpScale: 1.6 });
   // round windows marked `cut` are cut out of the wall itself, so they stay true circles anywhere on a ball
   const cuts = wins.filter((w) => w.cut).map((w) => { const p = winDir(w); return new THREE.Vector4(p.x, p.y, p.z, w.w / 2); });
   if (cuts.length) {
@@ -302,14 +367,14 @@ export function cabin(kind, opts = {}) {
     wins = [{ ang: 0, z: 0.25 - R * Math.cos(Math.PI / 6), w: 0.86, h: 0.86, round: true, cut: true, name: 'front' }, { ang: 180, z: -0.75, w: 0.36, h: 0.36, round: true, cut: true, name: 'vzor' }, { ang: 262, z: -0.2, w: 0.5, h: 0.5, round: true, cut: true, name: 'side' }, { ang: 100, z: -0.15, w: 0.34, h: 0.34, round: true, cut: true, name: 'right' }];
     for (const w of wins) w.cz = 0.25;
     axisY = EYE - 0.1; tilt = -0.227; lockers = 9; legDrop = 0.14;
-    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok.jpg', special: [{ name: 'globe', u: 0.275, v: 0.62, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
+    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok.webp', special: [{ name: 'globe', u: 0.275, v: 0.62, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
     P.group.position.set(0, EYE - 0.465, -0.6); P.group.rotation.x = -0.73;
   } else if (kind === 'mercury') {
     // a cone you wear: panel 55 cm away, the trapezoid window above it, the periscope screen
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.66, 0.484, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, curve: 0.9, photo: 'mercury.jpg', special: [{ name: 'periscope', u: 0.46, v: 0.28, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.1, v: 0.35, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.86, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P = panelMesh(0.66, 0.484, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, curve: 0.9, photo: 'mercury.webp', special: [{ name: 'periscope', u: 0.46, v: 0.28, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.1, v: 0.35, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.55, v: 0.665, s: 0.1, kind: 'timer', text: '00:00:00' }] });
     P.group.position.set(0, EYE - 0.16, -0.52); P.group.rotation.x = -0.25; P.group.rotation.y = Math.PI; P.group.rotation.y = 0;
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
@@ -327,7 +392,7 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.86, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo.webp', special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.88, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.3, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.86, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo.webp', frame: false, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.88, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.3, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.1, -0.82); P.group.rotation.x = -0.42;
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {
