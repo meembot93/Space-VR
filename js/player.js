@@ -14,6 +14,7 @@
 //   hint                  -> short words shown the first time a hand comes near it
 import * as THREE from 'three';
 import { clamp } from './util.js';
+import { SuitArms } from './suitarms.js';
 import { loadModel } from './models.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -96,10 +97,10 @@ export class Player {
 
   // Suit sleeves on both hands (a colour, or null to take them off): spacewalks and the Moon, through your own eyes
   sleeves(cloth = null, ring = 0x3a5aa0) {
-    // OFF since v104: from the seat they read as two thick pipes, not arms (the glove sits at an angle to the
-    // controller, so a straight sleeve never lines up with it). Gloves only, as before v101, until an arm is modelled.
-    const SLEEVES_ON = false;
-    for (const h of this.hands) { if (!h.sleeve) continue; h.sleeve.visible = SLEEVES_ON && cloth != null; if (cloth != null) { h.sleeve.userData.cloth.color.setHex(cloth); h.sleeve.userData.ring.color.setHex(ring); } }
+    // (js/suitarms.js: real arms from each glove back to your own shoulders, and the suit's chest under your chin.
+    // The old straight sleeve fixed to the controller read as a thick pipe, and is gone.)
+    if (!this.suitArms) this.suitArms = new SuitArms(this);
+    this.suitArms.set(cloth, ring);
   }
 
   headPos(out) { return this.G.camera.getWorldPosition(out); }
@@ -111,14 +112,7 @@ export class Player {
       const ctrl = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
       this.dolly.add(ctrl, grip);
       const glove = buildGlove(); grip.add(glove); glove.position.z = 0.02;
-      // a pressure-suit sleeve behind the glove, for the scenes where you are the one in the suit (see sleeves())
-      const sleeve = new THREE.Group(); sleeve.visible = false; grip.add(sleeve);
-      { const cloth = new THREE.MeshLambertMaterial({ color: 0xe8e8e4 }), ring = new THREE.MeshStandardMaterial({ color: 0x3a5aa0, roughness: 0.4, metalness: 0.5 });
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.066, 0.28, 16, 4), cloth); { const P = arm.geometry.attributes.position; for (let j = 0; j < P.count; j++) { const y = P.getY(j), b = 1 + 0.06 * Math.sin(y * 60); P.setX(j, P.getX(j) * b); P.setZ(j, P.getZ(j) * b); } arm.geometry.computeVertexNormals(); }
-        arm.rotation.x = -Math.PI / 2 + 0.45; arm.position.set(0, -0.061, 0.231); sleeve.add(arm);   // from the glove's cuff back and DOWN toward your elbow (it used to rise toward your face)
-        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.053, 0.009, 8, 24), ring); cuff.position.set(0, 0, 0.105); sleeve.add(cuff);   // the wrist ring, snug on the glove's cuff
-        sleeve.userData = { cloth, ring }; }
-      const h = { i, ctrl, grip, glove, sleeve, src: null, gp: null, side: '', trig: false, sq: false, evTrig: false, evSq: false,
+      const h = { i, ctrl, grip, glove, src: null, gp: null, side: '', trig: false, sq: false, evTrig: false, evSq: false,
         held: null, hover: null, pos: new THREE.Vector3(), last: new THREE.Vector3() };
       ctrl.addEventListener('connected', (e) => { h.src = e.data; h.gp = e.data.gamepad || null; h.side = e.data.handedness; glove.userData.thumb.position.x = h.side === 'left' ? 0.045 : -0.045; this.sideGlove(h); });
       gloveModel().then((m) => {
@@ -425,6 +419,7 @@ export class Player {
     const G = this.G;
     if (G.mode === 'vr') this.updateVR(dt); else if (G.mode === 'desktop') this.updateDesktop(dt);
     this.clampToGround();
+    this.suitArms?.update();
   }
 
   // Pose for multiplayer: head and hands in world space, [x,y,z,qx,qy,qz,qw]

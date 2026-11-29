@@ -50,7 +50,7 @@ export default class A13Problem extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Co = cabin('apollo', { seat: 'center' }); g.add(C.group);
     dressCabin(C);
-    this.swiO = person(C.group, 'swigert', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.swiO);
+    this.swiO = person(C.group, 'swigert', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.swiO);
     this.lovO = person(C.group, 'lovell', V(0.95, 0.35, -0.3), -1.1); this.lovO.g.rotation.set(0.1, -1.1, -0.1);
     this.haiO = person(C.group, 'haise', V(-0.2, 0.9, 0.75), Math.PI - 0.3);
     this.people.push(this.swiO, this.lovO, this.haiO);

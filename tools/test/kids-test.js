@@ -61,7 +61,7 @@ const ASKS = /\b(walk|touch|click|point|turn|pull|grab|ring|hold|press|look|foll
     const asks = r.hints.filter((h) => ASKS.test(h));
     check(kids && ok, `Chapter ${n} plays to the end by itself in Kids mode (${Math.round((Date.now() - t0) / 1000)} s${ok ? '' : ', stuck at ' + r.phase})`);
     check(asks.length === 0, `Chapter ${n} never asks the player to do anything${asks.length ? ': ' + asks.join(' | ') : ''}`);
-    check(r.music.length === ({ 15: 2, 16: 2, 17: 4, 19: 2, 21: 2, 30: 2, 35: 2 }[n] || 1), `Chapter ${n}: music plays once at each of its moments (ch15 has two: Laika's lament, then the homecoming; ch17 four: Shepard, Glenn's launch, the fireflies, the parade; ch16, 19, 21, 30 and 35 two: the launch, then the main moment) (${r.music.join(', ') || 'never'})`);
+    check(r.music.length === ({ 15: 2, 16: 2, 17: 4, 19: 3, 21: 2, 30: 2, 35: 2 }[n] || 1), `Chapter ${n}: music plays once at each of its moments (ch15 has two: Laika's lament, then the homecoming; ch17 four: Shepard, Glenn's launch, the fireflies, the parade; ch19 three: the flag at half staff, the launch, the meeting; ch16, 21, 30 and 35 two: the launch, then the main moment) (${r.music.join(', ') || 'never'})`);
     check(errors.length === 0, `Chapter ${n}: no errors in the page${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
     await page.close();
   }

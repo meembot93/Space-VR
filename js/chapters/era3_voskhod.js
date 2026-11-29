@@ -16,7 +16,7 @@ import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { sovietTower, DECK } from '../era3/sovtower.js';
 import { person, makeFolk, animal, sit, wear } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
-import { cabin, panelLamp } from '../era3/cabin.js';
+import { cabin, panelLamp, panelMesh } from '../era3/cabin.js';
 import { envMap, hiss, staticBurst, breath, heartbeat, howl, clank, bang, Puffs } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture } from '../era3/sets.js';
@@ -44,7 +44,7 @@ export default class Voskhod extends Chapter3 {
   constructor(G) {
     super(G, 18);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, wolves: 0, rescue: 0, drawing: 0 });
+    Object.assign(this.s, { chute: 0, space: 0, korolev: 0, out: 0, puff: 0, valve: 0, back: 0, hatch: 0, turn: 0, wolves: 0, rescue: 0, drawing: 0 });
     this.buildMill(); this.buildJump();
     this.T = sovietTower(this, M.r7_vostok, { name: 'tower', place: { lat: 45.9, year: 1963, sunLon: 85 }, sun: [120, 30], sets: { vostok6: { crew: ['tereshkova'], label: 'ВОСТОК', helmet: M.helmet_sk1 }, voskhod2: { crew: ['belyayev', 'leonov'], label: 'ВОСХОД', helmet: M.helmet_berkut } } }); this.buildCabin(); this.buildOffice(); this.buildWalk(); this.buildForest(); this.buildLanding(); this.buildEasel();
     Object.assign(G.narration.radio, { ch18_04: 'ussr', ch18_06: 'ussr', ch18_12: 'ussr', ch18_15: 'ussr' });
@@ -123,10 +123,11 @@ export default class Voskhod extends Chapter3 {
     this.val2 = person(g, 'tereshkova', V(0, 0, 0), 0.3); this.val2.g.rotation.order = 'YXZ';
     { const pk = new Kit(); pk.box(0.34, 0.44, 0.16, 0x5a6248, [0, 1.22, -0.17]); pk.box(0.3, 0.2, 0.12, 0x6a7254, [0, 1.0, 0.16]); for (const sx of [-1, 1]) pk.box(0.05, 0.5, 0.03, 0x3a3e30, [sx * 0.13, 1.25, 0.1], [0.1, 0, 0]); this.val2.g.add(pk.mesh(FLAT)); }
     this.valCan = copy(M.parachute); this.valCan.visible = false; g.add(this.valCan);
-    // two more of the club, already under their canopies lower down
-    this.others = [V(-34, -46, -44), V(26, -84, -70)].map((p, i) => { const c = new THREE.Group(), can = copy(M.parachute); can.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(i ? 0xffd8c8 : 0xd8e4ff); } }); c.add(can); const P = makeFolk({ kind: 'coverall', coat: i ? 0x5a6a4a : 0x4a5a6a, seed: 520 + i }); P.pose = 'risers'; P.g.position.y = -1.4; c.add(P.g); this.people.push(P); c.userData.at = p; g.add(c); return c; });
+    // (two more of the club used to hang under canopies lower down; Meem took one for von Braun: she jumps alone now)
+    this.others = [].map((p, i) => { const c = new THREE.Group(), can = copy(M.parachute); can.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(i ? 0xffd8c8 : 0xd8e4ff); } }); c.add(can); const P = makeFolk({ kind: 'coverall', coat: i ? 0x5a6a4a : 0x4a5a6a, seed: 520 + i }); P.pose = 'risers'; P.g.position.y = -1.4; c.add(P.g); this.people.push(P); c.userData.at = p; g.add(c); return c; });
     this.people.push(this.val2);
-    this.addScene('jump', { group: g, bounds: 0.6, height: () => (this.jumpPh === 2 ? 0 : SKY_Y), place: { lat: 57.6, year: 1961, sunLon: 100 }, amb: 0.7, fogFar: 9000, mist: 0.04,
+    this.addScene('jump', { group: g, bounds: 0.6, height: () => (this.jumpPh === 2 ? 0 : SKY_Y), place: { lat: 57.6, year: 1961, sunLon: 100 }, amb: 0.7, fogFar: 2300, mist: 0,   // haze closes the view before the camera's 2500 m limit: past that the fields were cut off and the sky showed through, shifting as you moved your head
+     
       sky: () => { this.G.sky.set(210, 48); },
       update: (dt, t) => this.jumpUpdate(dt, t) });
   }
@@ -263,17 +264,58 @@ export default class Voskhod extends Chapter3 {
   buildWalk() {
     const g = new THREE.Group();
     const ship = this.ship = new THREE.Group(); ship.position.copy(SHIP); ship.rotation.set(0, -2.2, 0.25); g.add(ship);
-    const v = copy(M.voskhod2, envMap('space'), 1.1); ship.add(v);
-    // the airlock's open outer hatch (a lid swinging on its hinge)
+    const v = this.vosk = copy(M.voskhod2, envMap('space'), 1.1); ship.add(v);
+    // the airlock's outer hatch: a lid swinging up on its hinge, with the hand wheel you turn on its inside face
     this.lid = new THREE.Group(); this.lid.position.copy(HATCH).add(V(0, 0.55, 0.02)); ship.add(this.lid);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 20), new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.4, roughness: 0.5 })); lid.rotation.x = Math.PI / 2; lid.position.y = -0.5; this.lid.add(lid);
-    // the inside of the soft airlock tube, where you begin: ribbed rubberised cloth, the inner hatch behind you
-    { const tubeT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#8a8672'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { const gr = c.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, '#5a5848'); gr.addColorStop(0.5, '#a8a48c'); gr.addColorStop(1, '#5a5848'); c.fillStyle = gr; c.fillRect(0, y, w, 32); } c.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < w; x += 64) c.fillRect(x, 0, 3, h); });
-      tubeT.wrapS = tubeT.wrapT = THREE.RepeatWrapping; tubeT.repeat.set(4, 3);
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.5, 28, 1, true), new THREE.MeshBasicMaterial({ map: tubeT, side: THREE.BackSide, color: 0x8a8a8a })); tube.rotation.x = Math.PI / 2; tube.position.copy(HATCH).add(V(0, 0, -1.25)); ship.add(tube);
-      const end = new THREE.Mesh(new THREE.CircleGeometry(0.6, 28), new THREE.MeshBasicMaterial({ color: 0x3a3c38 })); end.position.copy(HATCH).add(V(0, 0, -2.5)); ship.add(end);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 28), new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.5, roughness: 0.45 })); rim.position.copy(HATCH); ship.add(rim);
-      for (let i = 0; i < 2; i++) { const bar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd8d8d0, metalness: 0.6, roughness: 0.4 })); bar.position.copy(HATCH).add(V(i ? 0.52 : -0.52, 0, -0.25)); bar.rotation.y = Math.PI / 2; bar.rotation.z = i ? -Math.PI / 2 : Math.PI / 2; ship.add(bar); } }
+    { const steel = new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.4, roughness: 0.5, emissive: 0x2a2a28 }), dark = new THREE.MeshStandardMaterial({ color: 0x5a5e60, metalness: 0.5, roughness: 0.5, emissive: 0x161616 });
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 28), steel); lid.rotation.x = Math.PI / 2; lid.position.y = -0.5; this.lid.add(lid);
+      const lk = new Kit();
+      lk.cyl(0.44, 0.44, 0.02, 28, 0x8f938c, [0, -0.5, -0.04], [Math.PI / 2, 0, 0]);                                  // the inner skin
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; lk.cyl(0.016, 0.016, 0.03, 6, 0x4a4e50, [Math.cos(a) * 0.4, -0.5 + Math.sin(a) * 0.4, -0.055], [Math.PI / 2, 0, 0]); }
+      for (const a of [0.5, 2.6, 4.7]) { lk.box(0.05, 0.3, 0.03, 0x6a6e70, [Math.cos(a) * 0.25, -0.5 + Math.sin(a) * 0.25, -0.06], [0, 0, a - Math.PI / 2]); lk.box(0.07, 0.07, 0.05, 0x4a4e50, [Math.cos(a) * 0.4, -0.5 + Math.sin(a) * 0.4, -0.07]); }   // the three latches and their rods
+      lk.box(0.16, 0.05, 0.012, 0xd8c040, [0.2, -0.78, -0.052]); lk.box(0.1, 0.03, 0.013, 0x2a2a2a, [0.2, -0.78, -0.053]);
+      this.lid.add(lk.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, emissive: 0x3a3a38 })));
+      const wheel = this.lidWheel = new THREE.Group(); wheel.position.set(0, -0.5, -0.1); this.lid.add(wheel);
+      wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 8, 24), new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: 0.5, emissive: 0x3a0c08 })));
+      for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.26, 6), dark); sp.rotation.z = i * Math.PI / 3; wheel.add(sp); }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 12), dark); hub.rotation.x = Math.PI / 2; hub.position.z = 0.03; wheel.add(hub);
+      this.lidSpot = glowSprite(0xffd080, 0.5, 0); this.lidSpot.position.set(0, -0.5, -0.14); this.lid.add(this.lidSpot); }
+    this.hatchIt = this.touchable('hatch', () => this.lidWheel.getWorldPosition(_a), { hint: 'Open the hatch: point at the red wheel in front of you and pull the TRIGGER', deskHint: 'Click the red wheel to open the hatch', r: 0.3 });
+    this.shutIt = this.touchable('shut', () => this.lidWheel.getWorldPosition(_a), { hint: 'Close the hatch behind you: point at the red wheel and pull the TRIGGER', deskHint: 'Click the red wheel to close the hatch', r: 0.45 });
+    // the inside of the Volga airlock, where you begin: a soft tube held stiff by forty air-filled booms, laced
+    // cloth between its ring frames, two lamps, the pressure board, the air bottles, the film camera, hand rails,
+    // and behind you the round hatch back into the cabin with its little window lit from inside
+    { const air = this.airlock = new THREE.Group(); air.position.copy(HATCH); ship.add(air);
+      const wallT = canvasTex(1024, 512, (c, w, h) => { const r = rng(77);
+        for (let i = 0; i < 20; i++) { const x0 = i * w / 20, gr = c.createLinearGradient(x0, 0, x0 + w / 20, 0); gr.addColorStop(0, '#4c4a3e'); gr.addColorStop(0.5, '#b4ae94'); gr.addColorStop(1, '#4c4a3e'); c.fillStyle = gr; c.fillRect(x0, 0, w / 20 + 1, h); }
+        for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${r() < 0.5 ? '40,38,30' : '230,225,200'},${0.03 + r() * 0.05})`; c.fillRect(r() * w, r() * h, 2 + r() * 10, 1 + r() * 3); }
+        for (let y = 0; y < h; y += 64) { c.fillStyle = 'rgba(30,28,22,0.55)'; c.fillRect(0, y, w, 5); c.fillStyle = 'rgba(240,235,210,0.25)'; c.fillRect(0, y + 5, w, 2); for (let x = 6; x < w; x += 26) { c.fillStyle = '#d8d2b8'; c.fillRect(x, y - 3, 10, 2); c.fillRect(x + 4, y + 6, 10, 2); } }
+        c.fillStyle = 'rgba(40,40,36,0.85)'; c.font = 'bold 22px sans-serif'; for (let i = 0; i < 6; i++) c.fillText(['ВОЛГА', 'ДАВЛЕНИЕ 0,4', 'НЕ ТЯНУТЬ', 'ЛЕЕР'][i % 4], 30 + i * 170, 150 + (i % 3) * 128); });
+      wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping; wallT.repeat.set(-2, 1);
+      const wg = new THREE.CylinderGeometry(0.6, 0.6, 2.5, 80, 10, true); { const P = wg.attributes.position; for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), b = 1 - 0.05 * Math.abs(Math.sin(a * 20)); P.setX(i, P.getX(i) * b); P.setZ(i, P.getZ(i) * b); } wg.computeVertexNormals(); }
+      const tube = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: wallT, side: THREE.BackSide, roughness: 0.95, emissive: 0xffffff, emissiveMap: wallT, emissiveIntensity: 0.55 })); tube.rotation.x = Math.PI / 2; tube.position.z = -1.25; air.add(tube);
+      const endT = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#6a6e68'; c.fillRect(0, 0, w, h); const gr = c.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,240,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0.45)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#3a3e3a'; c.lineWidth = 10; c.beginPath(); c.arc(w / 2, h / 2, 170, 0, 7); c.stroke(); c.strokeStyle = '#9a9e98'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, h / 2, 182, 0, 7); c.stroke();
+        for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; c.fillStyle = '#2e302e'; c.beginPath(); c.arc(w / 2 + Math.cos(a) * 205, h / 2 + Math.sin(a) * 205, 7, 0, 7); c.fill(); }
+        c.fillStyle = '#ffd890'; c.beginPath(); c.arc(w / 2, h * 0.33, 34, 0, 7); c.fill(); c.strokeStyle = '#2e302e'; c.lineWidth = 8; c.stroke();
+        c.fillStyle = '#d8d4c0'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText('ВОСХОД-2', w / 2, h * 0.72); c.font = 'bold 20px sans-serif'; c.fillText('ЛЮК  ·  ЗАКРЫТО', w / 2, h * 0.79); });
+      const end = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshStandardMaterial({ map: endT, roughness: 0.7, metalness: 0.2, emissive: 0xffffff, emissiveMap: endT, emissiveIntensity: 0.6 })); end.position.z = -2.5; air.add(end);
+      const k = new Kit();
+      for (const z of [-0.02, -0.85, -1.68, -2.48]) k.add(new THREE.TorusGeometry(0.575, 0.022, 8, 40), 0x9a9e98, [0, 0, z]);                         // ring frames
+      k.add(new THREE.TorusGeometry(0.15, 0.016, 8, 24), 0x3a3e3a, [0, 0, -2.42]); for (let i = 0; i < 3; i++) k.cyl(0.01, 0.01, 0.3, 6, 0x3a3e3a, [0, 0, -2.42], [0, 0, i * Math.PI / 3]); k.cyl(0.03, 0.03, 0.08, 10, 0x3a3e3a, [0, 0, -2.46], [Math.PI / 2, 0, 0]);   // the inner hatch's wheel
+      for (const sx of [-1, 1]) { k.cyl(0.014, 0.014, 2.0, 8, 0xd8d8d0, [sx * 0.5, -0.12, -1.2], [Math.PI / 2, 0, 0]); for (const z of [-0.3, -1.2, -2.1]) k.cyl(0.01, 0.01, 0.07, 6, 0xd8d8d0, [sx * 0.53, -0.12, z], [0, 0, Math.PI / 2]); }   // hand rails
+      for (const [x, z] of [[-0.2, -0.5], [0.2, -1.5]]) { k.box(0.16, 0.035, 0.1, 0x3a3e3a, [x, 0.53, z]); k.box(0.13, 0.012, 0.07, 0xfff4d0, [x, 0.508, z]); }                                     // the two lamps
+      k.box(0.04, 0.26, 0.4, 0x56625e, [-0.52, 0.18, -1.15]);                                                                                             // the pressure board's case
+      for (const [y, col] of [[-0.36, 0xd8b030], [-0.44, 0x3a6ac0]]) { k.cyl(0.07, 0.07, 0.5, 12, col, [0.4, y + 0.02, -1.9], [Math.PI / 2, 0, 0]); k.add(new THREE.SphereGeometry(0.07, 10, 8), col, [0.4, y + 0.02, -1.65]); k.cyl(0.015, 0.015, 0.06, 6, 0x9a9e98, [0.4, y + 0.02, -1.6], [Math.PI / 2, 0, 0]); }   // air bottles
+      k.box(0.08, 0.07, 0.12, 0x2a2c2e, [0.36, 0.36, -0.14], [0, -0.3, 0.75]); k.cyl(0.022, 0.026, 0.05, 12, 0x1a1a1a, [0.345, 0.345, -0.06], [Math.PI / 2 - 0.2, 0, 0.5]); k.cyl(0.018, 0.018, 0.008, 12, 0x5a7a9a, [0.342, 0.342, -0.033], [Math.PI / 2 - 0.2, 0, 0.5]);   // the film camera
+      k.tube([[-0.5, 0.05, -1.35], [-0.45, -0.3, -1.6], [-0.3, -0.5, -2.0], [-0.2, -0.52, -2.45]], 0.018, 0x2a2c2e, 6); k.tube([[0.42, -0.3, -1.6], [0.3, -0.5, -1.2], [0.1, -0.56, -0.6], [0.3, -0.42, -0.08]], 0.014, 0xe8e0c0, 6);   // a hose, and your own tether's coil
+      air.add(k.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.25, emissive: 0x55554e })));
+      const Pn = panelMesh(0.36, 0.22, { seed: 61, base: '#56625e', russian: true, dense: 0.5, gauges: 3 }); Pn.group.position.set(-0.495, 0.18, -1.15); Pn.group.rotation.y = Math.PI / 2; Pn.mesh.material.emissiveIntensity = 0.7; air.add(Pn.group);
+      for (const [x, z] of [[-0.2, -0.5], [0.2, -1.5]]) { const sp = glowSprite(0xfff0c8, 0.45, 0.55); sp.position.set(x, 0.48, z); air.add(sp); }
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 28), new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.5, roughness: 0.45, emissive: 0x2a2a28 })); air.add(rim); }
+    // the place on your tether where you take hold to haul yourself home (Adults)
+    this.pullSpot = glowSprite(0xffd080, 0.3, 0); ship.add(this.pullSpot);
+    this.pullIt = this.touchable('pull', () => this.pullSpot.getWorldPosition(_a), { hint: 'Pull yourself home: point at the glowing spot on your tether and pull the TRIGGER, three times', deskHint: 'Click the glowing spot on the tether, three times', r: 0.3 });
     // Leonov is you (his own figure stays out of sight); a tether back to the hatch
     this.leo = person(ship, 'leonov', HATCH.clone().add(V(0, -0.9, -0.6)), 0); this.leo.pose = 'idle';
     wear(this.leo, copy(M.helmet_berkut), { lift: -0.06, size: 1 }); this.people.push(this.leo);
@@ -295,27 +337,36 @@ export default class Voskhod extends Chapter3 {
     SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir);
     this.sun2.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
     this.key.position.copy(SP.sunDir).multiplyScalar(50); this.key.intensity = 2.2;
-    this.lid.rotation.x = damp(this.lid.rotation.x, s.out ? -2.2 : 0, 0.9, dt);
+    { const open = s.hatch ? -2.2 : 0, was = this.lid.rotation.x; this.lid.rotation.x = damp(was, open, 0.9, dt); this.lidWheel.rotation.z += (this.lid.rotation.x - was) * 3;
+      this.lidSpot.material.opacity = damp(this.lidSpot.material.opacity, s.want === 'hatch' || s.want === 'shut' ? 0.7 + 0.25 * Math.sin(t * 5) : 0, 4, dt); }
     this.leo.g.visible = false;
     this.outK = Math.min(1, (this.outK || 0) + (s.out ? dt * this.F / 30 : 0)); if (!s.out) this.outK = 0;
-    this.backK = Math.min(1, (this.backK || 0) + (s.back ? dt * this.F / 9 : 0)); if (!s.back) this.backK = 0;
+    // coming home: hand over hand along the tether (each pull takes you a third of the way; Kids are hauled in)
+    this.backK = Math.min(s.back ? Math.min(1, this.backGoal ?? 1) : 0, (this.backK || 0) + (s.back ? dt * this.F / 9 : 0)); if (!s.back) this.backK = 0;
+    this.turnK = s.turn ? Math.min(1, (this.turnK || 0) + dt * this.F / 3.5) : 0;
     const o = this.outK, bk = ease(this.backK);
     // your eyes: where your head really is when the scene begins
     if (!this.eyeW || (!s.out && !s.back)) { this.eyeW ||= new THREE.Vector3(); this.G.camera.getWorldPosition(this.eyeW); }
-    const E = _a.copy(HATCH).add(V(0, 0, -0.95)).lerp(_b.copy(HATCH).add(V(0.5, 0.7, 3.8)), ease(clamp01(o / 0.45)));
+    const E = _a.copy(HATCH).add(V(0, 0, -0.85)).lerp(_b.copy(HATCH).add(V(0.5, 0.7, 3.8)), ease(clamp01(o / 0.45)));
     E.x += Math.sin(t * 0.21) * 0.12 * o; E.y += Math.sin(t * 0.17) * 0.1 * o;
     const turn = 2.5 * ease(clamp01((o - 0.3) / 0.7));
     const q = this.walkQ || (this.walkQ = new THREE.Quaternion()); q.setFromEuler(_e.set(Math.sin(t * 0.13) * 0.06 * o, Math.PI + turn, Math.sin(t * 0.11) * 0.08 * o, 'YXZ'));
     if (bk > 0) { q.slerp(_q.identity(), bk); E.lerp(_b.copy(HATCH).add(V(0, 0, 0.9 - 1.7 * ease(clamp01((this.backK - 0.5) / 0.5)))), bk); }   // head first, back into the tube
+    // ...and once inside, you curl round in the tube (as Leonov had to) to face the hatch and pull it shut
+    if (this.turnK > 0) { const k = ease(this.turnK); q.slerp(_q.setFromEuler(_e.set(0, Math.PI, 0, 'YXZ')), k); E.lerp(_b.copy(HATCH).add(V(0, 0, -0.85)), k); }
+    // inside the tube you see the airlock's own inside (the ship's model is only its outside)
+    this.vosk.visible = E.z > HATCH.z + 0.02; this.airlock.visible = true;
     ship.quaternion.copy(q); ship.position.copy(this.eyeW).sub(E.applyQuaternion(q)); g.worldToLocal(ship.position);
     ship.updateMatrixWorld(true);
     // the tether: a slack curve from the hatch rim to your waist
     const w = ship.worldToLocal(_c.copy(this.eyeW).add(V(0.14, -0.55, -0.12))), h0 = HATCH.clone().add(V(0.32, -0.3, 0.05)), mid = h0.clone().lerp(w, 0.5).add(V(0.25, -0.35 - 0.12 * Math.sin(t * 0.4), 0.1));
     this.tether.geometry.dispose(); this.tether.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([h0, mid, w]), 24, 0.014, 6);
-    this.tether.visible = o > 0.12 || bk > 0;
+    this.tether.visible = (o > 0.12 || bk > 0) && this.turnK < 0.2;
+    this.pullSpot.position.copy(ship.worldToLocal(_c.copy(this.eyeW).add(V(0.2, -0.42, -0.36))));
+    this.pullSpot.material.opacity = damp(this.pullSpot.material.opacity, s.want === 'pull' ? 0.8 + 0.2 * Math.sin(t * 5) : 0, 4, dt);
     // the valve on your own chest (Adults turn it): it glows to show you where
     this.valveSpot.position.copy(ship.worldToLocal(_c.copy(this.eyeW).add(V(0.13, -0.33, -0.3))));
-    this.valveSpot.material.opacity = damp(this.valveSpot.material.opacity, s.asking ? 0.8 + 0.2 * Math.sin(t * 5) : 0, 4, dt);
+    this.valveSpot.material.opacity = damp(this.valveSpot.material.opacity, s.want === 'valve' ? 0.8 + 0.2 * Math.sin(t * 5) : 0, 4, dt);
   }
 
   // ---------- 5a. The landing: far off course, down through the trees into deep snow ----------
@@ -527,13 +578,15 @@ export default class Voskhod extends Chapter3 {
     s.guide = [3.4, DECK + 2.6, -1.4];
     await this.T.play(D);
     // 4. The spacewalk
-    s.out = 0; s.puff = 0; s.valve = 0; s.back = 0; this.outK = 0; this.backK = 0;
+    s.out = 0; s.puff = 0; s.valve = 0; s.back = 0; s.hatch = 0; s.turn = 0; this.outK = 0; this.backK = 0; this.turnK = 0; this.backGoal = 1;
     await this.go(D, 'walk', 0, 1.2, { x: 0, z: 0 });
     s.guide = [-3.5, 2.6, -4];
     await D.say('ch18_10');
     const l11 = D.sayAsync('ch18_11');   // the music begins here
-    await D.cue('The outer hatch'); clank(G, this.root.localToWorld(SHIP.clone()), 0.15);
-    await D.cue('pushes off'); s.out = 1;
+    await D.cue('The outer hatch');
+    await this.ask(D, 'hatch', { hint: this.hatchIt.hint, deskHint: this.hatchIt.deskHint, after: 0.2, timeout: 20 });   // Adults turn the wheel; for Kids it opens by itself
+    s.hatch = 1; clank(G, this.root.localToWorld(SHIP.clone()), 0.15);
+    await D.cue('pushes off'); await D.until(() => this.lid.rotation.x < -1.6, fast ? 0.5 : 4); s.out = 1;
     await l11;
     breath(G, 0.06, 3.6);
     heartbeat(G, 0.18);
@@ -545,14 +598,20 @@ export default class Voskhod extends Chapter3 {
     await D.say('ch18_15');
     if (!D.kids) {
       await D.say('ch18_16');
-      s.asking = 1;
       await this.ask(D, 'valve', { hint: this.valveIt.hint, deskHint: this.valveIt.deskHint, after: 1, timeout: 18 });
-      s.asking = 0;
     }
     s.valve = 1; hiss(G, null, 0.2, 2.5);
     const l17 = D.sayAsync('ch18_17');
-    await D.wait(fast ? 0.5 : 3); s.back = 1;
+    await D.wait(fast ? 0.5 : 3);
+    // home along the tether: Adults haul themselves in, three pulls; Kids are drawn in
+    this.backGoal = D.kids ? 1 : 0; s.back = 1;
+    if (!D.kids) for (let i = 1; i <= 3; i++) { await this.ask(D, 'pull', { hint: i === 1 ? this.pullIt.hint : '', deskHint: i === 1 ? this.pullIt.deskHint : '', after: 1, timeout: 14 }); this.backGoal = i / 3; await D.until(() => this.backK >= this.backGoal - 0.02, fast ? 0.5 : 5); }
+    this.backGoal = 1;
     await l17; await D.until(() => this.backK >= 1, fast ? 1 : 10);
+    // round in the tube, and the hatch pulled shut behind you
+    s.turn = 1; await D.until(() => this.turnK >= 1, fast ? 0.5 : 5);
+    await this.ask(D, 'shut', { hint: this.shutIt.hint, deskHint: this.shutIt.deskHint, after: 0.6, timeout: 18 });
+    s.hatch = 0; await D.until(() => this.lid.rotation.x > -0.08, fast ? 0.5 : 5); clank(G, null, 0.4); await D.wait(fast ? 0.2 : 1.2);
     // 5a. The landing, far off course: down through the trees, the hatch blown, the two men out in the snow
     this.landT = 0; this.thumped = 0; s.land = 0; this.lidK = 0; this.outT = 0;
     await this.go(D, 'landing', yawTo(bearing(this.landC.x, this.landC.z)), 1.2, { x: 0, z: 0 });
