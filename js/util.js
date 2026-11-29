@@ -49,11 +49,15 @@ export function canvasTex(w, h, draw) {
 // to `tries` times) before giving up. loadsSettled() resolves once nothing is still downloading (or after
 // `ms`), so a chapter does not begin with half its cast missing.
 const pending = new Set();
+const MAX = 8, waiting = []; let busy = 0;
+const slot = () => (busy < MAX ? (busy++, Promise.resolve()) : new Promise((ok) => waiting.push(ok)));
+const free = () => { const next = waiting.shift(); if (next) next(); else busy--; };
 export function retry(fn, tries = 7, what = '') {
   const p = (async () => {
     let err = null;
     for (let i = 0; i < tries; i++) {
-      try { return await fn(); } catch (e) { err = e; console.warn('Load failed, trying again', what, i + 1); }
+      await slot();   // at most MAX downloads at once: a headset drops requests when dozens go out together
+      try { return await fn(); } catch (e) { err = e; console.warn('Load failed, trying again', what, i + 1); } finally { free(); }
       await new Promise((ok) => setTimeout(ok, Math.min(8000, 400 * 2 ** i)));
     }
     throw err;
