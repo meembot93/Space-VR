@@ -45,6 +45,7 @@ const USED = new Set();
 export function folkReset() { USED.clear(); }
 function seen(model) { if (USED.has(model)) console.error('DUPLICATE PERSON in one scene: ' + model); USED.add(model); }
 function unique(model) {
+  if (model === 'frogman') return model;   // Navy swimmers: masked, in the same wetsuit (the chapter gives each his own build and shade)
   const kid = model === 'boy' || model === 'girl', bases = [model, ...(ALT[model] || [])];
   // children: a recoloured child before anyone else; grown-ups: a different person before a recolour
   const order = kid ? [model, ...(VARIANTS[model] || []).map((v) => model + v)] : [...bases, ...bases.flatMap((b) => (VARIANTS[b] || []).map((v) => b + v))];
