@@ -19,7 +19,7 @@ import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
-import { Puffs, envMap, staticBurst, breath, beep, tune, JINGLE, hiss, bang, masterAlarm } from '../era3/fx.js';
+import { Puffs, envMap, staticBurst, breath, beep, tune, JINGLE, hiss, bang, masterAlarm, clank } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun } from '../era3/worlds.js';
 import { surfMat, quad, chair, lattice, floodTower } from '../era3/sets.js';
 import { riceStadium, capeDressing } from '../era3/places.js';
@@ -77,6 +77,14 @@ export default class Gemini extends Chapter3 {
     const gun = new THREE.Group(); gun.add(gk.mesh(FLAT)); this.gun = gun;
     g.add(gun);
     this.puff = glowSprite(0xffffff, 0.5, 0); gun.add(this.puff); this.puff.position.set(0, 0.06, 0.25);
+    // where the gas gun takes you (Adults aim it at each glowing ring and squeeze; for Kids he flies them himself):
+    // out past the nose, across over the Earth, and back by the open hatch
+    this.fly = new THREE.Vector3(); this.flyGoal = new THREE.Vector3();
+    this.FLY = [V(-1.7, 0.5, -1.6), V(1.5, -0.5, -2.6), V(0.2, 0.0, -0.6)];
+    this.rings = this.FLY.map((p, i) => { const R = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+      R.add(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 8, 36), m)); R.add(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 8, 24), m)); R.userData.m = m; g.add(R);
+      this.touchable('fly' + i, () => R.getWorldPosition(_a), { hint: i === 0 ? 'Fly with the gas gun: point at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', r: 0.45 });
+      return R; });
     this.umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.03, 5), new THREE.MeshLambertMaterial({ color: 0xd8c060 })); g.add(this.umb);
     const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.face(26, -100);   // White floated out over Texas and the Gulf
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
@@ -92,10 +100,12 @@ export default class Gemini extends Chapter3 {
         // off a little; at the end you are drawn back to the open hatch.
         W.g.visible = false;
         const back = s.inside ? clamp01((this.backT = (this.backT || 0) + dt * 0.22 * this.F)) : 0;
-        this.scoot = damp(this.scoot || 0, s.gun ? 1 : 0, 0.5, dt);
+        this.scoot = 0; this.fly.lerp(this.flyGoal, 1 - Math.exp(-dt * 0.9 * this.F));
+        this.rings.forEach((R, i) => { R.position.copy(g.worldToLocal(_a.copy(this.eyeW || _b.set(0, 1.6, 0)).add(V(0, -0.1, 0)).add(this.FLY[i]).sub(this.fly))); R.lookAt(this.G.camera.getWorldPosition(_a)); R.rotation.z = t * 0.6;
+          R.userData.m.opacity = damp(R.userData.m.opacity, s.want === 'fly' + i ? 0.75 + 0.2 * Math.sin(t * 5) : 0, 5, dt); R.visible = R.userData.m.opacity > 0.02; });
         if (!this.eyeW) { this.eyeW = new THREE.Vector3(); this.g4Home = this.g4.position.clone(); this.g4Rot = this.g4.rotation.clone(); }
         this.G.camera.getWorldPosition(_b); this.eyeW.lerp(_b, this.eyeW.lengthSq() ? 0.02 : 1);
-        const P = this.g4.position.copy(this.g4Home).add(V(Math.sin(t * 0.11) * 0.5 - this.scoot * 0.9, Math.sin(t * 0.09) * 0.35 + this.scoot * 0.3, Math.cos(t * 0.07) * 0.4 + 0.5 - this.scoot * 1.4));
+        const P = this.g4.position.copy(this.g4Home).add(V(Math.sin(t * 0.11) * 0.5, Math.sin(t * 0.09) * 0.35, Math.cos(t * 0.07) * 0.4 + 0.5)).sub(this.fly);   // you fly: the ship slides the other way
         P.lerp(_a.copy(this.eyeW).add(V(1.0, -1.7, -3.6)), ease(back) * 0.8);
         this.g4.rotation.set(this.g4Rot.x + Math.sin(t * 0.08) * 0.18, this.g4Rot.y + Math.sin(t * 0.05) * 0.35 + t * 0.012, this.g4Rot.z + Math.sin(t * 0.06) * 0.12);
         // the gas gun: in your right hand if you hold a controller, else floating by your right hand's place
@@ -103,7 +113,7 @@ export default class Gemini extends Chapter3 {
           if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, -0.035, -0.03); gun.rotation.set(0, Math.PI, 0); gun.scale.setScalar(0.8); }   // down in the palm, not hovering over the glove
           if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); gun.rotation.set(0.15, Math.PI + 0.2, 0); } }
         this.gun.visible = !!s.gun || this.puff.material.opacity > 0.02;   // only while he steers with it
-        this.puff.material.opacity = s.gun && Math.sin(t * 2.2) > 0.7 ? 0.8 : damp(this.puff.material.opacity, 0, 6, dt);
+        this.puff.material.opacity = s.gun && this.fly.distanceTo(this.flyGoal) > 0.35 && Math.sin(t * 9) > -0.2 ? 0.8 : damp(this.puff.material.opacity, 0, 6, dt);
         this.g4.updateMatrixWorld(true);
         const hatch = g.worldToLocal(this.g4.localToWorld(V(0.35, 0.75, 0.3))), w = g.worldToLocal(_a.copy(this.eyeW).add(V(-0.12, -0.55, -0.1))).clone(), mid = hatch.clone().lerp(w, 0.5).add(V(0.3, -0.5, 0.2));
         this.umb.geometry.dispose(); this.umb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hatch, mid, w]), 24, 0.022, 6);
@@ -139,13 +149,16 @@ export default class Gemini extends Chapter3 {
     this.clock = panelLamp(0.09, 0.03, { text: '000:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // your crewmate in the right seat (Schirra, then Armstrong), sitting so his head is level with yours
     const sp = C.crew[0];
-    this.schirra = person(C.group, 'schirra', sp.pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.schirra); wear(this.schirra, copy(M.helmet_gemini), { lift: -0.05, size: 1 });
-    this.armstrong = person(C.group, 'armstrong', sp.pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.armstrong); wear(this.armstrong, copy(M.helmet_gemini), { lift: -0.05, size: 1 }); this.armstrong.g.visible = false;
+    this.schirra = person(C.group, 'schirra', sp.pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.schirra); wear(this.schirra, copy(M.helmet_gemini), { lift: -0.05, size: 1 });
+    this.armstrong = person(C.group, 'armstrong', sp.pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.armstrong); wear(this.armstrong, copy(M.helmet_gemini), { lift: -0.05, size: 1 }); this.armstrong.g.visible = false;
     this.people.push(this.schirra, this.armstrong);
     // the ejection D-ring between your knees: yellow and black
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), new THREE.MeshLambertMaterial({ map: canvasTex(64, 8, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#1a1a1a' : '#e8c020'; c.fillRect(i * 8, 0, 8, h); } }) })); ring.position.set(0, 1.0, -0.42); ring.rotation.x = 0.6; C.group.add(ring);
     // Gemini 7, out of your window as you close in on it (and the Earth below)
     this.g7 = copy(M.gemini, envMap('space'), 1.1); C.group.add(this.g7); this.g7.visible = false;
+    // ...and for Gemini 8, the Agena ahead of your nose: its docking cone coming to meet you (s.dock)
+    this.agenaC = new THREE.Group(); this.agenaC.add(copy(M.agena, envMap('space'), 1.1)); C.group.add(this.agenaC); this.agenaC.visible = false;
+    this.dockLamp = panelLamp(0.1, 0.035, { text: 'RIGID', col: '#20c040' }); this.dockLamp.position.set(-0.36, 1.6 + 0.2, -0.56); this.dockLamp.rotation.x = -0.3; C.group.add(this.dockLamp); this.dockLamp.visible = false;
     this.winDir = C.dirOf('left');
     const SP = this.SPc = earthSpace(this.G, { earthR: 400 });
     const ax = V(0, 1, 0).cross(this.winDir).normalize();
@@ -163,10 +176,16 @@ export default class Gemini extends Chapter3 {
         // Gemini 7 slides closer: from 40 m to 2 m out of the left window; the nudge closes the last bit
         this.g7.visible = !!s.chase;
         if (s.chase) { this.chaseK = damp(this.chaseK || 0, s.nudge ? 1 : 0.75, 0.3 * this.F, dt); const d = lerp(40, 2.4, ease(this.chaseK)); this.g7.position.copy(this.winDir).multiplyScalar(d).add(V(0, 1.6, 0)).add(V(-0.6, 0, 0)); this.g7.rotation.set(Math.PI / 2, 0.3, 0.2); }
+        // the docking: the Agena grows in your window from 30 m to touching, a third of the way on each nudge
+        this.agenaC.visible = !!s.dock; this.dockLamp.visible = !!s.dock;
+        if (s.dock) { this.dockK = Math.min(this.dockGoal ?? 1, (this.dockK || 0) + dt * this.F / 9); const d = lerp(46, 9.7, ease(this.dockK)), sway = (1 - this.dockK) * 0.35;
+          this.agenaC.position.copy(this.winDir).multiplyScalar(d).add(V(0.36 + Math.sin(t * 0.5) * sway, 1.6 + Math.cos(t * 0.4) * sway * 0.6, 0));
+          this.agenaC.quaternion.setFromUnitVectors(_a.set(0, 1, 0), _b.copy(this.winDir).negate()); this.agenaC.rotateY(t * 0.02);
+          this.dockLamp.userData.set('RIGID', '#20c040', this.dockK >= 1); }
         this.missionClock = (this.missionClock || 0) + dt * this.F; const T = this.missionClock + (s.orbit ? 5 * 3600 + 18 * 60 : 0), hh = Math.floor(T / 3600), mm = Math.floor(T / 60) % 60, ss = Math.floor(T % 60);
         this.clock.userData.set(`${String(hh).padStart(3, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, '#200800', true);
         C.lights(true, s.shaking ? 0.85 + 0.15 * Math.sin(t * 29) : 1);
-        if (C.handController) C.handController.rotation.x = damp(C.handController.rotation.x, s.nudge && this.chaseK < 0.98 ? 0.25 : 0, 8, dt);
+        if (C.handController) C.handController.rotation.x = damp(C.handController.rotation.x, s.nudge && (s.dock || this.chaseK < 0.98) ? 0.25 : 0, 8, dt);
       } });
   }
 
@@ -248,10 +267,16 @@ export default class Gemini extends Chapter3 {
     this.kranz.look = V(0, 3, -9);
     await D.say('ch19_05');
     // 3. Ed White
+    this.fly.set(0, 0, 0); this.flyGoal.set(0, 0, 0);
     await this.go(D, 'eva', 0, 1.2, { x: 0, z: 0 });
     s.guide = [-3.4, 2.4, -3];
     const l6 = D.sayAsync('ch19_06');
     await D.cue('steering'); s.gun = 1;
+    for (let i = 0; i < 3; i++) {
+      await this.ask(D, 'fly' + i, { hint: i === 0 ? 'Fly with the gas gun: point at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', after: 0.6, timeout: 16 });
+      this.flyGoal.copy(this.FLY[i]); hiss(G, null, 0.1, 0.9);
+      await D.until(() => this.fly.distanceTo(this.flyGoal) < 0.3, fast ? 0.4 : 5);
+    }
     await l6;
     s.gun = 0;
     breath(G, 0.06, 3.4);
@@ -267,7 +292,7 @@ export default class Gemini extends Chapter3 {
     await this.go(D, 'pad', yawTo(bearing(TITAN_AT.x, TITAN_AT.z)), 1.2, { x: 0, z: 0 });
     s.guide = [-7, 3.5, -10];
     const l8 = D.sayAsync('ch19_08');
-    await D.cue('The engines light'); this.titan.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 1.6, secs: 1.6 });
+    this.titan.o.hold = 99; await D.cue('The engines light'); this.titan.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 1.6, secs: 1.6 });
     await D.wait(fast ? 0.3 : 1.2); this.titan.reset();
     for (let i = 0; i < 40; i++) this.puffs.emit(TITAN_AT.x + (Math.random() - 0.5) * 6, 3, TITAN_AT.z + (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 2, 8, 6, 0xd8d4cc, 0.6, 0.4, 0);
     await l8;
@@ -282,6 +307,7 @@ export default class Gemini extends Chapter3 {
     s.guide = [-7, 3.5, -10];
     const l10 = D.sayAsync('ch19_10');
     await this.countdown(D, 5);
+    this.titan.o.hold = 2.2;   // (the first try, above, never let go: this time the hold-down releases and it climbs)
     this.titan.ignite(G, { listener: V(0, 1.6, 0), puffs: this.puffs, roarVol: 1.8, secs: 20 });
     await l10;
     await D.until(() => this.titan.T > 10, fast ? 3 : 16);
@@ -309,10 +335,19 @@ export default class Gemini extends Chapter3 {
     await l14;
     await D.wait(fast ? 0.3 : 5);
     // 7. Gemini 8
-    s.spin = 0; s.undock = 0; this.spinW = 0;
+    // first from the left seat: the Agena ahead, and you fly the last metres in (Adults: three nudges of the
+    // hand controller; Kids watch it come) until the latches catch. Then the view from outside, docked.
+    s.orbit = 1; s.chase = 0; s.nudge = 0; s.dock = 1; this.dockK = 0; this.dockGoal = D.kids ? 1 : 0.25; this.schirra.g.visible = false; this.armstrong.g.visible = true;
+    await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.3, 1.9, -1.2)).toArray();
+    const l15 = D.sayAsync('ch19_15');
+    if (!D.kids) for (let i = 1; i <= 3; i++) { await this.ask(D, 'nudge', { hint: i === 1 ? 'Dock with the Agena: nudge the hand controller by your right knee, three times (TRIGGER)' : '', deskHint: i === 1 ? 'Click the hand controller by your right knee, three times' : '', after: 1, timeout: 14 }); s.nudge = 1; hiss(G, null, 0.08, 0.5); this.dockGoal = 0.25 + i / 4; await D.until(() => this.dockK >= this.dockGoal - 0.02, fast ? 0.4 : 5); s.nudge = 0; }
+    this.dockGoal = 1; await D.until(() => this.dockK >= 1, fast ? 1 : 10);
+    clank(G, null, 0.5); this.shake?.(0.012, 0.5); await l15; await D.wait(fast ? 0.2 : 1.6);
+    s.dock = 0; s.spin = 0; s.undock = 0; this.spinW = 0;
     await this.go(D, 'g8', 0, 1.2, { x: 0, z: 0 });
     s.guide = [-4.0, 2.8, -4];
-    await D.say('ch19_15');
+    await D.wait(fast ? 0.2 : 2.5);
     s.spin = 1;
     await D.say('ch19_16');
     s.spin = 2; s.undock = 1;

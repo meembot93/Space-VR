@@ -1210,6 +1210,174 @@ BUILD[14] = (k, A) => {
 };
 
 // Where, and when, each diorama shows (the little plaque under it)
+// ================= Era 3: The Space Race =================
+// Shared pieces: a pad, the rockets, the craft, the Earth and the Moon seen from orbit.
+const SUIT_O = 0xe8742a, SILVER = 0xc8ccd0;
+function steppe(k, seed, a = 0xb8a478, b = 0xa8946a) { const n = noise2(seed), r = rng(seed + 3); terrain(k, (x, z) => 0.012 + 0.012 * n(x * 4, z * 4) * sstep(0.35, 0.6, Math.hypot(x, z)), (x, z) => vary(mix(a, b, n(x * 7, z * 7)), 0.05, r), { rings: 20 }); }
+function pad(A, w = 0.6) { A.box(w, 0.02, w, 0xa8a8a0, [0, 0.008, 0]); for (let i = 1; i < 6; i++) { A.box(w, 0.002, 0.004, 0x8a8a84, [0, 0.019, -w / 2 + i * w / 6]); A.box(0.004, 0.002, w, 0x8a8a84, [-w / 2 + i * w / 6, 0.019, 0]); } }
+function lattice3(A, x, z, w, h, col = 0xb04a30, n = 10) {
+  const T = A.at(x, 0.012, z);
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) T.rod([sx * w / 2, 0, sz * w / 2], [sx * w / 2, h, sz * w / 2], 0.004, col, 4);
+  for (let i = 0; i <= n; i++) { const y = i * h / n; for (let f = 0; f < 4; f++) { const F = T.at(0, 0, 0, f * PI / 2); F.rod([-w / 2, y, w / 2], [w / 2, y, w / 2], 0.0025, col, 3); if (i < n) F.rod([-w / 2, y, w / 2], [w / 2, y + h / n, w / 2], 0.0018, col, 3); } }
+  return T;
+}
+// the R-7 (Vostok / Voskhod / Soyuz): core, four tapered boosters, the nose
+function r7(A, x, z, s = 1, nose = 0xd8dcd4) {
+  const R = A.at(x, 0, z, 0, s), grey = 0xc4cac4, dark = 0x3a3e44;
+  R.cyl(0.04, 0.034, 0.36, 16, grey, [0, 0.3, 0]); R.cyl(0.04, 0.04, 0.3, 16, grey, [0, 0.63, 0]); R.cyl(0.042, 0.042, 0.012, 16, dark, [0, 0.48, 0]);
+  R.cyl(0.03, 0.04, 0.06, 16, grey, [0, 0.81, 0]); R.cyl(0.036, 0.03, 0.12, 14, nose, [0, 0.9, 0]); R.cone(0.036, 0.1, 14, nose, [0, 1.01, 0]);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2, B = R.at(Math.cos(a) * 0.065, 0, Math.sin(a) * 0.065, -a);
+    B.cyl(0.006, 0.036, 0.26, 12, grey, [-0.01, 0.34, 0], [0, 0, 0.08]); B.cyl(0.036, 0.034, 0.1, 12, grey, [0, 0.16, 0]); B.cyl(0.037, 0.037, 0.01, 12, dark, [0, 0.21, 0]); B.cyl(0.012, 0.02, 0.03, 8, dark, [0, 0.1, 0]); }
+  return R;
+}
+function cosmonaut(A, x, y, z, yaw, h, col = SUIT_O, o = {}) { person(A, x, y, z, yaw, h, { cloth: col, legs: col, hair: 0xf0f0ec, skin: 0xd8b090, ...o }); }
+function dog(A, x, y, z, yaw, s, col = 0xd8c8a8) {
+  const D = A.at(x, y, z, yaw, s);
+  D.box(0.16, 0.1, 0.34, col, [0, 0.2, 0]); D.box(0.12, 0.11, 0.13, col, [0, 0.3, 0.2]); D.box(0.07, 0.06, 0.09, 0x3a2a20, [0, 0.28, 0.29]);
+  for (const sx of [-1, 1]) { D.box(0.04, 0.07, 0.03, 0x4a3628, [sx * 0.05, 0.38, 0.17]); for (const sz of [-1, 1]) D.box(0.04, 0.16, 0.04, col, [sx * 0.055, 0.08, sz * 0.12]); }
+  D.cyl(0.015, 0.012, 0.14, 4, col, [0, 0.3, -0.2], [-0.8, 0, 0]);
+}
+// the Earth filling the base from orbit: sea, land, cloud, the thin blue air
+function earthDome(k, A, seed = 4) {
+  const n = noise2(seed), n2 = noise2(seed + 9), r = rng(seed);
+  terrain(k, (x, z) => 0.3 * Math.sqrt(Math.max(0, 1 - (x * x + z * z))) - 0.02, (x, z) => { const m = n(x * 1.6 + 3, z * 1.6), c = n2(x * 3.2, z * 3.2); return c > 0.66 ? vary(0xf2f4f6, 0.03, r) : m > 0.55 ? vary(mix(0x4a8a3a, 0xb8a060, (m - 0.55) * 5), 0.06, r) : vary(mix(0x1a4a9a, 0x2a6ac0, m * 1.6), 0.04, r); }, { rings: 26, seg: 84 });
+  A.torus(1.0, 0.012, 6, 56, 0x8ac8ff, [0, 0.0, 0], [PI / 2, 0, 0], null, 0.8);
+}
+// the Moon from close above: grey, rolling, cratered
+function moonGround(k, seed = 6, amp = 1) {
+  const n = noise2(seed), r = rng(seed), cr = []; for (let i = 0; i < 16; i++) cr.push([(r() - 0.5) * 1.7, (r() - 0.5) * 1.7, 0.05 + r() * 0.13]);
+  const H = (x, z) => { let h = 0.07 + 0.03 * amp * n(x * 3, z * 3); for (const [cx, cz, cr2] of cr) { const d = Math.hypot(x - cx, z - cz) / cr2; if (d < 1.3) h += (d < 1 ? -0.035 * (1 - d * d) : 0.012 * (1.3 - d) / 0.3) * amp; } return h; };
+  terrain(k, H, (x, z, y) => vary(mix(0x6a6a6c, 0xa8a8a4, (y - 0.0) * 14 + n(x * 9, z * 9) * 0.3), 0.04, r), { rings: 26, seg: 84 });
+  return H;
+}
+function earthBall(A, x, y, z, rad) { A.ball(rad, 2, 0x2a6ac0, [x, y, z], null, null, 0.9); A.ball(rad * 0.62, 1, 0x4a9a4a, [x - rad * 0.3, y + rad * 0.2, z + rad * 0.52], null, [1, 0.8, 0.5], 0.9); A.ball(rad * 0.5, 1, 0xf4f6f8, [x + rad * 0.35, y - rad * 0.25, z + rad * 0.6], null, [1.2, 0.5, 0.5], 0.9); }
+// Apollo's Command and Service Module, nose along +x of its frame; and the Lunar Module
+function csm(A, s = 1) { const C = A.at(0, 0, 0, 0, s);
+  C.cyl(0.075, 0.075, 0.26, 16, SILVER, [-0.05, 0, 0], [0, 0, PI / 2]); C.cone(0.075, 0.11, 16, 0xe8e8e4, [0.135, 0, 0], [0, 0, -PI / 2]); C.cone(0.05, 0.09, 12, 0x3a3e44, [-0.22, 0, 0], [0, 0, -PI / 2]);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; C.box(0.03, 0.02, 0.02, 0x3a3e44, [0.02, Math.cos(a) * 0.08, Math.sin(a) * 0.08]); }
+  C.cyl(0.004, 0.004, 0.09, 4, 0x8a8e90, [-0.16, -0.09, 0.05]); C.cyl(0.04, 0.04, 0.006, 10, 0xe0e0dc, [-0.16, -0.135, 0.05]); return C; }
+function lm(A, s = 1, legs = true) { const L = A.at(0, 0, 0, 0, s);
+  L.cyl(0.085, 0.085, 0.07, 8, 0xc8a040, [0, 0.11, 0], null, null, 0.15);
+  if (legs) for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, c = Math.cos(a), sn = Math.sin(a); L.rod([c * 0.07, 0.11, sn * 0.07], [c * 0.16, 0.01, sn * 0.16], 0.006, 0xc8a040, 4); L.rod([c * 0.05, 0.08, sn * 0.05], [c * 0.16, 0.01, sn * 0.16], 0.004, 0x8a8e90, 4); L.cyl(0.022, 0.022, 0.006, 8, 0xc8a040, [c * 0.16, 0.006, sn * 0.16]); }
+  L.cone(0.03, 0.05, 8, 0x3a3e44, [0, 0.055, 0]);
+  L.box(0.12, 0.09, 0.1, SILVER, [0, 0.2, 0]); L.cyl(0.05, 0.05, 0.09, 8, SILVER, [0, 0.2, 0.05], [0, 0, PI / 2]); L.box(0.05, 0.05, 0.04, 0x3a3e44, [0, 0.21, 0.09]);
+  L.cyl(0.003, 0.003, 0.07, 4, 0x8a8e90, [0.04, 0.28, -0.02]); L.cyl(0.025, 0.025, 0.004, 8, 0xe0e0dc, [0.04, 0.315, -0.02], [0.5, 0, 0]);
+  L.rod([0, 0.15, 0.06], [0, 0.02, 0.17], 0.004, 0x8a8e90, 4); return L; }
+function moonwalker(A, x, y, z, yaw, h, o = {}) { person(A, x, y, z, yaw, h, { cloth: 0xf0f0ec, legs: 0xf0f0ec, hair: 0xd8b040, skin: 0xd8b040, ...o }); const P = A.at(x, y, z, yaw, h); P.box(0.2, 0.26, 0.1, 0xe0e0dc, [0, 0.66, -0.13]); }
+function soyuz(A, s = 1) { const S = A.at(0, 0, 0, 0, s), green = 0x5a7a5a;
+  S.ball(0.07, 2, green, [0.14, 0, 0]); S.cyl(0.05, 0.075, 0.11, 14, green, [0.04, 0, 0], [0, 0, PI / 2]); S.cyl(0.075, 0.075, 0.14, 14, 0xd8d8d0, [-0.09, 0, 0], [0, 0, PI / 2]);
+  for (const sz of [-1, 1]) { S.box(0.09, 0.006, 0.22, 0x2a4a8a, [-0.09, 0, sz * 0.19]); S.box(0.092, 0.008, 0.008, 0xc8ccd0, [-0.09, 0, sz * 0.19]); } return S; }
+function gemini(A, s = 1) { const G = A.at(0, 0, 0, 0, s);
+  G.cyl(0.085, 0.085, 0.12, 16, 0xe8e8e4, [-0.1, 0, 0], [0, 0, PI / 2]); G.cyl(0.085, 0.05, 0.16, 16, 0x2a2c30, [0.04, 0, 0], [0, 0, -PI / 2]); G.cyl(0.035, 0.035, 0.08, 12, 0x2a2c30, [0.16, 0, 0], [0, 0, PI / 2]);
+  for (const sz of [-1, 1]) G.box(0.04, 0.03, 0.004, 0x8ab0d0, [0.06, 0.05, sz * 0.045], [0, 0, -0.2], null, 0.5); return G; }
+
+// Chapter 1: Baikonur, November 1957: Laika beside her little cabin, the rocket waiting on its pad
+BUILD[15] = (k, A) => {
+  steppe(k, 31); const P = A.at(-0.25, 0, -0.3); pad(P, 0.5); r7(P, 0, 0, 0.85); lattice3(P, 0.24, -0.04, 0.08, 0.82);
+  // the padded cabin on its trolley, its round window lit, and Laika in her harness
+  const C = A.at(0.3, 0.014, 0.35, -0.5);
+  C.box(0.3, 0.02, 0.2, 0x6a6e70, [0, 0.07, 0]); for (const [x, z] of [[-0.12, -0.08], [0.12, -0.08], [-0.12, 0.08], [0.12, 0.08]]) C.cyl(0.03, 0.03, 0.02, 8, 0x2a2a2a, [x, 0.03, z], [PI / 2, 0, 0]);
+  C.cyl(0.085, 0.085, 0.22, 14, SILVER, [0, 0.17, 0], [0, 0, PI / 2]); C.cyl(0.04, 0.04, 0.012, 12, 0xffe0a0, [0.02, 0.19, 0.082], [PI / 2, 0, 0], null, 1);
+  dog(A, 0.02, 0.014, 0.52, 0.7, 0.42); dog(A, -0.12, 0.014, 0.38, 2.2, 0.36, 0xf0f0ea);
+  person(A, 0.16, 0.014, 0.62, -2.4, 0.3, { cloth: 0xf0f0ea, legs: 0x4a4a50, hair: 0x6a5a40 });
+  for (const [x, z] of [[-0.75, 0.1], [0.6, -0.5]]) { A.rod([x, 0.012, z], [x, 0.5, z], 0.005, 0x7a8088, 4); A.box(0.03, 0.02, 0.02, 0xfff0c0, [x, 0.5, z], null, null, 1); }
+  return { glow: [[0.3, 0.2, 0.44, 0xffd090, 0.22]] };
+};
+// Chapter 2: Baikonur, 12 April 1961: Vostok on its pad, the bus, Gagarin in orange waving goodbye
+BUILD[16] = (k, A) => {
+  steppe(k, 41); pad(A, 0.62); r7(A, 0, 0, 1.0); const T = lattice3(A, 0.3, -0.05, 0.09, 1.0);
+  for (const y of [0.42, 0.66, 0.9]) T.box(0.16, 0.008, 0.05, 0x9a9a94, [-0.12, y, 0]);
+  for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; A.rod([Math.cos(a) * 0.24, 0.012, Math.sin(a) * 0.24], [Math.cos(a) * 0.05, 0.42, Math.sin(a) * 0.05], 0.007, 0x7a8088, 5); }
+  // the blue bus, and the people who came to see him off
+  const B = A.at(-0.2, 0.014, 0.62, 0.3); B.box(0.3, 0.1, 0.11, 0x3a6a9a, [0, 0.085, 0]); B.box(0.3, 0.03, 0.112, 0xe8e8e0, [0, 0.125, 0]); for (let i = 0; i < 5; i++) B.box(0.04, 0.03, 0.114, 0x1a2a3a, [-0.12 + i * 0.06, 0.1, 0]); for (const x of [-0.1, 0.1]) for (const z of [-0.055, 0.055]) B.cyl(0.025, 0.025, 0.012, 8, 0x1a1a1a, [x, 0.028, z], [PI / 2, 0, 0]);
+  cosmonaut(A, 0.2, 0.014, 0.5, 0.4, 0.3, SUIT_O, { armUp: true });
+  person(A, 0.36, 0.014, 0.62, -1.0, 0.3, { cloth: 0x3a3a40, hat: 0x2a2a2e }); person(A, 0.05, 0.014, 0.72, 0.9, 0.28, { cloth: 0x5a6a4a, hat: 0x4a5a3a });
+  T.box(0.04, 0.02, 0.02, 0xfff0c0, [0, 1.01, 0], null, null, 1);
+  return { glow: [[0.3, 1.03, -0.05, 0xffd090, 0.2]] };
+};
+// Chapter 3: Cape Canaveral, 1961: the Redstone and its Mercury capsule, the red gantry, palms, the sea
+BUILD[17] = (k, A) => {
+  const n = noise2(51), r = rng(52);
+  terrain(k, (x, z) => (x > 0.55 ? 0.004 : 0.014 + 0.008 * n(x * 5, z * 5)), (x, z) => (x > 0.55 ? vary(mix(0x2a6aa8, 0x4a9ac8, n(x * 9, z * 9)), 0.04, r) : x > 0.45 ? 0xe8dcb0 : vary(mix(0x8aa860, 0xc8b880, n(x * 6, z * 6)), 0.05, r)), { rings: 20 });
+  pad(A, 0.5);
+  const R = A.at(0, 0.02, 0);
+  R.cyl(0.04, 0.04, 0.62, 16, 0xf0f0ec, [0, 0.33, 0]); for (const y of [0.12, 0.5]) R.cyl(0.041, 0.041, 0.08, 16, 0x1a1a1c, [0, y, 0]);
+  for (let i = 0; i < 4; i++) R.box(0.004, 0.1, 0.07, 0x1a1a1c, [0, 0.07, 0], [0, i * PI / 2, 0], null); R.cyl(0.02, 0.03, 0.03, 10, 0x3a3e44, [0, 0.01, 0]);
+  R.cyl(0.02, 0.042, 0.1, 14, 0x2a2c30, [0, 0.69, 0]); R.cyl(0.014, 0.014, 0.04, 10, 0x2a2c30, [0, 0.76, 0]);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3; R.rod([Math.cos(a) * 0.014, 0.78, Math.sin(a) * 0.014], [0, 0.9, 0], 0.003, 0xc8302a, 3); } R.cyl(0.008, 0.008, 0.06, 6, 0xc8302a, [0, 0.92, 0]);
+  const T = lattice3(A, -0.22, 0.02, 0.1, 0.78, 0xc8402a, 9); T.box(0.2, 0.01, 0.1, 0x6a7068, [0.1, 0.66, 0]); T.box(0.1, 0.1, 0.1, 0x7a8a6a, [0.12, 0.72, 0]);
+  A.box(0.16, 0.06, 0.12, 0xe8e4d8, [-0.5, 0.045, 0.45]); A.box(0.17, 0.01, 0.13, 0x8a8e88, [-0.5, 0.08, 0.45]);    // the blockhouse
+  for (const [x, z, s] of [[0.3, 0.5, 0.26], [0.36, -0.45, 0.3], [-0.6, -0.3, 0.24], [0.22, 0.72, 0.22], [-0.3, 0.7, 0.26]]) palm(A, x, 0.014, z, s, 7 + x * 50);
+  cosmonaut(A, 0.14, 0.03, 0.3, 0.5, 0.26, SILVER, { hair: 0x4a3a2a }); person(A, 0.26, 0.03, 0.32, -0.8, 0.26, { cloth: 0xf0f0ea, legs: 0xf0f0ea, hat: 0xf0f0ea });
+  return {};
+};
+// Chapter 4: above the Earth, March 1965: Voskhod 2, its airlock out, and Leonov floating on his cord
+BUILD[18] = (k, A) => {
+  earthDome(k, A, 14);
+  const S = A.at(-0.1, 0.72, 0, 0.5);
+  S.ball(0.15, 2, 0xb8beb4, [0, 0, 0]); S.cyl(0.13, 0.17, 0.2, 14, 0xd8d8d0, [-0.2, 0, 0], [0, 0, PI / 2]); S.cone(0.1, 0.1, 12, 0x3a3e44, [-0.35, 0, 0], [0, 0, PI / 2]);
+  S.cyl(0.07, 0.07, 0.16, 12, 0xe8e0c8, [0.08, 0.17, 0.08], [0.5, 0, -0.45]); S.torus(0.07, 0.012, 5, 14, 0x8a8e90, [0.12, 0.245, 0.12], [PI / 2 + 0.5, 0, -0.45]);
+  for (const [dx, dz] of [[0.1, -0.1], [-0.05, 0.12]]) S.cyl(0.003, 0.003, 0.3, 4, 0xc8ccd0, [dx, -0.16, dz], [0.3, 0, 0.4]);
+  cosmonaut(A, 0.42, 0.86, 0.28, -0.9, 0.34, 0xf0f0ec, { armUp: true });
+  A.tube([[0.03, 0.93, 0.1], [0.16, 1.05, 0.2], [0.3, 0.98, 0.3], [0.4, 1.0, 0.27]], 0.006, 0xe8e0c8, 4, 12);
+  return { glow: [[-0.1, 0.72, 0, 0x8ac8ff, 0.5]] };
+};
+// Chapter 5: in orbit, December 1965: two Gemini capsules flying nose to nose
+BUILD[19] = (k, A) => {
+  earthDome(k, A, 24);
+  gemini(A.at(-0.26, 0.74, 0.05, 0.25), 1.25); gemini(A.at(0.3, 0.8, -0.06, PI + 0.3), 1.25);
+  return { glow: [[0.02, 0.77, 0, 0xfff0c0, 0.22]] };
+};
+// Chapter 6: Cape Kennedy, 1967: the Saturn V rolling out on its crawler beside the red tower, the VAB behind
+BUILD[20] = (k, A) => {
+  const n = noise2(61), r = rng(62);
+  terrain(k, (x, z) => 0.012 + 0.006 * n(x * 5, z * 5), (x, z) => (Math.abs(x + z * 0.2) < 0.09 ? vary(0xb8b0a0, 0.04, r) : vary(mix(0x7a9a58, 0xa8b070, n(x * 6, z * 6)), 0.05, r)), { rings: 20 });
+  const V = A.at(-0.45, 0.012, -0.55, 0.2); V.box(0.5, 0.56, 0.4, 0xe8e8e4, [0, 0.28, 0]); V.box(0.5, 0.06, 0.4, 0x3a3e44, [0, 0.59, 0]); for (let i = 0; i < 4; i++) V.box(0.07, 0.46, 0.004, 0x5a5e64, [-0.18 + i * 0.12, 0.24, 0.202]); V.box(0.12, 0.08, 0.004, 0x2a4a9a, [0.17, 0.48, 0.202]);
+  const C = A.at(0.12, 0.014, 0.12, 0.2);
+  C.box(0.36, 0.035, 0.3, 0x6a6e70, [0, 0.03, 0]); for (const [x, z] of [[-0.15, -0.13], [0.15, -0.13], [-0.15, 0.13], [0.15, 0.13]]) C.box(0.09, 0.03, 0.06, 0x2a2a2a, [x, 0.015, z]);
+  C.box(0.34, 0.05, 0.28, 0x8a8e88, [0, 0.075, 0]);
+  const S = C.at(-0.04, 0.1, 0);
+  S.cyl(0.05, 0.05, 0.42, 18, 0xf0f0ec, [0, 0.21, 0]); S.cyl(0.051, 0.051, 0.03, 18, 0x1a1a1c, [0, 0.4, 0]); S.cyl(0.05, 0.05, 0.24, 18, 0xf0f0ec, [0, 0.55, 0]); S.cyl(0.033, 0.05, 0.05, 16, 0xf0f0ec, [0, 0.695, 0]);
+  S.cyl(0.033, 0.033, 0.17, 16, 0xf0f0ec, [0, 0.8, 0]); S.cyl(0.02, 0.033, 0.06, 14, SILVER, [0, 0.915, 0]); S.cone(0.02, 0.05, 12, SILVER, [0, 0.97, 0]); S.cyl(0.004, 0.004, 0.1, 5, 0xe8e8e4, [0, 1.04, 0]);
+  for (let i = 0; i < 4; i++) { S.box(0.004, 0.08, 0.05, 0x1a1a1c, [0, 0.05, 0], [0, i * PI / 2 + PI / 4, 0]); S.box(0.03, 0.12, 0.002, 0x1a1a1c, [Math.cos(i * PI / 2) * 0.05, 0.1, Math.sin(i * PI / 2) * 0.05], [0, -i * PI / 2 + PI / 2, 0]); }
+  const T = lattice3(C, 0.1, 0, 0.07, 1.0, 0xc8402a, 12); for (let i = 0; i < 6; i++) T.box(0.1, 0.006, 0.02, 0xc8402a, [-0.07, 0.24 + i * 0.13, 0]); T.rod([0, 1.0, 0], [-0.12, 1.06, 0], 0.004, 0xc8402a, 4);
+  for (const [x, z] of [[0.55, 0.5], [0.6, -0.2], [-0.55, 0.45]]) palm(A, x, 0.014, z, 0.2, 9 + x * 30);
+  return {};
+};
+// Chapter 7: around the Moon, Christmas 1968: Apollo 8 over the grey craters as the Earth comes up
+BUILD[21] = (k, A) => {
+  moonGround(k, 16, 1.2); csm(A.at(-0.1, 0.62, 0.15, 0.35), 1.5); earthBall(A, 0.55, 0.42, -0.7, 0.2);
+  return { glow: [[0.55, 0.42, -0.68, 0x6ab0ff, 0.75]] };
+};
+// Chapter 8: Tranquility Base, July 1969: the Eagle, the flag, two men on the Moon
+BUILD[22] = (k, A) => {
+  const H = moonGround(k, 26, 0.6);
+  lm(A.at(-0.12, H(-0.12, -0.1) + 0.005, -0.1, 0.5), 2.1);
+  const fx = 0.36, fz = 0.3, fy = H(fx, fz); A.rod([fx, fy, fz], [fx, fy + 0.34, fz], 0.005, 0xc8ccd0, 4); A.box(0.16, 0.1, 0.004, 0xf0f0f0, [fx + 0.085, fy + 0.29, fz]); A.box(0.07, 0.055, 0.005, 0x2a3a8a, [fx + 0.04, fy + 0.312, fz]); for (let i = 0; i < 4; i++) A.box(0.16, 0.007, 0.005, 0xc8302a, [fx + 0.085, fy + 0.248 + i * 0.026, fz]);
+  moonwalker(A, 0.22, H(0.22, 0.42), 0.42, 0.9, 0.3, { armUp: true }); moonwalker(A, 0.55, H(0.55, 0.12), 0.12, -1.2, 0.3);
+  earthBall(A, -0.5, 1.05, -0.6, 0.1);
+  return { glow: [[-0.5, 1.05, -0.58, 0x6ab0ff, 0.4]] };
+};
+// Chapter 9: on the way to the Moon, April 1970: Odyssey and Aquarius, a panel blown off, gas streaming away
+BUILD[30] = (k, A) => {
+  moonGround(k, 36, 0.9);
+  const S = A.at(0.02, 0.68, 0.05, 0.4); csm(S, 1.5);
+  { const LM = S.at(0.5, 0, 0, 0, 1.25); LM.box(0.12, 0.1, 0.11, SILVER, [-0.2, 0, 0]); LM.cyl(0.07, 0.07, 0.07, 8, 0xc8a040, [-0.09, 0, 0], [0, 0, PI / 2], null, 0.15); LM.cone(0.03, 0.05, 8, 0x3a3e44, [-0.03, 0, 0], [0, 0, -PI / 2]);
+    for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; LM.rod([-0.1, Math.cos(a) * 0.06, Math.sin(a) * 0.06], [0.0, Math.cos(a) * 0.15, Math.sin(a) * 0.15], 0.005, 0xc8a040, 4); } }
+  S.box(0.12, 0.012, 0.07, 0x1a1a1c, [-0.12, 0.11, 0.0]);                                  // the hole where the panel was
+  S.box(0.1, 0.006, 0.06, SILVER, [-0.3, 0.3, 0.12], [0.6, 0.3, 0.8]);                      // the panel, tumbling away
+  for (let i = 0; i < 9; i++) S.ball(0.012 + (i % 3) * 0.006, 0, 0xe8f0ff, [-0.14 - i * 0.02, 0.16 + i * 0.035, (i % 3 - 1) * 0.03], null, null, 0.8);
+  earthBall(A, -0.6, 0.5, -0.6, 0.13);
+  return { glow: [[-0.1, 0.86, 0.05, 0xd0e0ff, 0.4], [-0.6, 0.5, -0.58, 0x6ab0ff, 0.5]] };
+};
+// Chapter 10: above the Earth, July 1975: Apollo and Soyuz joined, the handshake in orbit
+BUILD[35] = (k, A) => {
+  earthDome(k, A, 34);
+  const S = A.at(0, 0.76, 0, 0.3); csm(S.at(-0.3, 0, 0), 1.35); S.cyl(0.04, 0.04, 0.14, 12, 0x3a3e44, [0.0, 0, 0], [0, 0, PI / 2]); S.torus(0.045, 0.01, 5, 12, 0xc8a040, [0.07, 0, 0], [0, PI / 2, 0]);
+  soyuz(S.at(0.33, 0, 0, PI), 1.35);
+  return { glow: [[0.02, 0.78, 0, 0xfff0c0, 0.3]] };
+};
+
 export const DIORAMA_LABELS = {
   1: 'Ice Age France, 30,000 years ago',
   2: 'Stonehenge, England, about 2500 BC',
@@ -1225,6 +1393,16 @@ export const DIORAMA_LABELS = {
   12: 'Woolsthorpe, England, 1666',
   13: 'Auburn, Massachusetts, 1926',
   14: 'Tyuratam, Kazakhstan, 1957',
+  15: 'Baikonur, November 1957',
+  16: 'Baikonur, 12 April 1961',
+  17: 'Cape Canaveral, Florida, 1961',
+  18: 'Above the Earth, March 1965',
+  19: 'In orbit, December 1965',
+  20: 'Cape Kennedy, Florida, 1967',
+  21: 'Around the Moon, Christmas 1968',
+  22: 'Tranquility Base, July 1969',
+  30: 'On the way to the Moon, April 1970',
+  35: 'Above the Earth, July 1975',
 };
 
 // The material: flat-shaded vertex colours, warmed a little, with self-lit parts (emit) for windows

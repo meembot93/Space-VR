@@ -23,6 +23,7 @@ import { Chapter3, D2R, yawTo, bearing, label, Journal } from '../era3/base.js';
 import { person, makeFolk, animal, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
+import { vostokInside } from '../era3/hatchview.js';
 import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breath, beep, click } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, curtains, shadeHex, rot } from '../era3/sets.js';
@@ -302,9 +303,9 @@ export default class Gagarin extends Chapter3 {
         c.fillStyle = '#b0241c'; c.font = 'bold 150px Georgia, serif'; c.textAlign = 'center'; for (const u of [0.25, 0.75]) c.fillText('СССР', w * u, h * 0.42); c.font = 'bold 84px Georgia, serif'; for (const u of [0.25, 0.75]) c.fillText('ВОСТОК', w * u, h * 0.7);
         c.fillStyle = '#2a2a2a'; c.font = 'bold 22px sans-serif'; for (let i = 0; i < 12; i++) c.fillText(['ЛЮК', 'НЕ БРАТЬСЯ', 'ЗАПРАВКА', 'КОНТРОЛЬ'][i % 4] + ' ' + (i + 3), (i + 0.5) * w / 12, h * 0.9); });
       skinT.wrapS = THREE.RepeatWrapping; skinT.offset.x = 0.5;
-      const skin = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.345, 5.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: skinT, roughness: 0.55, metalness: 0.15 })); skin.position.set(0, DECK + 1.2, 0); g.add(skin);
+      const skin = this.towerSkin = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.345, 5.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: skinT, roughness: 0.55, metalness: 0.15 })); skin.position.set(0, DECK + 1.2, 0); g.add(skin);
       const hk = new Kit(), HX = 1.36, HY = DECK + 1.05;
-      hk.cyl(0.52, 0.52, 0.07, 28, 0x8a8e90, [HX, HY, 0], [0, 0, Math.PI / 2]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; hk.cyl(0.022, 0.022, 0.05, 6, 0x4a4e50, [HX + 0.04, HY + Math.cos(a) * 0.47, Math.sin(a) * 0.47], [0, 0, Math.PI / 2]); }
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; hk.cyl(0.022, 0.022, 0.05, 6, 0x4a4e50, [HX + 0.04, HY + Math.cos(a) * 0.47, Math.sin(a) * 0.47], [0, 0, Math.PI / 2]); }
 // the hatch cover on its hinge arm: shut to begin with, the pad technician swings it open for him
       { const ck = new Kit(); ck.cyl(0.5, 0.5, 0.06, 28, 0xc8ccc8, [0.05, 0, 0.55], [0, 0, Math.PI / 2]); ck.cyl(0.42, 0.42, 0.03, 24, 0x9a9e9c, [0.0, 0, 0.55], [0, 0, Math.PI / 2]); ck.cyl(0.1, 0.1, 0.05, 12, 0x6a6e70, [0.1, 0, 0.55], [0, 0, Math.PI / 2]); ck.box(0.03, 0.03, 0.34, 0x4a4e50, [0.13, 0, 0.55]);
         for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; ck.cyl(0.02, 0.02, 0.03, 6, 0x4a4e50, [0.09, Math.cos(a) * 0.46, 0.55 + Math.sin(a) * 0.46], [0, 0, Math.PI / 2]); }
@@ -314,9 +315,10 @@ export default class Gagarin extends Chapter3 {
       for (const [dy, dz] of [[1.9, 0.7], [1.9, -0.7], [-1.2, 0.9]]) { hk.box(0.14, 0.3, 0.22, 0x5a5e60, [HX + 0.02, HY + dy, dz]); hk.cyl(0.035, 0.035, 2.4, 6, 0x1a1a1a, [HX + 1.2, HY + dy - 0.2, dz], [0, 0, Math.PI / 2 - 0.15]); }
       hk.box(0.05, 0.34, 0.5, 0xc02018, [HX, HY - 1.7, 0.2]); hk.box(0.02, 0.6, 0.06, 0xc02018, [HX + 0.04, HY - 2.1, 0.2]);
       g.add(hk.mesh(FLAT)); }
-    const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.45, 28), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#0c0e0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.42, 4, w * 0.5, h * 0.5, w * 0.5); gl.addColorStop(0, '#5a5a48'); gl.addColorStop(1, '#0c0e0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3e34'; c.fillRect(w * 0.28, h * 0.5, w * 0.44, h * 0.4); c.fillStyle = '#6a5a3a'; c.fillRect(w * 0.33, h * 0.42, w * 0.34, h * 0.12); c.fillStyle = '#1a1c1a'; c.fillRect(w * 0.12, h * 0.2, w * 0.3, h * 0.2); for (let i = 0; i < 10; i++) { c.fillStyle = ['#e8c040', '#40d060', '#e04030'][i % 3]; c.fillRect(w * 0.15 + (i % 5) * w * 0.05, h * 0.24 + Math.floor(i / 5) * h * 0.08, 6, 6); } }) })); hatch.position.set(1.4, DECK + 1.05, 0); hatch.rotation.y = Math.PI / 2; g.add(hatch);
+    // (what you see through the open hatch, and the hole it is seen through: js/era3/hatchview.js)
     this.crowd = new Crowd(rows({ x0: 4, x1: 16, z0: 14, rows: 3, yaw: Math.PI, seed: 3 }), { seed: 9, who: ['soviet_citizen', 'soviet_worker', 'soviet_babushka', 'soviet_officer', 'soviet_citizen', 'woman_older'] }); g.add(this.crowd.group); this.crowd.look = V(2, DECK, 0);
     this.yuri2 = person(g, 'gagarin', V(7.2, DECK, 0.3), -Math.PI / 2);
+    this.hatchIn = vostokInside(g, { HX: 1.36, HY: DECK + 1.05, skinY: this.towerSkin.position.y, skins: [this.towerSkin], rocket: this.rocket });
     this.tech = makeFolk({ kind: 'coverall', hat: 'cap', coat: 0x3a4a5a, seed: 210 }); this.tech.g.position.set(2.62, DECK, -1.25); this.tech.g.rotation.y = Math.atan2(1.6 - 2.62, -0.7 + 1.25); g.add(this.tech.g);
     this.people.push(this.yuri2, this.tech);
     this.addScene('tower', { group: g, bounds: 1.2, height: () => DECK, place: { lat: 45.9, year: 1961, sunLon: 22 }, amb: 0.7, fogFar: 5000, mist: 0.02,
@@ -340,8 +342,9 @@ const HY = DECK + 1.05;
           Y.pose = c < 0.25 ? 'walk' : 'hold'; Y.g.rotation.order = 'YXZ'; Y.g.rotation.y = -Math.PI / 2; Y.g.rotation.x = ph;
           const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.02, e);
           Y.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, 0);
-          if (c >= 1) { Y.g.visible = false; s.wave = 5; }
+          if (c >= 1) { s.wave = 4.5; this.climbT = 0; }
         }
+        if (s.wave === 4.5) { this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.2 : 1.3)); this.hatchIn.settle(Y, this.climbT); if (this.climbT >= 1) s.wave = 5; }   // ...and round into the seat
         this.tech.look = busy ? null : Y.g.getWorldPosition(_b).setY(DECK + 1.6);
       } });
   }

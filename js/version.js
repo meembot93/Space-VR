@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 107;
-export const CHANGES = ['Lighter Moon rocks', 'Smoother Moon scenes'];
+export const VERSION = 108;
+export const CHANGES = ['See inside every hatch', 'Spacewalk suit and airlock', 'Gemini docking and gas gun', 'Era previews and icons'];

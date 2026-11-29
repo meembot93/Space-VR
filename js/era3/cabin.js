@@ -458,7 +458,7 @@ export async function dressCabin(C) {
   if (C.kind === 'apollo' || C.kind === 'lm' || C.kind === 'gemini') {
     const [dsky, hc] = await Promise.all([loadE3('props/dsky'), loadE3('props/hand_controller')]);
     if (dsky && C.spots.dsky) { const d = copy(dsky); fit(d, dsky, 0.2); d.position.copy(C.spots.dsky); d.rotation.x = -Math.PI / 2 * 0; C.panel.add(d); }
-    if (hc) { const h = copy(hc); fit(h, hc, 0.16); h.position.set(0.32 - C.inner.position.x * 0, EYE - 0.62, -0.32); C.group.add(h); C.handController = h; }
+    if (hc) { const h = copy(hc); fit(h, hc, 0.16); h.position.set(0.32 - C.inner.position.x * 0, EYE - 0.62, -0.32); h.rotation.y = Math.PI / 2; C.group.add(h); C.handController = h; }
   }
 }
 function fit(o, M, size) { const s = size / Math.max(M.size.x, M.size.y, M.size.z); o.scale.setScalar(s); }

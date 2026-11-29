@@ -37,7 +37,8 @@ const MOMENTS = {
   ch16: [{ line: 'ch16_12', at: 0.05, file: 'music_ch16_launch.mp3', vol: 0.5 }, { line: 'ch16_13', hold: true }],
   ch17: [{ line: 'ch17_05', at: 0.02, file: 'music_ch17_shepard.mp3', vol: 0.5 }, { line: 'ch17_15', at: 0.55, file: 'music_ch17_glenn.mp3', vol: 0.55 }, { line: 'ch17_17' }, { line: 'ch17_22', at: 0.72, file: 'music_ch17_parade.mp3', vol: 0.55 }],
   ch18: { line: 'ch18_11' },
-  ch19: [{ line: 'ch19_10', at: 0.02, file: 'music_ch19_launch.mp3', vol: 0.5 }, { line: 'ch19_12' }],
+  ch19: [{ line: ['ch19_02', 'ch19_03'], at: 0.02, file: 'music_ch19_kennedy.mp3', vol: 0.5 },   // the flag at half staff for President Kennedy: a lone trumpet
+    { line: 'ch19_10', at: 0.02, file: 'music_ch19_launch.mp3', vol: 0.5 }, { line: 'ch19_12' }],
   ch20: { line: 'ch20_11', hold: true },
   ch21: [{ line: 'ch21_03', at: 0.8, file: 'music_ch21_launch.mp3', vol: 0.5 }, { line: 'ch21_10', hold: true }],
   ch22: { line: 'ch22_09' },

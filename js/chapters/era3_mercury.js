@@ -23,6 +23,7 @@ import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
+import { mercuryInside } from '../era3/hatchview.js';
 import { Puffs, envMap, cabinRumble, bang, staticBurst, flashPop, applause, beep, clank, wave } from '../era3/fx.js';
 import { chute } from '../era3/a13.js';
 import { cut } from '../era3/travellers.js';
@@ -91,7 +92,7 @@ export default class Mercury extends Chapter3 {
     this.snappers = [];
     for (let i = 0; i < 5; i++) {
       const P = makeFolk({ kind: i % 2 ? 'suit' : 'jacket', hat: i % 3 ? 'fedora' : 'none', coat: [0x3a3a3e, 0x5a4a3a, 0x2a3a4a, 0x4a4a42, 0x3a2a2a][i], seed: 320 + i });
-      const x = [-3.6, -2.2, -0.9, 1.6, 3.2][i], z = [-1.3, -1.7, -1.5, -1.6, -1.2][i];
+      const x = [-4.7, -3.9, -3.3, 3.5, 4.4][i], z = [-1.5, -2.4, -0.9, -2.2, -1.4][i];   // out on the flanks: from your seat all seven at the table are in clear view (three photographers used to stand in front of them)
       P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI + Math.atan2(x * 0.3, 2.5); P.pose = 'hold'; P.look = V(x * 0.4, 1.4, -3.8); g.add(P.g); this.snappers.push(P); this.people.push(P);
     }
     for (const P of this.snappers) { const ck = new Kit(); ck.box(0.12, 0.1, 0.09, 0x1a1a1a, [0, 0, 0]); ck.cyl(0.03, 0.03, 0.06, 10, 0x2a2a2a, [0, 0, 0.07], [Math.PI / 2, 0, 0]); ck.cyl(0.07, 0.02, 0.05, 12, 0xd8d8d8, [0.1, 0.06, 0.02], [Math.PI / 2, 0, 0]); const cam = ck.mesh(FLAT); const w = new THREE.Group(); cam.rotation.x = Math.PI / 2; w.add(cam); holdProp(P, w, 'Right'); }
@@ -182,8 +183,7 @@ export default class Mercury extends Chapter3 {
       this.cage = ck.mesh(FLAT); this.cage.position.set(6.6, -8, 0.8); g.add(this.cage); }
     // the hatch: a bolted plate on the cone, with the dark cabin behind it
     const HH = BASE + 0.82, HR = 0.95 - 0.82 * 0.36 + 0.03, TILT = 0.345;
-    { const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#0a0b0c'; c.fillRect(0, 0, w, h); const gl = c.createRadialGradient(w * 0.5, h * 0.45, 4, w * 0.5, h * 0.5, w * 0.6); gl.addColorStop(0, '#4a4636'); gl.addColorStop(1, '#0a0b0c'); c.fillStyle = gl; c.fillRect(0, 0, w, h); c.fillStyle = '#2e3230'; c.fillRect(w * 0.2, h * 0.55, w * 0.6, h * 0.4); c.fillStyle = '#60ff80'; c.fillRect(w * 0.3, h * 0.3, 5, 5); c.fillStyle = '#ffb040'; c.fillRect(w * 0.42, h * 0.3, 5, 5); }) }));
-      hole.rotation.order = 'YXZ'; hole.rotation.y = Math.PI / 2; hole.rotation.x = -TILT; hole.position.set(HR, HH, 0); g.add(hole);
+    { this.hatchIn = mercuryInside(g, { BASE, HR, HH, TILT, capsule: cap });   // the real cabin behind the hatch, and the hole it is seen through (js/era3/hatchview.js)
       const pk = new Kit(); pk.box(0.66, 0.76, 0.03, 0x3a3e42, [0, 0, 0]); pk.box(0.2, 0.26, 0.012, 0x8ab0c0, [0, 0.14, 0.018]); for (let i = 0; i < 18; i++) { const u = i / 18 * 4, sx = u < 1 ? u - 0.5 : u < 2 ? 0.5 : u < 3 ? 2.5 - u : -0.5, sy = u < 1 ? 0.5 : u < 2 ? 1.5 - u : u < 3 ? -0.5 : u - 3.5; pk.cyl(0.012, 0.012, 0.016, 6, 0xa8acb0, [sx * 0.6, sy * 0.7, 0.02], [Math.PI / 2, 0, 0]); }
       const plate = this.plate = new THREE.Group(); plate.add(pk.mesh(FLAT)); plate.rotation.order = 'YXZ'; g.add(plate);
       this.plateOn = { p: V(HR + 0.02, HH, 0), ry: Math.PI / 2, rx: -TILT }; this.plateOff = { p: V(1.25, 0.42, -1.55), ry: 0.5, rx: -0.2 }; this.plateK = 0; }
@@ -203,7 +203,7 @@ export default class Mercury extends Chapter3 {
     this.gSea.userData.update?.(t);
     this.gRed.visible = !gl; this.gAtl.visible = this.gAtlTop.visible = gl; this.alanG.g.visible = !gl && b < 6; this.johnG.g.visible = gl && b < 6;
     // 1: the lift comes up   2: he walks over, Wendt lifts the hatch away   3: up the step and in   4-5: the hatch goes back on
-    if (b <= 1) { const y = this.liftY = b === 1 ? Math.min(0, (this.liftY ?? -8) + dt * (this.fast ? 20 : 1.9)) : -8; this.cage.position.y = y; A.g.position.set(6.6, y + 0.04, 0.8); A.g.rotation.order = 'XYZ'; A.g.rotation.set(0, -Math.PI / 2, 0); A.pose = 'idle'; A.aircon.visible = true; if (b === 1 && y >= 0) s.board = 2; }
+    if (b <= 1) { const y = this.liftY = b === 1 ? Math.min(0, (this.liftY ?? -8) + dt * (this.fast ? 20 : 1.9)) : -8; this.cage.position.y = y; A.g.position.set(6.6, y + 0.04, 0.8); A.g.rotation.order = 'XYZ'; A.g.rotation.set(0, -Math.PI / 2, 0); A.pose = 'idle'; A.aircon.visible = true; if (A.sitting) this.hatchIn.unseat(A); if (b === 1 && y >= 0) s.board = 2; }
     const off = b >= 2 && b < 4; this.plateK = clamp(this.plateK + (off ? dt / 3 : -dt / 2.4), 0, 1);
     { const k1 = ease(this.plateK), a = this.plateOn, o = this.plateOff, P = this.plate; P.position.lerpVectors(a.p, o.p, k1); P.position.x += Math.sin(k1 * Math.PI) * 0.45; P.position.y += Math.sin(k1 * Math.PI) * 0.15; P.rotation.y = lerp(a.ry, o.ry, k1); P.rotation.x = lerp(a.rx, o.rx, k1); }
     const busy = (off && this.plateK < 1) || (b >= 4 && this.plateK > 0) || b === 5;
@@ -216,8 +216,10 @@ export default class Mercury extends Chapter3 {
       A.aircon.visible = c < 0.2; A.pose = c < 0.25 ? 'walk' : 'hold'; A.g.rotation.order = 'YXZ'; A.g.rotation.y = -Math.PI / 2; A.g.rotation.x = ph;
       const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY + 0.05, e);
       A.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, lerp(0.15, 0, up));
-      if (c >= 1) s.board = 4;
+      if (c >= 1) { s.board = 3.5; this.climbT = 0; }
     }
+    // ...and round onto his back in the couch, knees up, before the hatch goes back on
+    if (b === 3.5) { this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.2 : 1.6)); this.hatchIn.settle(A, this.climbT); if (this.climbT >= 1) s.board = 4; }
     if (b === 4 && this.plateK <= 0) s.board = 5;
   }
 
