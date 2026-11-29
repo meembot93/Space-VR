@@ -53,7 +53,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quatern
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 const R7_AT = V(0, 0, -280);     // the R-7 on its pad, from where you watch at dawn
-const JUNO_AT = V(-20, 0, -150); // the Juno I at Launch Complex 26, from the blockhouse
+const JUNO_AT = V(-10, 0, -78);  // the Juno I at Launch Complex 26, from the blockhouse
 const CHUTE0 = V(40, 420, -140); // where Belka and Strelka's capsule comes into view
 const LAND = V(14, 0, -42);      // and where it lands
 const CLOSE = V(13.4, 0, -37.9); // where you stand to watch the hatch come off
@@ -380,6 +380,9 @@ export default class Laika extends Chapter3 {
     const r = rng(9);
     g.add(grove('palm', Array.from({ length: 9 }, () => ({ x: -40 + r() * 120, z: 30 + r() * 70, s: 0.8 + r() * 0.4 })), { seed: 3, detail: 'mid' }).group);
     g.add(grove('bush', Array.from({ length: 24 }, () => ({ x: -80 + r() * 160, z: 12 + r() * 60, s: 0.7 + r() * 0.6 })), { seed: 5 }).group);
+    // ...and out in front, either side of the view to the pad (the ground between you and the rocket was a bare lawn)
+    g.add(grove('palm', [[-26, -14], [-34, -30], [-48, -22], [22, -18], [31, -34], [44, -12], [-60, -48], [58, -44]].map(([x, z]) => ({ x, z, s: 0.8 + r() * 0.4 })), { seed: 4, detail: 'mid' }).group);
+    g.add(grove('bush', Array.from({ length: 40 }, () => { const side = r() < 0.5 ? -1 : 1; return { x: side * (9 + r() * 60), z: -4 - r() * 50, s: 0.6 + r() * 0.7 }; }), { seed: 6 }).group);
     // the people at the blockhouse, looking at the rocket
     this.capeFolk = [];
     for (const [x, z, look] of [[-2.2, 0.8, { kind: 'shirt', coat: 0xe8e8e0, tie: 0x2a2a5a, hat: 'none' }], [2.0, 1.3, { kind: 'suit', coat: 0x4a4a4e, hat: 'fedora' }], [-0.6, 2.4, { kind: 'coverall', coat: 0x8a8a7a, hat: 'hardhat' }]]) { const P = makeFolk({ ...look, seed: 80 + x * 10 }); P.g.position.set(x, 0, z); P.g.rotation.y = Math.PI + bearing(JUNO_AT.x - x, JUNO_AT.z - z) * -D2R; g.add(P.g); P.look = JUNO_AT.clone().setY(15); this.capeFolk.push(P); this.people.push(P); }

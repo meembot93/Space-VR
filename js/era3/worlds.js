@@ -299,7 +299,9 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.noGroundTex = true;
   const U = mat.uniforms, _wp = new THREE.Vector3(), rings = [null, null];
-  m.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(U.eye.value); m.getWorldPosition(U.mid.value); };
+  // (read the matrices, never getWorldPosition: that recomputes a headset eye's world matrix from scratch, without the seat's own
+  // position and turn, and for the rest of the frame the view came from the middle of the scene: inside the capsule on the gantry)
+  m.onBeforeRender = (r, sc, cam) => { U.eye.value.setFromMatrixPosition(cam.matrixWorld); U.mid.value.setFromMatrixPosition(m.matrixWorld); };
   // spray: a burst of drops thrown up and out, falling back
   const NS = 260, sp0 = new Float32Array(NS * 3), sv = new Float32Array(NS * 3);
   const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', new THREE.BufferAttribute(sp0, 3)); sgeo.setAttribute('vel', new THREE.BufferAttribute(sv, 3));
