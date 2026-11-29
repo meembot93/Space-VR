@@ -307,7 +307,9 @@ export function kscDressing({ pad, you = { x: 0, z: 0 }, seed = 7, site = true, 
   if (scrub) g.add(capeDressing({ at: pad, r: 110, seaX: 3000, road: null, seed: seed + 2, gear: false, keep: [{ x: you.x, z: you.z, r: 60 }, ...(vab ? [{ x: vab.x, z: vab.z, r: 240 }] : []), { x: (pad.x + you.x) / 2, z: (pad.z + you.z) / 2 - 40, r: Math.abs(pad.z - you.z) * 0.36 }] }));
   // the turn basin: still water from just beyond the site most of the way to the pad
   if (basin) { const zn = you.z - 55, zf = pad.z + 190, w = new THREE.Mesh(new THREE.PlaneGeometry(1500, Math.abs(zf - zn)), new THREE.MeshPhongMaterial({ color: 0x3a6a86, shininess: 90, specular: 0xa8c0d0 })); w.rotation.x = -Math.PI / 2; w.position.set(you.x - 80, 0.12, (zn + zf) / 2); g.add(w);
-    for (let i = 0; i < 60; i++) { const x = you.x - 620 + i * 19 + R() * 8; k.add(new THREE.IcosahedronGeometry(2.2 + R() * 2, 0), [0x3e4a2a, 0x46522e, 0x566034][i % 3], [x, 0.3, zn + 2 + R() * 5], [0, R() * 6, 0], [1.6, 0.5, 1.2]); k.add(new THREE.IcosahedronGeometry(3 + R() * 3, 0), [0x3e4a2a, 0x46522e][i % 2], [x, 0.3, zf - 4 - R() * 8], [0, R() * 6, 0], [1.8, 0.5, 1.2]); }
+    const bank = [];   // the near bank: real bushes (they are close enough to see), the far bank: low dark clumps
+    for (let i = 0; i < 60; i++) { const x = you.x - 620 + i * 19 + R() * 8; for (let j = 0; j < 3; j++) bank.push({ x: x + (R() - 0.5) * 14, z: zn + 1.5 + R() * 6, s: 1.3 + R() * 1.5 }); k.add(new THREE.IcosahedronGeometry(3 + R() * 3, 0), [0x3e4a2a, 0x46522e][i % 2], [x, 0.3, zf - 4 - R() * 8], [0, R() * 6, 0], [1.8, 0.5, 1.2]); }
+    g.add(grove('bush', bank.filter((b) => Math.abs(b.x - you.x) < 320), { seed: seed + 6, detail: 'low', variants: 4 }).group);
     k.box(1500, 0.5, 5, 0xb8ae90, [you.x - 80, 0.1, zn + 0.5]); }
   // the crawlerway: two gravel tracks from the pad round to the VAB
   if (crawler) { const a = { x: pad.x + 60, z: pad.z + 30 }, pts = Array.isArray(crawler) ? crawler : [a, { x: pad.x + 420, z: pad.z + 60 }, { x: vab.x + 220, z: (pad.z + vab.z) / 2 }, { x: vab.x + 60, z: vab.z - 120 }];

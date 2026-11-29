@@ -110,7 +110,36 @@ function moonData() {
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
   return (moonTex = { tex, hr, W, H });
 }
-export function moonGlobe(R = 100, { seg = 160, relief = 1.4 } = {}) {   // relief: how tall the mountains stand (1.4 seen from afar; less when you skim low over it)
+// A tile of small craters for close passes (height, brightness and the two slopes in one texture; it
+// repeats, and every crater that crosses an edge carries on at the other side). Made once, shared.
+let craterTex = null;
+export function craterTile() {
+  if (craterTex) return craterTex;
+  const S = 512, h = new Float32Array(S * S), al = new Float32Array(S * S).fill(0.5), r = rng(77);
+  const put = (cx, cy, rad, D, fresh) => {
+    const e = Math.ceil(rad * 1.7);
+    for (let dy = -e; dy <= e; dy++) for (let dx = -e; dx <= e; dx++) {
+      const d = Math.hypot(dx, dy) / rad; if (d > 1.7) continue;
+      const q = ((Math.round(cy) + dy + S * 4) % S) * S + (Math.round(cx) + dx + S * 4) % S;
+      if (d < 1) { h[q] += -D * (1 - d * d) + D * 0.24; al[q] += fresh * 0.1 * d * d - 0.03 * (1 - d); }
+      else { const f = 1 - (d - 1) / 0.7; h[q] += D * 0.24 * f * f; al[q] += fresh * 0.14 * f; }
+    }
+  };
+  for (let i = 0; i < 46; i++) { const rad = 14 + Math.pow(r(), 2.2) * 26; put(r() * S, r() * S, rad, rad * (0.2 + r() * 0.1), r() < 0.3 ? 1 : 0.15); }
+  for (let i = 0; i < 420; i++) { const rad = 3 + Math.pow(r(), 2.5) * 11; put(r() * S, r() * S, rad, rad * (0.22 + r() * 0.12), r() < 0.25 ? 1 : 0.2); }
+  for (let i = 0; i < 2600; i++) { const rad = 1 + r() * 2; put(r() * S, r() * S, rad, rad * 0.3, 0.3); }
+  const data = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const q = y * S + x, su = (h[y * S + (x + 1) % S] - h[y * S + (x + S - 1) % S]) / 2, sv = (h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x]) / 2;
+    data[q * 4] = clamp(Math.round((0.5 + h[q] / 30) * 255), 0, 255); data[q * 4 + 1] = clamp(Math.round(al[q] * 255), 0, 255);
+    data[q * 4 + 2] = clamp(Math.round((0.5 + su / 2) * 255), 0, 255); data[q * 4 + 3] = clamp(Math.round((0.5 + sv / 2) * 255), 0, 255);
+  }
+  const tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
+  return (craterTex = tex);
+}
+// (a globe you skim low over, R of 800 m or more, also gets the crater tile laid over the map, twice
+// at two sizes, so the ground below is pocked with small craters instead of smooth; `near` forces it)
+export function moonGlobe(R = 100, { seg = 160, relief = 1.4, near = R >= 800, tile = 300 } = {}) {   // relief: how tall the mountains stand (1.4 seen from afar; less when you skim low over it)
   const { tex, hr, W, H } = moonData();
   const geo = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.65)); geo.rotateY(-Math.PI / 2);
   const P = geo.attributes.position, UV = geo.attributes.uv;
@@ -120,14 +149,20 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4 } = {}) {   // reli
   }
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { hm: { value: tex }, L: { value: new THREE.Vector3(1, 0, 0) }, op: { value: 1 }, bump: { value: 0.06 * 12.2 * 2.2 }, earth: { value: 0.03 } },
-    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform sampler2D hm; uniform vec3 L; uniform float op, bump, earth; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+    uniforms: { hm: { value: tex }, L: { value: new THREE.Vector3(1, 0, 0) }, op: { value: 1 }, bump: { value: 0.06 * 12.2 * 2.2 * (near ? R / 650 : 1) }, earth: { value: 0.03 },
+      dm: { value: near ? craterTile() : null }, dk: { value: R / tile }, dOn: { value: near ? 1 : 0 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vO; varying vec3 vAx; varying vec3 vAy; varying vec3 vAz; void main(){ vUv = uv; vO = position; mat3 m3 = mat3(modelMatrix); vAx = normalize(m3[0]); vAy = normalize(m3[1]); vAz = normalize(m3[2]); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D hm, dm; uniform vec3 L; uniform float op, bump, earth, dOn, dk; varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vO; varying vec3 vAx; varying vec3 vAy; varying vec3 vAz;
+      // the crater tile laid on from the three sides (so it never stretches, wherever on the globe you are): slopes in xyz, brightness in w
+      vec4 pocks(vec3 p){ vec3 w = pow(abs(normalize(p)), vec3(6.0)); w /= (w.x + w.y + w.z); vec4 a = texture2D(dm, p.yz), b = texture2D(dm, p.zx), c = texture2D(dm, p.xy);
+        vec3 g = w.x * vec3(0.0, a.b - 0.5, a.a - 0.5) + w.y * vec3(b.a - 0.5, 0.0, b.b - 0.5) + w.z * vec3(c.b - 0.5, c.a - 0.5, 0.0); return vec4(g * 2.0, w.x * a.g + w.y * b.g + w.z * c.g); }
       void main(){ vec4 t = texture2D(hm, vUv); float h = t.r; float alb = t.g;
         vec3 n = normalize(vN); vec3 sx = dFdx(vP), sy = dFdy(vP); vec2 g = (t.ba - 0.5) * (0.008 / 0.06) * vec2(${W}.0, ${H}.0); vec2 ux = dFdx(vUv), uy = dFdy(vUv); if (abs(ux.x) > 0.5) ux.x = 0.0; if (abs(uy.x) > 0.5) uy.x = 0.0;
         vec2 dh = vec2(dot(g, ux), dot(g, uy)) * bump;
         vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2);
         vec3 bn = normalize(abs(det) * n - grad);
+        if (dOn > 0.0) { vec4 d1 = pocks(vO * dk), d2 = pocks(vO.zxy * dk * 0.23 + vec3(0.37, 0.11, 0.6)); vec3 go = d1.xyz + d2.xyz, gw = vAx * go.x + vAy * go.y + vAz * go.z; gw -= n * dot(gw, n);
+          bn = normalize(bn - gw * 0.85 * dOn); alb *= (0.7 + d1.w * 0.6) * (0.76 + d2.w * 0.48); }
         float d = max(dot(bn, L), 0.0); float term = smoothstep(-0.07, 0.05, dot(n, L));
         float peaks = smoothstep(0.62, 0.7, h) * smoothstep(-0.12, -0.02, dot(n, L)) * (1.0 - term);
         vec3 col = vec3(1.0, 0.97, 0.92) * alb * (1.35 * pow(d, 0.85) * term + 0.9 * peaks) + vec3(0.035, 0.04, 0.055) * alb * earth * 10.0;
@@ -140,14 +175,55 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4 } = {}) {   // reli
   return m;
 }
 
+// The crater tile as a plain picture (grey ground, darker bowls, bright rims and splashes) for the
+// Moon seen from orbit; its brightness also works as the bump.
+let orbitTex = null;
+function orbitDust() {
+  if (orbitTex) return orbitTex;
+  const src = craterTile().image.data, S = 512;
+  orbitTex = canvasTex(S, S, (g) => { const im = g.createImageData(S, S); for (let q = 0; q < S * S; q++) { const hh = src[q * 4] / 255, a = src[q * 4 + 1] / 255, v = clamp(150 + (hh - 0.5) * 300 + (a - 0.5) * 240, 40, 255); im.data[q * 4] = v; im.data[q * 4 + 1] = v * 0.985; im.data[q * 4 + 2] = v * 0.96; im.data[q * 4 + 3] = 255; } g.putImageData(im, 0, 0); });
+  orbitTex.wrapS = orbitTex.wrapT = THREE.RepeatWrapping; orbitTex.anisotropy = 8;
+  return orbitTex;
+}
+
+// A lunar mountain (like the massifs round Taurus-Littrow): a broad rounded mass with lobes and
+// spurs, furrowed flanks that fade into the plain at its foot, pale dust with darker streaks, and
+// boulders that have rolled down to the bottom. x, z: where; r: reach of its foot; h: height.
+export function moonMassif({ x = 0, z = 0, r = 240, h = 120, seed = 1, y = -3, map = null } = {}) {
+  const N = noise2(seed), N2 = noise2(seed + 3), RINGS = 40, SEG = 144, pos = [], col = [], uv = [], idx = [], c = new THREE.Color();
+  for (let i = 0; i <= RINGS; i++) for (let j = 0; j <= SEG; j++) {
+    const t = i / RINGS, a = j / SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    const lobe = 0.72 + 0.5 * N(ca * 1.3 + 5, sa * 1.3 + 5) + 0.12 * N(ca * 4 + 9, sa * 4 + 9), R = r * lobe;
+    const px = ca * t * R, pz = sa * t * R;
+    const base = Math.pow(1 - Math.pow(t, 2.6), 1.5) * (0.8 + 0.34 * N(px / (r * 0.45) + 40, pz / (r * 0.45) + 40));                 // a rounded top that feathers out at the foot
+    const spur = ((N(ca * 7 + 20, sa * 7 + 20 + t * 0.6) - 0.5) * 0.34 + (N(ca * 11 + 50, sa * 11 + 50 + t) - 0.5) * 0.07) * Math.sin(Math.min(1, t * 1.15) * Math.PI);          // ridges and gullies running down the flanks
+    const py = h * Math.max(0, base * (1 + spur)) + (N2(px / 28 + 90, pz / 28 + 90) - 0.5) * 5 * (1 - t) + (N2(px / 7 + 90, pz / 7 + 90) - 0.5) * 0.8;
+    pos.push(px, py, pz); uv.push(px / 130, pz / 130);
+    const v = 0.74 + spur * 0.9 + (N2(px / 40 + 90, pz / 40 + 90) - 0.5) * 0.16 - t * t * 0.1 + (N(ca * 26 + 60, sa * 26 + 60 + t * 2) - 0.5) * 0.1;
+    c.setRGB(v * 0.96, v * 0.94, v * 0.9); col.push(c.r, c.g, c.b);
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + 1, d = a + SEG + 1, e = d + 1; idx.push(a, b, d, b, e, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  { const n = geo.attributes.normal, W1 = SEG + 1;   // join the shading where the ring closes, and at the very top
+    for (let i = 0; i <= RINGS; i++) { const a = i * W1, b = a + SEG, nx = n.getX(a) + n.getX(b), ny = n.getY(a) + n.getY(b), nz = n.getZ(a) + n.getZ(b), l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(a, nx / l, ny / l, nz / l); n.setXYZ(b, nx / l, ny / l, nz / l); }
+    for (let j = 0; j <= SEG; j++) n.setXYZ(j, 0, 1, 0); }
+  const tex = map || orbitDust();   // pocked with craters, which also work as the bump
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.7, vertexColors: true, roughness: 1, metalness: 0 })); m.position.set(x, y, z); m.name = 'massif';
+  return m;
+}
+
 // ---------- The Moon's surface you stand on ----------
 // A patch `size` m across: soft grey dust with small craters, rocks and boulders, footprints can
 // be pressed into it; it curves gently down at the edges so the horizon is close, like on the Moon.
 // opts: { size, seed, craters: [[x, z, r, depth]], flatten: [[x, z, r]] (keep flat, e.g. under the lander), boulders }
 export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], flatten = [], boulders = [], rocks = 900, clear = [] } = {}) {
   const N1 = noise2(seed), N2 = noise2(seed + 1), N3 = noise2(seed + 2), r = rng(seed);
-  const cr = [...craters];
-  for (let i = 0; i < 140; i++) { const a = r() * 6.28, d = 20 + Math.pow(r(), 0.7) * size * 0.45, rad = 0.6 + Math.pow(r(), 3) * 14; cr.push([Math.cos(a) * d, Math.sin(a) * d, rad, rad * (0.18 + r() * 0.1)]); }
+  // (a patch this big with no rocks is the Moon seen from orbit: craters are kept shallow so the
+  // horizon stays a clean curve, there are many more of them, and the ground wears the crater tile)
+  const orbit = rocks === 0 && size >= 2500;
+  const cr = orbit ? craters.map(([x, z, R, D]) => [x, z, R, D * 0.42]) : [...craters];
+  if (orbit) for (let i = 0; i < 260; i++) { const rad = 14 + Math.pow(r(), 2.4) * 60; cr.push([(r() - 0.5) * size * 0.9, (r() - 0.5) * size * 0.9, rad, rad * (0.07 + r() * 0.04)]); }
+  else for (let i = 0; i < 140; i++) { const a = r() * 6.28, d = 20 + Math.pow(r(), 0.7) * size * 0.45, rad = 0.6 + Math.pow(r(), 3) * 14; cr.push([Math.cos(a) * d, Math.sin(a) * d, rad, rad * (0.18 + r() * 0.1)]); }
   const curve = (x, z) => -((x * x + z * z) / (2 * 1737000)) * 1.0;   // the Moon's curve (1737 km radius)
   const H = (x, z) => {
     let y = (N1(x / 90, z / 90) - 0.5) * 2.2 + (N2(x / 14, z / 14) - 0.5) * 0.3 + (N3(x / 3, z / 3) - 0.5) * 0.06;
@@ -164,7 +240,7 @@ export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], fla
     // denser near the middle (where you stand), wider apart out to the horizon
     let x = p.getX(i), z = p.getZ(i); const r0 = Math.hypot(x, z), kk = r0 > 0 ? Math.pow(r0 / (size / 2), 1.7) * (size / 2) / r0 : 0;
     x *= kk; z *= kk; const y = H(x, z); p.setXYZ(i, x, y, z);
-    const v = 0.5 + (N2(x / 6, z / 6) - 0.5) * 0.12 + (N1(x / 40, z / 40) - 0.5) * 0.1;
+    const v = orbit ? 0.52 + (N1(x / 330 + 7, z / 330) - 0.5) * 0.3 + (N2(x / 70, z / 70) - 0.5) * 0.14 + clamp(y * 0.012, -0.08, 0.06) : 0.5 + (N2(x / 6, z / 6) - 0.5) * 0.12 + (N1(x / 40, z / 40) - 0.5) * 0.1;
     c.setRGB(v * 0.95, v * 0.93, v * 0.9); col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
@@ -175,9 +251,10 @@ export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], fla
     for (let i = 0; i < 90; i++) { gg.fillStyle = `rgba(40,40,40,${0.08 + rr() * 0.1})`; gg.beginPath(); gg.arc(rr() * w, rr() * h, 1 + rr() * 6, 0, 7); gg.fill(); }
   });
   dust.wrapS = dust.wrapT = THREE.RepeatWrapping;
-  const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 4; uv[i * 2 + 1] = p.getZ(i) / 4; }
+  const uvK = orbit ? 210 : 4; const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / uvK; uv[i * 2 + 1] = p.getZ(i) / uvK; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const mat = new THREE.MeshStandardMaterial({ map: dust, vertexColors: true, roughness: 1, metalness: 0 });
+  if (orbit) { mat.map = orbitDust(); mat.bumpMap = mat.map; mat.bumpScale = 9; }
   const ground = new THREE.Mesh(g, mat);
   // rocks scattered about, and the boulders named by the chapter, in one mesh
   const rk = [];

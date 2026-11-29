@@ -43,8 +43,9 @@ PAL = {
     'black':  ((0.04, 0.04, 0.045), 0.6, 0.0),
     'ash':    ((0.55, 0.55, 0.56), 0.3, 0.8),
 }
-W, D, H = 26.0, 20.0, 6.0
-FRONT = -10.0
+W, D, H = 26.0, 20.0, 7.2
+FRONT = -10.3        # (set back a little, so a chapter's own picture hung at 9.9 sits in front of these screens)
+DROP = 1.2           # the back platform is the game's floor level (y = 0); the rows step DOWN from it to the screens
 
 reset()
 k = Kit(PAL)
@@ -100,35 +101,35 @@ def screens_object():
     return ob
 
 # ---- room shell (inward-facing boxes) ----
-k.box((0, 0, -0.05), (W, D, 0.1), 'carpet')
-k.box((0, 0, H + 0.05), (W, D, 0.1), 'ceil')
-k.box((-W / 2 - 0.05, 0, H / 2), (0.1, D, H), 'wall')
-k.box((W / 2 + 0.05, 0, H / 2), (0.1, D, H), 'wall')
+k.box((0, -0.2, -0.05), (W, D + 0.4, 0.1), 'carpet')
+k.box((0, -0.2, H + 0.05), (W, D + 0.4, 0.1), 'ceil')
+k.box((-W / 2 - 0.05, -0.2, H / 2), (0.1, D + 0.4, H), 'wall')
+k.box((W / 2 + 0.05, -0.2, H / 2), (0.1, D + 0.4, H), 'wall')
 k.box((0, FRONT - 0.05, H / 2), (W, 0.1, H), 'wall2')
 # side wall panelling strips
 for s in (-1, 1):
     for y in range(-9, 10, 2):
-        k.box((s * (W / 2 - 0.02), y, 2.2), (0.04, 0.06, 4.4), 'wall2')
-    k.box((s * (W / 2 - 0.03), 0, 1.0), (0.06, D, 0.08), 'wall2')
+        k.box((s * (W / 2 - 0.02), y, 3.4), (0.04, 0.06, 4.4), 'wall2')
+    k.box((s * (W / 2 - 0.03), 0, 2.2), (0.06, D, 0.08), 'wall2')
 # ceiling light panels
 for x in range(-10, 11, 4):
     for y in range(-8, 9, 4):
         k.box((x, y, H - 0.01), (2.2, 0.6, 0.02), 'light')
 
 # ---- the screen wall ----
-SZ = 3.4          # centre of the main screens
+SZ = 4.4          # centre of the main screens
 def screen(cx, w, h, kind):
     k.box((cx, FRONT + 0.06, SZ), (w + 0.2, 0.1, h + 0.2), 'frame')
     k.box((cx, FRONT + 0.12, SZ), (w, 0.02, h), 'black')
     pic(Matrix.Translation((cx, FRONT + 0.15, SZ)), w, h, kind)
 screen(0, 7.0, 3.8, 'map')
-screen(-7.4, 4.8, 2.7, 'data')
-screen(7.4, 4.8, 2.7, 'data')
-for i, x in enumerate((-10.6, -3.5, 3.5, 10.6)):            # the small status screens up top
-    k.box((x, FRONT + 0.06, 5.55), (2.2, 0.1, 0.7), 'frame')
-    k.box((x, FRONT + 0.12, 5.55), (2.0, 0.02, 0.55), 'map')
+screen(-9.0, 4.8, 2.7, 'data')
+screen(9.0, 4.8, 2.7, 'data')
+for i, x in enumerate((-10.6, -3.5, 3.5, 10.6)):  # (TOPZ up under the ceiling)            # the small status screens up top
+    k.box((x, FRONT + 0.06, 6.75), (2.2, 0.1, 0.7), 'frame')
+    k.box((x, FRONT + 0.12, 6.75), (2.0, 0.02, 0.55), 'map')
     for c in range(4):
-        k.box((x - 0.75 + c * 0.5, FRONT + 0.14, 5.55), (0.35, 0.02, 0.18), 'track' if c == i else 'scrtxt')
+        k.box((x - 0.75 + c * 0.5, FRONT + 0.14, 6.75), (0.35, 0.02, 0.18), 'track' if c == i else 'scrtxt')
 k.box((0, FRONT + 0.3, 1.05), (W, 0.6, 0.1), 'wall2')        # low ledge under the screens
 
 # ---- console rows ----
@@ -163,26 +164,27 @@ def chair(cx, cy, z):
     k.box((cx, cy + 0.24, z + 0.82), (0.46, 0.08, 0.6), 'chair', rot=(-0.15, 0, 0), bevel=0.02)
 
 
-ROWS = [(-5.6, 0.0, 6), (-2.9, 0.4, 7), (-0.2, 0.8, 8), (2.5, 1.2, 7)]   # (console y, floor height, positions)
+ROWS = [(-5.6, 0.0, 7, 1), (-2.9, 0.4, 8, 0), (-0.2, 0.8, 7, 1), (2.5, 1.2, 6, None)]   # (console y, floor height, positions, which chairs: odd / even / all)
 seats = []
-for r, (y, z, n) in enumerate(ROWS):
+for r, (y, z, n, par) in enumerate(ROWS):
     if z > 0:                                                                     # the stepped platform
-        k.box((0, y + 0.9 - (1.35 if r else 0) + 0.65, z / 2), (W - 2, 2.7, z), 'step')
-        k.box((0, y - 0.48, z - 0.01), (W - 2, 0.05, 0.02), 'chrome')             # nosing strip
+        k.box((0, y + 0.9 - (1.35 if r else 0) + 0.65, z / 2), (W, 2.7, z), 'step')
+        k.box((0, y - 0.48, z - 0.01), (W, 0.05, 0.02), 'chrome')             # nosing strip
     for i in range(n):
         x = (i - (n - 1) / 2) * 1.26
         console(x, y, z, n_crt=2 if i % 3 else 1)
-        if (i + r) % 2 == 0 or n <= 6:
+        if par is None or i % 2 == par:
             chair(x, y + 1.05, z)
             seats.append((round(x, 2), round(y + 1.05, 2), z))
     for s in (-1, 1):                                                             # end caps
         k.box((s * ((n / 2) * 1.26 + 0.03), y, z + 0.5), (0.06, 0.8, 1.0), 'console2')
 # platform for the back row continues to the glass wall
-k.box((0, 6.6, 1.2 / 2), (W - 2, 6.8, 1.2), 'step')
+k.box((0, 6.6, 1.2 / 2), (W, 6.8, 1.2), 'step')
 
 # ---- viewing room behind glass at the back ----
 k.box((0, 10.05, H / 2), (W, 0.1, H), 'wall')
 k.box((0, 9.9, 1.3 + 2.2), (W - 4, 0.06, 2.6), 'glass')
+k.box((0, 9.93, 1.2 + 0.55), (W, 0.1, 1.1), 'wall2')                             # the wall under the glass
 for x in range(-11, 12, 2):
     k.box((x, 9.85, 3.5), (0.08, 0.1, 2.6), 'frame')
 k.box((0, 9.85, 2.2), (W - 4, 0.12, 0.1), 'frame')
@@ -193,6 +195,12 @@ for x in (-6, -2, 2, 6):                                                        
         k.box((x - 0.45 + c * 0.18, FRONT + 0.12, 0.6), (0.12, 0.02, 0.26), 'btn_r')
 k.text('MISSION CONTROL', Matrix.Translation((0, FRONT + 0.11, 1.25)) @ Matrix.Rotation(math.pi, 4, 'Z'), 0.2, 'btn_w', depth=0.02)
 
+# turn the whole room round (screens to the game's north, -z) and set the back platform at floor level
+import bmesh as _bm
+TURN = Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation((0, 0, -DROP))
+_bm.ops.transform(k.bm, matrix=TURN, verts=k.bm.verts)
+QUADS[:] = [([TURN @ p for p in c], uvs) for c, uvs in QUADS]
+seats = [(-x, -y, round(z - DROP, 2)) for x, y, z in seats]
 tris = k.export(os.path.join(OUT, 'mission_control.glb'), extra=[screens_object()])
 print(f'MODEL mission_control: {tris} triangles; {len(seats)} chairs')
 print('SEATS', seats)

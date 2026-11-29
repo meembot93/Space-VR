@@ -34,7 +34,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const EYE = V(0, 1.6, 0);
 const SUN = [88, 34];                    // 9:32 a.m. in July: the Sun high in the east
 const PAD_LCC = V(-120, 0, -1250);       // the pad seen from the Launch Control Center (5.6 km, brought in)
-const PAD_BEACH = V(-300, 0, -2150);     // and from the beach
+const PAD_BEACH = V(-120, 0, -900);      // and from the beach (brought well in, so the rocket stands tall over the water, not a speck)
 
 function tilt(dir, deg) { const ax = V(0, 1, 0).cross(dir).normalize(); return dir.clone().applyAxisAngle(ax, deg * D2R); }
 
@@ -134,7 +134,7 @@ export default class A11Liftoff extends Chapter3 {
     g.add(groundPlane({ size: 5000, seg: 120, h: (x, z) => (z < -12 ? -1.5 : 0), color: (x, z, c) => { const m = N(x / 4, z / 4); if (z < -10) c.setRGB(0.66 + m * 0.05, 0.6 + m * 0.05, 0.46); else c.setRGB(0.82 + m * 0.06, 0.76 + m * 0.06, 0.6); } }));
     const water = sea({ size: 3000, col: 0x2a5a7a, sky: 0xa8c8e8, sun: V(0.9, 0.5, 0) }); water.position.set(0, -0.4, -1500); g.add(water);
     const far = this.outdoors(g, PAD_BEACH, { lagoon: false, ground: false });
-    const shore = groundPlane({ size: 4000, seg: 80, h: () => -0.2, color: (x, z, c) => { const m = N(x / 30, z / 30); c.setRGB(0.3 + m * 0.1, 0.38 + m * 0.08, 0.2); } }); shore.position.z = -2150 - 1900; g.add(shore); this.beachRocket = far.rocket; this.beachFar = far;
+    const shore = groundPlane({ size: 4000, seg: 80, h: () => -0.2, color: (x, z, c) => { const m = N(x / 30, z / 30); c.setRGB(0.3 + m * 0.1, 0.38 + m * 0.08, 0.2); } }); shore.position.z = PAD_BEACH.z - 1900; g.add(shore); this.beachRocket = far.rocket; this.beachFar = far;
     // cars parked along the road behind, umbrellas, a camper, flags
     const r = rng(33);
     for (let i = 0; i < 60; i++) { const x = -60 + i * 2.2 + r() * 0.4, z = 14 + (i % 3) * 5.5; const col = [0xc83030, 0x2a5a9a, 0xe8e4d8, 0x3a7a4a, 0xd8b040, 0x6a3a8a, 0x1a1a1a][Math.floor(r() * 7)];
