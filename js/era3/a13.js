@@ -100,7 +100,7 @@ export class ProblemBoard {
     // well off to the lower right of your view, 1.25 m away, turning with your head (it used to sit just right of
     // centre, over the window and whatever you were meant to be looking at)
     const cam = this.G.camera; cam.getWorldPosition(_a); cam.getWorldDirection(_b); _b.y = 0; _b.normalize();
-    const tgt = _a.clone().addScaledVector(_b, 1.25).add(V(-_b.z * 0.66, -0.42, _b.x * 0.66));
+    const tgt = _a.clone().addScaledVector(_b, 1.25).add(V(-_b.z * 0.7, -0.55, _b.x * 0.7));
     if (this.snap) { this.pop.position.copy(tgt); this.snap = false; } else this.pop.position.lerp(tgt, 1 - Math.exp(-4 * dt));
     this.pop.lookAt(_a);
   }
