@@ -75,6 +75,7 @@ export const chapterNum = (n) => { const c = CHAPTERS.find((x) => x.n === n); re
 export const partNum = (n) => { const c = CHAPTERS.find((x) => x.n === n); return c?.group ? CHAPTERS.filter((x) => x.group === c.group && x.n <= n).length : 0; };
 export const chapterLabel = (n) => { const c = CHAPTERS.find((x) => x.n === n); return c?.era > 1 ? `Era ${c.era}, Chapter ${chapterNum(n)}${c.group ? `, Part ${partNum(n)}` : ''}` : `Chapter ${n}`; };
 
+import { loadsSettled } from './util.js';
 import { VIEW } from './people.js';
 import { LINES } from './script.js';
 import { autoGround } from './surfaces.js';
@@ -100,6 +101,7 @@ export class Director {
     this.n = n; this.info = info;
     G.narration.preload(`ch${n}_`);
     await G.extras?.load(n, this.chapter);   // wow moments, sky figures, cameos (js/extras.js)
+    await loadsSettled(30000);   // everyone and everything the chapter asked for has arrived before it can begin
     return this.chapter;
   }
 

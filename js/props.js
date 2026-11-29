@@ -46,7 +46,7 @@ const cache = new Map();
 function bake(name, own) {
   const key = own ? name + JSON.stringify(own) : name;
   if (!cache.has(key)) cache.set(key, loadGLB('props/' + name + '.glb').then((gltf) => {
-    if (!gltf) return null;
+    if (!gltf) { cache.delete(key); return null; }
     gltf.scene.updateMatrixWorld(true);
     let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
     if (!src) return null;

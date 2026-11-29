@@ -41,3 +41,30 @@ export function canvasTex(w, h, draw) {
   t.userData.canvas = c; t.userData.ctx = g;
   return t;
 }
+
+// ---------- Loading that does not give up ----------
+// A headset on Wi-Fi drops a download now and then (and drops them all when it is taken off for a moment).
+// One failed download used to leave a rocket, a dog or a person missing for the rest of the session, so
+// every model, sound and list is fetched through retry(): it tries again (after 0.4 s, 0.8 s, 1.6 s... up
+// to `tries` times) before giving up. loadsSettled() resolves once nothing is still downloading (or after
+// `ms`), so a chapter does not begin with half its cast missing.
+const pending = new Set();
+export function retry(fn, tries = 7, what = '') {
+  const p = (async () => {
+    let err = null;
+    for (let i = 0; i < tries; i++) {
+      try { return await fn(); } catch (e) { err = e; console.warn('Load failed, trying again', what, i + 1); }
+      await new Promise((ok) => setTimeout(ok, Math.min(8000, 400 * 2 ** i)));
+    }
+    throw err;
+  })();
+  pending.add(p); const done = () => pending.delete(p); p.then(done, done);
+  return p;
+}
+export async function loadsSettled(ms = 30000) {
+  const t0 = performance.now();
+  while (pending.size && performance.now() - t0 < ms) await Promise.race([Promise.allSettled([...pending]), new Promise((ok) => setTimeout(ok, 500))]);
+  return !pending.size;
+}
+// fetch that counts a 404/500 as a failure (so retry() tries again)
+export const fetchOk = (url, opts) => fetch(url, opts).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + url); return r; });

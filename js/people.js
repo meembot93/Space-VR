@@ -54,12 +54,16 @@ export function makePerson(look = {}) {
   g.userData.person = P;   // lets tools/test/clip-test.js find everyone in the scene
   if (new URLSearchParams(location.search).has('labels')) { const t = tag(); t.position.y = 2.05 * H; g.add(t); }
   // Meem's Tripo model, when there is one for this kind of person (look.model, e.g. 'builder')
+  // Nobody ever sees the clay stand-in of someone who has a model: it stays hidden while the model is on its way
+  // (Meem, 2026-11-29: "two stick figures" where a download had failed), and a model that never comes is an error.
+  if (look.model) { body.visible = false; for (const a of arms) a.visible = false; }
   if (look.model) loadModel(look.model, { sd: look.sd, far: look.far, pick: look.pick ?? null }).then((m) => {
-    if (!m) return;
+    if (!m) { console.error('PERSON WITHOUT A MODEL: ' + look.model); return; }
     inner.remove(body); for (const a of arms) a.visible = false;
     inner.add(m.scene); P.placeholder = false; P.model = m;
     // (silver pressure suits are painted as metal, which turns black where there is no room to mirror: keep them matte)
-    m.scene.traverse((o) => { const mt = o.material; if (o.isMesh && mt?.isMeshStandardMaterial && !mt.envMap && mt.metalness > 0.3) mt.metalness = 0.3; });
+    m.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false;   // (a posed body can reach outside the box it was given: people blinked out as you turned your head)
+      const mt = o.material; if (o.isMesh && mt?.isMeshStandardMaterial && !mt.envMap && mt.metalness > 0.3) mt.metalness = 0.3; });
     P.rig = findRig(m.scene);
   });
   return P;

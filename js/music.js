@@ -6,6 +6,7 @@
 // slow warm chords and a few twinkling notes, made in WebAudio (no samples, nothing to license).
 // The music dips a little while Astra is talking so her words stay clear.
 import { LINES } from './script.js';
+import { retry, fetchOk } from './util.js';
 const DIR = new URL('../sounds/music/', import.meta.url).href;
 
 // Where each chapter's music starts. `line`: when Astra says that line, `at`: optionally wait until
@@ -91,7 +92,7 @@ const MOODS = {
 export class Music {
   constructor(G) {
     this.G = G; this.files = {}; this.cur = null; this.duck = 1;
-    this.ready = fetch(DIR + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then((j) => { this.files = j || {}; }).catch(() => {});
+    this.ready = retry(() => fetchOk(DIR + 'index.json', { cache: 'no-cache' }).then((r) => r.json()), 7, 'music list').then((j) => { this.files = j || {}; }).catch((e) => console.error('Music list failed', e));
     // Note the moment's line the instant the story asks for it, so the music still starts even if
     // the line is skipped or cut short before a frame sees it playing
     G.events.on('say', ({ id }) => { if (this.armed && [].concat(this.armed.line).includes(id)) this.armed.seen = true; });
@@ -233,7 +234,7 @@ export class Music {
   async preload(file) {
     const A = this.G.audio; if (!A.ctx) return null;
     this.bufs ||= {};
-    this.bufs[file] ||= fetch(DIR + file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, fail) => A.ctx.decodeAudioData(ab, ok, fail))).catch((e) => { console.warn('Music file failed', file, e); return null; });
+    this.bufs[file] ||= retry(() => fetchOk(DIR + file).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, fail) => A.ctx.decodeAudioData(ab, ok, fail))), 5, file).catch((e) => { console.error('Music file failed', file, e); delete this.bufs[file]; return null; });
     return this.bufs[file];
   }
   async sting(file, vol = 0.8, { duck = 0.08, fade = 1.5 } = {}) {
