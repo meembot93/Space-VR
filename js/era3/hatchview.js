@@ -73,7 +73,7 @@ export function vostokInside(g, { HX, HY, skins = [], rocket = null, skinY = 0 }
   k.cyl(0.05, 0.05, 0.04, 10, 0x2a2a2a, [C.x - 0.2, C.y + 1.0, 0.0]);
   for (let i = 0; i < 5; i++) k.cyl(0.018, 0.018, 0.9, 6, [0x2a2c2a, 0x6a2a20, 0x8a8a80][i % 3], [C.x - 0.55 - i * 0.03, C.y + 0.55, -0.45 + i * 0.05], [1.2, 0, 0.5]);
   I.group.add(k.mesh(lit()));
-  { const Pn = panelMesh(0.74, 0.42, { seed: 21, base: '#5a6a6a', russian: true, dense: 0.6, gauges: 3, special: [{ name: 'globe', u: 0.16, v: 0.5, s: 0.4, kind: 'globe' }, { name: 'timer', u: 0.45, v: 0.82, s: 0.13, kind: 'timer', text: '00:00' }] });
+  { const Pn = panelMesh(0.54, 0.42, { seed: 21, photo: 'vostok.jpg', base: '#5a6a6a', russian: true, dense: 0.6, gauges: 3, special: [{ name: 'globe', u: 0.16, v: 0.5, s: 0.4, kind: 'globe' }, { name: 'timer', u: 0.45, v: 0.82, s: 0.13, kind: 'timer', text: '00:00' }] });
     Pn.group.position.set(C.x - 0.8, C.y + 0.08, 0.1); Pn.group.rotation.y = Math.PI / 2; Pn.mesh.material.emissiveIntensity = 0.7; I.group.add(Pn.group);
     const glass = new THREE.Mesh(new THREE.CircleGeometry(0.15, 24), new THREE.MeshBasicMaterial({ color: 0xbfd8f0 })); glass.position.set(C.x - 0.6, C.y + 0.74, 0.41); glass.rotation.set(0, Math.PI / 2, 0); glass.rotateX(-1.0 * 0 + 0.5); I.group.add(glass);
     const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); lamp.position.set(C.x - 0.2, C.y + 0.975, 0); lamp.rotation.x = Math.PI / 2; I.group.add(lamp); }
@@ -115,7 +115,7 @@ export function mercuryInside(g, { BASE, HR, HH, TILT, capsule }) {
   k.cyl(0.11, 0.11, 0.3, 14, 0x3a3c3e, [0, y0 + 0.98, -0.2]);
   k.box(0.16, 0.5, 0.2, 0x4a4e4c, [-0.45, y0 + 0.5, -0.4], [0, 0, -0.34]); k.box(0.12, 0.3, 0.3, 0x3a3c3a, [-0.3, y0 + 0.75, 0.3], [0, 0, -0.34]);
   I.group.add(k.mesh(lit()));
-  { const Pn = panelMesh(0.62, 0.36, { seed: 12, base: '#2c2e30', dense: 0.8, gauges: 4, special: [{ name: 'periscope', u: 0.5, v: 0.5, s: 0.15, kind: 'screen' }, { name: 'timer', u: 0.86, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+  { const Pn = panelMesh(0.5, 0.366, { seed: 12, photo: 'mercury.jpg', base: '#2c2e30', dense: 0.8, gauges: 4, special: [{ name: 'periscope', u: 0.5, v: 0.5, s: 0.15, kind: 'screen' }, { name: 'timer', u: 0.86, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
     Pn.group.position.set(-0.1, y0 + 0.86, -0.2); Pn.group.rotation.order = 'YXZ'; Pn.group.rotation.y = Math.PI / 2; Pn.group.rotation.x = 0.75; Pn.mesh.material.emissiveIntensity = 0.7; I.group.add(Pn.group); }
   return seating(I, V(0, y0 + 0.06, 0.6), new THREE.Euler(-Math.PI / 2 + 0.18, 0, 0, 'YXZ'), 0.88);   // (a tight fit: the real couch was moulded to each man)
 }
