@@ -11,6 +11,8 @@
 - **Blender by default:** everything that is not a person or animal and is seen up close (rockets, sets, spacecraft
   cabin interiors) is a Blender model with baked lighting (`tools/blender/`, e.g. `cabins.py` -> `models/sets/cabins.glb`,
   loaded by `js/era3/cabinset.js`). Never build or patch such things as code shapes with painted textures.
+  Instrument panels get real depth the same way: `tools/blender/panels.py` + parts lists in `tools/blender/panels/` -> `models/sets/panels.glb`
+  (`relief:` in `panelMesh`); small props in `tools/blender/props3.py` -> `js/era3/props3.js`.
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
 - Meem has no game-dev background: give click-by-click steps for anything they must do.
 - Sky (js/sky.js + js/stars.js, real catalog in data/): in a chapter's constructor call
