@@ -134,6 +134,35 @@ function armDirs(pose, t, ph, w) {
     default: return [[[-0.18, -1, 0.05], [0.18, -1, 0.05]]];
   }
 }
+// Inverse kinematics for a limb (two bones): put its end (hand or foot) on a world point, bending the middle
+// joint (elbow or knee) toward `pole`. Set targets on a person and they hold every frame, on top of the pose:
+//   P.ik = { RightHand: { to: Vector3 | Object3D | () => Vector3, pole: [x, y, z] (figure space, optional), k: 0..1 },
+//            LeftHand, RightFoot, LeftFoot }       (delete an entry, or k = 0, to let go)
+// The hand or foot eases on and off (k follows `k` at `ease` per second, default 6), so nothing snaps.
+const IK_LIMB = { RightHand: ['RightArm', 'RightForeArm', 'RightHand', [-0.45, -0.75, -0.35]], LeftHand: ['LeftArm', 'LeftForeArm', 'LeftHand', [0.45, -0.75, -0.35]],
+  RightFoot: ['RightUpLeg', 'RightLeg', 'RightFoot', [-0.08, 0.25, 1]], LeftFoot: ['LeftUpLeg', 'LeftLeg', 'LeftFoot', [0.08, 0.25, 1]] };
+const _ia = new THREE.Vector3(), _ib = new THREE.Vector3(), _ic = new THREE.Vector3(), _it = new THREE.Vector3(), _ip = new THREE.Vector3(), _ie = new THREE.Vector3(), _in = new THREE.Vector3();
+export function solveIK(P, dt = 0.016) {
+  const B = P.rig?.bones; if (!B || !P.ik) return;
+  for (const key in P.ik) {
+    const T = P.ik[key], L = IK_LIMB[key]; if (!T || !L) continue;
+    const up = B[L[0]], mid = B[L[1]], end = B[L[2]]; if (!up || !mid || !end) continue;
+    T._k = T._k ?? 0; T._k += ((T.k ?? 1) - T._k) * Math.min(1, dt * (T.ease || 6)); if (T._k < 0.002) continue;
+    const to = typeof T.to === 'function' ? T.to() : T.to; if (!to) continue;
+    if (to.isObject3D) to.getWorldPosition(_it); else _it.copy(to);
+    up.updateWorldMatrix(true, false); mid.updateWorldMatrix(false, false); end.updateWorldMatrix(false, false);
+    up.getWorldPosition(_ia); mid.getWorldPosition(_ib); end.getWorldPosition(_ic);
+    const l1 = _ia.distanceTo(_ib), l2 = _ib.distanceTo(_ic);
+    _in.subVectors(_it, _ia); const d = Math.min(Math.max(_in.length(), Math.abs(l1 - l2) + 1e-3), (l1 + l2) * 0.999); _in.normalize();
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const pl = T.pole || L[3]; _ip.set(-pl[0], pl[1], pl[2]).transformDirection(P.inner.matrixWorld);   // (figure space: x its right)
+    _ip.addScaledVector(_in, -_ip.dot(_in)); if (_ip.lengthSq() < 1e-6) _ip.set(0, -1, 0).addScaledVector(_in, _in.y); _ip.normalize();
+    _ie.copy(_ia).addScaledVector(_in, x).addScaledVector(_ip, h);          // where the elbow or knee goes
+    aimBone(up, mid, _ib.subVectors(_ie, _ia).normalize(), T._k);
+    _ic.copy(_ia).addScaledVector(_in, d).sub(_ie).normalize();
+    aimBone(mid, end, _ic, T._k);
+  }
+}
 // Seat a rigged figure's legs: thighs forward along the seat, shins down, whatever way this rig's
 // leg bones happen to be turned (aimed in the figure's own space, like the arms). on = false: stand.
 export function seatLegs(P, on = true) {
@@ -192,6 +221,7 @@ function poseRig(P, t, dt) {
     _fore.set(0, -1, 0.42 * s - 0.55 * lift).normalize().transformDirection(P.inner.matrixWorld);
     aimBone(low, foot, _fore, 1);
   });
+  if (P.ik && !P.sitting) solveIK(P, dt);
   // Head: turn toward whatever they're looking at (P.look), within what a neck can do
   lookHead(P, dt);
   // the "bob" for cheering and walking
