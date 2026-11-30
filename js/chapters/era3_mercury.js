@@ -228,9 +228,9 @@ export default class Mercury extends Chapter3 {
     // the periscope screen: dark until you look, then the Earth from 187 km up
     this.scope = panelLamp(0.12, 0.12, { text: '', col: '#101418' });
     this.scopeTex = canvasTex(256, 256, (c, w, h) => drawScope(c, w, h, 0));
-    this.scopeImg = new THREE.Mesh(new THREE.CircleGeometry(0.058, 32), new THREE.MeshBasicMaterial({ map: this.scopeTex, transparent: true, opacity: 0, toneMapped: false }));
+    this.scopeImg = new THREE.Mesh(new THREE.CircleGeometry(0.079, 40), new THREE.MeshBasicMaterial({ map: this.scopeTex, transparent: true, opacity: 0, toneMapped: false }));
     C.overlay('periscope', this.scopeImg);
-    this.scopeIt = this.touchable('scope', () => this.C.spot('periscope'), { hint: 'Look through the periscope: touch its round screen in the middle of the panel (TRIGGER)', deskHint: 'Click the round periscope screen', r: 0.22 });
+    this.scopeIt = this.touchable('scope', () => this.C.spot('periscope'), { hint: 'Look through the periscope: touch the big round hooded screen, low in the middle of the panel (TRIGGER)', deskHint: 'Click the big round periscope screen', r: 0.22 });
     // ...and what you see when you put your eye to it: a big round view straight down, the real Earth below
     // (drawn by a second camera under the capsule), with the periscope's cross-hairs and its dark eyepiece ring
     { const rt = this.scopeRT = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: true }); rt.texture.colorSpace = THREE.SRGBColorSpace;
@@ -312,16 +312,16 @@ export default class Mercury extends Chapter3 {
     // the mission clock
     if (this.missionClock != null) { this.missionClock += dt * (s.space ? 12 : 1) * this.F; const T = this.missionClock, hh = Math.floor(T / 3600), mm = Math.floor(T / 60) % 60, ss = Math.floor(T % 60); this.clock.userData.set(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, '#200800', true); }
     // the periscope: the big round view swings up in front of your eyes, drawn fresh by the camera under the capsule
-    this.scopeK = damp(this.scopeK || 0, s.scope ? 1 : 0, 3, dt); this.scopeImg.material.opacity = this.scopeK;
+    this.scopeK = damp(this.scopeK || 0, s.scope ? 1 : 0, 3, dt); this.scopeImg.material.opacity = Math.max(this.scopeK, SP.on ? 0.9 : 0);   // in space its screen is live all the time
     { const V2 = this.scopeView, G = this.G;
       if (s.scope && !V2.visible) { G.camera.getWorldPosition(_a); V2.position.copy(_a).add(V(0, -0.03, -0.4)); V2.parent.worldToLocal(V2.position); }
       V2.visible = this.scopeK > 0.02; V2.scale.setScalar(Math.max(0.001, ease(this.scopeK)));
-      if (V2.visible && SP.on && (this.scopeN = (this.scopeN || 0) + 1) % 2 === 0) {
+      if (SP.on && (this.scopeN = (this.scopeN || 0) + 1) % (V2.visible ? 2 : 8) === 0) {
         const R = G.renderer, cam = this.scopeCam, xr = R.xr.enabled, tgt = R.getRenderTarget(), grp = C.group;
         SP.earth.getWorldPosition(_b); cam.position.set(0, 1.6, 0); cam.up.set(0, 0, -1); cam.lookAt(_b); cam.updateMatrixWorld(true);
         const keep = this.scopeSun || (this.scopeSun = new THREE.Vector3()); keep.copy(SP.sunDir);
         SP.sunDir.copy(cam.position).sub(_b).normalize().add(V(0.8, 0, 0.6)).normalize(); SP.atmoU.sun.value.copy(SP.sunDir);   // mid-morning light on the ground straight below
-        grp.visible = false; R.xr.enabled = false; R.setRenderTarget(this.scopeRT); R.clear(); R.render(G.scene, cam); R.setRenderTarget(tgt); R.xr.enabled = xr; grp.visible = true;
+        const was = V2.visible; grp.visible = false; V2.visible = false; R.xr.enabled = false; R.setRenderTarget(this.scopeRT); R.clear(); R.render(G.scene, cam); R.setRenderTarget(tgt); R.xr.enabled = xr; grp.visible = true; V2.visible = was;
         SP.sunDir.copy(keep); SP.atmoU.sun.value.copy(keep);
       } }
     C.lights(true, s.shaking ? 0.85 + 0.15 * Math.sin(t * 29) : 1);
