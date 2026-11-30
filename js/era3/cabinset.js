@@ -20,3 +20,10 @@ export function cabinPiece(name) {
   const P = PIECE.get(name); if (!P) return null;
   const m = new THREE.Mesh(P.g, P.mat); m.name = 'cabin_' + name; return m;
 }
+
+// Instrument panels with real depth (tools/blender/panels.py → models/sets/panels.glb): the panel's picture on
+// raised bezels, sunk dials, knobs and switch levers. panelRelief('vostok') → { face, glass } geometries or null.
+const PAN = new URLSearchParams(location.search).has('noset') ? null : await loadGLB('sets/panels.glb').catch(() => null);
+const RELIEF = new Map();
+if (PAN) PAN.scene.traverse((o) => { if (o.isMesh) RELIEF.set(o.name, o.geometry); });
+export function panelRelief(name) { const face = RELIEF.get('panel_' + name); return face ? { face, glass: RELIEF.get('glass_' + name) || null } : null; }
