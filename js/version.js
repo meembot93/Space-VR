@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 114;
-export const CHANGES = ['Riveted window frames', 'Greyer capsule walls', 'Apollo console pedestal', 'Brass clamps on Vostok window'];
+export const VERSION = 115;
+export const CHANGES = ['Cabin interiors built in Blender', 'Consoles mounted in bulkheads', 'Quilted Vostok lining'];

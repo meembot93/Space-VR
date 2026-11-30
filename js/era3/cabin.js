@@ -462,7 +462,7 @@ export function cabin(kind, opts = {}) {
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
   } else if (kind === 'apollo') {
@@ -473,10 +473,10 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
-    { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal(panelCol, 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
+    { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal('#6c716d', 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.46), pm); foot.position.set(0, EYE - 0.57, -0.98); foot.rotation.x = -0.42; inner.add(foot); }
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {
