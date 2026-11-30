@@ -119,17 +119,119 @@ class Build:
             prev = (loop, z, 0.6 + 0.4 * f)
         self.cap(prev[0], prev[1], self.ring(cx, cy, 2, n), 1.0)
 
+    # ---- hardware (cfg "hw": true): solid parts in their own colours, lit by the cabin's lamp, standing well
+    # proud of the picture: chrome switch levers on steel nuts between wicket guards, black bezels and knobs.
+    # They go in a second mesh (hw_<name>, vertex colours only, no picture). ----
+    CHROME, STEEL, BLACK, GREY, WHITE = (0.80, 0.81, 0.83), (0.46, 0.47, 0.49), (0.03, 0.03, 0.035), (0.20, 0.21, 0.22), (0.88, 0.88, 0.84)
+
+    def hq(self, pts, col, centre, smooth=False):
+        P = [self.pos(*p) for p in pts]; n = (P[1] - P[0]).cross(P[2] - P[0])
+        if n.length < 1e-12 and len(P) > 3: n = (P[2] - P[0]).cross(P[3] - P[0])
+        m = sum(P, Vector()) / len(P) - self.pos(*centre)
+        if n.dot(m) < 0: P = P[::-1]
+        self.hwf.append((P, col, smooth))
+
+    def htube(self, rings, col, cap=True):
+        """rings: [((x, y), r_px, z_mm)] along a stick; a smooth tube through them, closed at the far end."""
+        n = 10; loops = [[(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n), z) for i in range(n)] for c, r, z in rings]
+        for a, b, ra, rb in zip(loops, loops[1:], rings, rings[1:]):
+            mid = ((ra[0][0] + rb[0][0]) / 2, (ra[0][1] + rb[0][1]) / 2, (ra[2] + rb[2]) / 2)
+            for i in range(n):
+                j = (i + 1) % n; self.hq([a[i], a[j], b[j], b[i]], col, mid, True)
+        if cap: c, r, z = rings[-1]; self.hq(loops[-1], col, (c[0], c[1], z - 1.0), True)
+
+    def hlever(self, x, y, r, z0, length, deg, tilt=24):
+        ppm = self.c['W'] / (self.c['w'] * 1000); d = math.radians(deg); t = math.radians(tilt)
+        ax = (math.sin(t) * math.cos(d) * ppm, math.sin(t) * math.sin(d) * ppm, math.cos(t))
+        at = lambda L: ((x + ax[0] * L, y + ax[1] * L), z0 + ax[2] * L)
+        prof = ((0, 0.62), (0.55, 0.8), (0.82, 1.0), (0.93, 0.92), (1.0, 0.5))
+        self.htube([(at(length * f)[0], r * k, at(length * f)[1]) for f, k in prof], self.CHROME)
+
+    def hnut(self, x, y, r, z0, mm, col=None, n=6):
+        col = col or self.STEEL; lo = self.ring(x, y, r, n, a0=math.pi / 6); hi = self.ring(x, y, r * 0.88, n, a0=math.pi / 6)
+        for i in range(n):
+            j = (i + 1) % n; self.hq([(*lo[i], z0), (*lo[j], z0), (*hi[j], z0 + mm), (*hi[i], z0 + mm)], col, (x, y, z0 + mm / 2))
+        self.hq([(*p, z0 + mm) for p in hi], col, (x, y, z0))
+
+    def hguard(self, x, y, r, z0, deg, high):
+        """The two wicket guards either side of an Apollo switch: thin steel hoops along the lever's throw."""
+        ppm = self.c['W'] / (self.c['w'] * 1000); d = math.radians(deg); ux, uy = math.cos(d), math.sin(d); vx, vy = -uy, ux
+        hw = 0.7 * ppm; path = ((-1.7, 0.0), (-1.7, 0.72), (-1.05, 1.0), (1.05, 1.0), (1.7, 0.72), (1.7, 0.0))
+        for side in (-1, 1):
+            ox, oy = x + vx * side * r * 1.75, y + vy * side * r * 1.75; cen = (ox, oy, z0 + high * 0.35)
+            def pt(a, zz, k, lat): return (ox + ux * a * r * k + vx * lat, oy + uy * a * r * k + vy * lat, z0 + zz * high * (k if zz else 1) - (0 if zz else 0.3))
+            for (a0, zz0), (a1, zz1) in zip(path, path[1:]):
+                o0, o1, i0, i1 = (lambda lat: pt(a0, zz0, 1, lat)), (lambda lat: pt(a1, zz1, 1, lat)), (lambda lat: pt(a0, zz0, 0.8, lat)), (lambda lat: pt(a1, zz1, 0.8, lat))
+                self.hq([o0(-hw), o0(hw), o1(hw), o1(-hw)], self.STEEL, cen)
+                for lat in (-hw, hw): self.hq([o0(lat), o1(lat), i1(lat), i0(lat)], self.STEEL, (cen[0] - vx * lat * 9, cen[1] - vy * lat * 9, cen[2]))
+                mid = [(o0(0)[i] + o1(0)[i]) / 2 for i in range(3)]; far = tuple(2 * mid[i] - cen[i] for i in range(3))
+                self.hq([i0(-hw), i0(hw), i1(hw), i1(-hw)], self.GREY, far)
+
+    def hbezel(self, x, y, ro, ri, z0, mm, ry=1.0, n=40):
+        """A black anodised ring round a dial, with a chamfer down to the glass."""
+        R = lambda r: self.ring(x, y, r, n, ry=ry); o, t, c = R(ro * 1.04), R(ro * 0.99), R(ri * 1.0); cen = (x, y, z0 + mm * 0.5)
+        for i in range(n):
+            j = (i + 1) % n
+            m1 = R(ro * 0.9)
+            self.hq([(*o[i], z0), (*o[j], z0), (*t[j], z0 + mm), (*t[i], z0 + mm)], (0.13, 0.135, 0.14), cen, True)
+            self.hq([(*t[i], z0 + mm), (*t[j], z0 + mm), (*m1[j], z0 + mm), (*m1[i], z0 + mm)], (0.3, 0.3, 0.31), (x, y, z0 - 20))
+            self.hq([(*m1[i], z0 + mm), (*m1[j], z0 + mm), (*c[j], z0 + mm * 0.72), (*c[i], z0 + mm * 0.72)], self.BLACK, (x, y, z0 - 20))
+
+    def hknob(self, x, y, r, z0, mm):
+        """A black instrument knob: a skirt, a fluted barrel and a white pointer bar across its top."""
+        n = 24; cen = (x, y, z0 + mm / 2)
+        prof = ((1.25, 0.0), (1.22, 0.14), (1.0, 0.22), (0.96, 0.95), (0.8, 1.0))
+        loops = [[(x + r * k * (1.0 if (i % 2 or f < 0.2) else 0.955) * math.cos(2 * math.pi * i / n), y + r * k * (1.0 if (i % 2 or f < 0.2) else 0.955) * math.sin(2 * math.pi * i / n), z0 + mm * f) for i in range(n)] for k, f in prof]
+        for a, b in zip(loops, loops[1:]):
+            for i in range(n):
+                j = (i + 1) % n; self.hq([a[i], a[j], b[j], b[i]], self.BLACK, cen, False)
+        self.hq(loops[-1], self.BLACK, (x, y, z0))
+        w = r * 0.14; bar = [(x - w, y - r * 0.78), (x + w, y - r * 0.78), (x + w, y + r * 0.2), (x - w, y + r * 0.2)]
+        self.hq([(*p, z0 + mm + 0.25) for p in bar], self.WHITE, (x, y, z0))
+
+    # soft drop shadows on the plate (mesh shadow_<name>: black, alpha in the vertex colour): light from upper left
+    def shadow_ring(self, x, y, r, high, z0=0.0, ry=1.0, n=20, fill=True):
+        ppm = self.c['W'] / (self.c['w'] * 1000); d = high * 0.45 * ppm; ox, oy = x + d * 0.5, y + d * 0.8; z = z0 + 0.25
+        a, b, cc = self.ring(ox, oy, r * 0.9, n, ry=ry), self.ring(ox, oy, r + d * 0.9, n, ry=ry), (ox, oy)
+        if fill: self.shf.append(([(*p, z) for p in a], [0.55] * n))
+        for i in range(n):
+            j = (i + 1) % n; self.shf.append(([(*a[i], z), (*a[j], z), (*b[j], z), (*b[i], z)], [0.55, 0.55, 0.0, 0.0]))
+
+    def shadow_box(self, x0, y0, x1, y1, high, z0=0.0):
+        ppm = self.c['W'] / (self.c['w'] * 1000); d = high * 0.5 * ppm; z = z0 + 0.2
+        ix0, iy0, ix1, iy1 = x0 + d * 0.3, y0 + d * 0.3, x1 + d * 0.5, y1 + d * 0.8; g = d * 0.9
+        inner = [(ix0, iy0), (ix1, iy0), (ix1, iy1), (ix0, iy1)]; outer = [(ix0 - g, iy0 - g), (ix1 + g, iy0 - g), (ix1 + g, iy1 + g), (ix0 - g, iy1 + g)]
+        self.shf.append(([(*p, z) for p in inner], [0.5] * 4))
+        for i in range(4):
+            j = (i + 1) % 4; self.shf.append(([(*inner[i], z), (*inner[j], z), (*outer[j], z), (*outer[i], z)], [0.5, 0.5, 0.0, 0.0]))
+
+    def hscrew(self, x, y, r, z0):
+        lo, hi = self.ring(x, y, r, 8), self.ring(x, y, r * 0.6, 8)
+        for i in range(8):
+            j = (i + 1) % 8; self.hq([(*lo[i], z0), (*lo[j], z0), (*hi[j], z0 + 1.1), (*hi[i], z0 + 1.1)], self.STEEL, (x, y, z0), True)
+        self.hq([(*p, z0 + 1.1) for p in hi], self.GREY, (x, y, z0))
+
     def build(self):
-        c = self.c; self.glass = []
+        c = self.c; self.glass = []; self.hwf = []; self.shf = []; HW = bool(c.get('hw')); B = c.get('boost', 1.0)
         W, H = c['W'], c['H']
         plate = [(p[0], p[1]) for p in c['outline']] if c.get('outline') else [(0, 0), (W, 0), (W, H), (0, H)]
         self.cap([tuple(p) for p in plate], 0.0, [tuple(p) for p in plate], 1.0)
         k = c.get('scale', 1.0)   # (a list measured on a scaled-down view of the picture)
         P = lambda pts: [(p[0] * k, p[1] * k) for p in pts]
         for part in c['parts']:
-            kind, *a = part; o = a.pop() if isinstance(a[-1], dict) else {}; z = o.get('z', 0.0)
+            kind, *a = part; o = a.pop() if isinstance(a[-1], dict) else {}; z = 0.0 if HW else o.get('z', 0.0)
             src = [v * k for v in o['src']] if 'src' in o else None
-            if kind == 'bezel': self.bezel(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], z0=z, ry=o.get('ry', 1.0), glass=o.get('glass', True))
+            if HW and kind == 'bezel':
+                mm = max(13.0, a[4] * B); self.shadow_ring(a[0] * k, a[1] * k, a[2] * k * 1.04, mm, 0.0, o.get('ry', 1.0), n=40, fill=False); self.bezel(a[0] * k, a[1] * k, a[2] * k, a[3] * k, mm, z0=z, ry=o.get('ry', 1.0), glass=o.get('glass', True))
+                self.hbezel(a[0] * k, a[1] * k, a[2] * k, a[3] * k, z, mm + 0.6, ry=o.get('ry', 1.0))
+            elif HW and kind == 'screw': self.hscrew(a[0] * k, a[1] * k, a[2] * k, z)
+            elif HW and kind == 'knob' and not o.get('flat'): self.hknob(a[0] * k, a[1] * k, a[2] * k * 0.9, z, max(9.0, a[3] * B))
+            elif HW and kind == 'toggle':
+                x, y, r, mm, deg = a[0] * k, a[1] * k, a[2] * k, max(19.0, a[3] * B), a[4]
+                self.shadow_ring(x, y, r * 1.1, 8.0, z); self.shadow_ring(x + math.cos(math.radians(deg)) * r * 1.2 + r * 0.5, y + math.sin(math.radians(deg)) * r * 1.2 + r * 0.9, r * 0.5, 14.0, z)
+                self.hnut(x, y, r, z, 3.2); self.hlever(x, y, r * o.get('thick', 0.42) * 1.45, z + 3.2, mm, deg, o.get('tilt', 24))
+                if c.get('guards') and o.get('guard', True): self.hguard(x, y, r, z, deg if abs(math.sin(math.radians(deg))) > 0.5 else 90, mm * 0.8)
+            elif kind == 'bezel': self.bezel(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], z0=z, ry=o.get('ry', 1.0), glass=o.get('glass', True))
             elif kind == 'disc': self.cyl(a[0] * k, a[1] * k, a[2] * k, z, z + a[3], n=40, taper=0.985)
             elif kind == 'screw': self.cyl(a[0] * k, a[1] * k, a[2] * k, z, z + 1.3, n=10, taper=0.7)
             elif kind == 'knob':
@@ -139,9 +241,11 @@ class Build:
                 x, y, r, mm, deg = a[0] * k, a[1] * k, a[2] * k, a[3], a[4]
                 if o.get('nut', True): self.cyl(x, y, r, z, z + 2.5, src=src, n=6 if o.get('hex', True) else 16, taper=0.9)
                 self.lever(x, y, r * o.get('thick', 0.42), z + (2.5 if o.get('nut', True) else 0), mm, deg, o.get('tilt', 24))
-            elif kind == 'slab': self.slab(P(a[0]), a[1], z)
-            elif kind == 'rrect': self.rrect(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4] * k, a[5], z0=z)
-            elif kind == 'grid': self.grid(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], [[v * k for v in h] for h in a[5]], z0=z, floor=o.get('floor', 1.0))
+            elif kind == 'slab': self.slab(P(a[0]), a[1] * (B if HW else 1), z)
+            elif HW and kind == 'rrect':
+                x0, y0, x1, y1 = (a[i] * k for i in range(4)); mm = a[5] * B; self.rrect(x0, y0, x1, y1, a[4] * k, mm, z0=z)
+            elif kind == 'rrect': self.rrect(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4] * k, a[5] * (B if HW else 1), z0=z)
+            elif kind == 'grid': self.grid(a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4] * (B if HW else 1), [[v * k for v in h] for h in a[5]], z0=z, floor=o.get('floor', 1.0))
             else: raise ValueError(kind)
         return self
 
@@ -169,7 +273,8 @@ class Build:
         return ob, len(me.polygons)
 
     def objects(self, name):
-        a, n = self.mesh('panel_' + name, self.faces)
+        n = 0
+        if not self.c.get('hw'): a, n = self.mesh('panel_' + name, self.faces)   # (a hardware panel keeps the game's plain face)
         gf = []
         for x, y, r, z, ry in self.glass:
             lp = self.ring(x, y, r, 24, ry=ry); gf.append(([(*p, z) for p in lp], lp, [1.0] * 24, False))
@@ -181,7 +286,34 @@ class Build:
             fixed.append((pts, uvs, cols, s))
         m = 0
         if fixed: b, m = self.mesh('glass_' + name, fixed)
-        print(f'{name}: {n} tris + {m} glass')
+        h = 0
+        if self.hwf:
+            bm = bmesh.new(); cl = bm.loops.layers.color.new('Col')
+            for P, col, smooth in self.hwf:
+                try: f = bm.faces.new([bm.verts.new(p) for p in P])
+                except ValueError: continue
+                f.smooth = smooth
+                for lp in f.loops: lp[cl] = (*col, 1.0)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            me = bpy.data.meshes.new('hw_' + name); bm.to_mesh(me); bm.free(); h = len(me.polygons)
+            ca = me.color_attributes.get('Col'); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = list(me.color_attributes).index(ca)
+            ob = bpy.data.objects.new('hw_' + name, me); bpy.context.scene.collection.objects.link(ob)
+            mat = bpy.data.materials.new('hw_' + name); mat.use_nodes = True; me.materials.append(mat)
+        if self.shf:
+            bm = bmesh.new(); cl = bm.loops.layers.color.new('Col')
+            for pts, al in self.shf:
+                P = [self.pos(*p) for p in pts]
+                if (P[1] - P[0]).cross(P[2] - P[0]).y > 0: P, al = P[::-1], al[::-1]
+                try: f = bm.faces.new([bm.verts.new(p) for p in P])
+                except ValueError: continue
+                for lp, a in zip(f.loops, al): lp[cl] = (0.0, 0.0, 0.0, a)
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            me = bpy.data.meshes.new('shadow_' + name); bm.to_mesh(me); bm.free()
+            ca = me.color_attributes.get('Col'); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = list(me.color_attributes).index(ca)
+            ob = bpy.data.objects.new('shadow_' + name, me); bpy.context.scene.collection.objects.link(ob)
+            mat = bpy.data.materials.new('shadow_' + name); mat.use_nodes = True; me.materials.append(mat)
+        print(f'{name}: {n} tris + {m} glass + {h} hardware')
 
 
 for path in sorted(glob.glob(os.path.join(HERE, 'panels', '*.json'))):

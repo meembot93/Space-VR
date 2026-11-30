@@ -26,4 +26,4 @@ export function cabinPiece(name) {
 const PAN = new URLSearchParams(location.search).has('noset') ? null : await loadGLB('sets/panels.glb').catch(() => null);
 const RELIEF = new Map();
 if (PAN) PAN.scene.traverse((o) => { if (o.isMesh) RELIEF.set(o.name, o.geometry); });
-export function panelRelief(name) { const face = RELIEF.get('panel_' + name); return face ? { face, glass: RELIEF.get('glass_' + name) || null } : null; }
+export function panelRelief(name) { const face = RELIEF.get('panel_' + name) || null; return face || RELIEF.get('hw_' + name) ? { face, glass: RELIEF.get('glass_' + name) || null, hw: RELIEF.get('hw_' + name) || null, shadow: RELIEF.get('shadow_' + name) || null } : null; }

@@ -137,7 +137,14 @@ export function panelMesh(w, h, opts = {}) {
   // opts.relief: the Blender-built face with real depth (same picture; bezels, knobs, levers stand out of it)
   const rel = opts.relief && panelRelief(opts.relief);
   if (rel) {
-    mesh.geometry = rel.face; mesh.material.vertexColors = true;
+    // (a panel with solid hardware keeps its plain face under it: the hardware and its shadows carry the depth, and
+    // the Blender face of the wide curved Apollo console did not sit on the console: it hung in front of it, hid
+    // every solid part and filled the view, which is the "huge flat picture" of v116)
+    if (!rel.hw) { mesh.geometry = rel.face; mesh.material.vertexColors = true; }
+    // (Gemini, Apollo: the switch levers, their guards, the knobs and the dial bezels are solid parts in their own
+    // colours, chrome and black, lit by the cabin's lamp)
+    if (rel.hw) { const hm = new THREE.Mesh(rel.hw, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.36, envMapIntensity: 1.1 })); group.add(hm); group.userData.hw = hm; }
+    if (rel.shadow) { const sm = new THREE.Mesh(rel.shadow, new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); sm.renderOrder = 1; group.add(sm); }
     if (rel.glass) { const gl = new THREE.Mesh(rel.glass, new THREE.MeshStandardMaterial({ color: 0xe8f0f4, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0, depthWrite: false })); gl.renderOrder = 2; group.add(gl); }
   }
   // a back box so it has depth
@@ -197,6 +204,21 @@ export function panelMesh(w, h, opts = {}) {
   for (const [k, [u, v]] of Object.entries(info.spots)) { const x = (u - 0.5) * w, [bx, bz] = bend(x); spots[k] = new THREE.Vector3(bx, (v - 0.5) * h, bz + 0.01); }
   // a place on the panel's face: u, v 0..1 across and up; returns { pos, ry } (ry: the face's turn there)
   const at = (u, v, lift = 0.01) => { const x = (u - 0.5) * w, [bx, bz] = bend(x); return { pos: new THREE.Vector3(bx, (v - 0.5) * h, bz + lift), ry: curve ? -x / curve : 0 }; };
+  // The attitude ball ("8-ball"): a real ball turning in its housing behind a glass, not a painted disc
+  if (rel?.hw) for (const sp of opts.special || []) if (sp.kind === 'fdai') {
+    const r = sp.s * w * 0.4, R = r / 0.835, A = at(sp.u, sp.v, 0), B = new THREE.Group(); B.position.copy(A.pos); B.rotation.y = A.ry; group.add(B);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ map: ballTex(), roughness: 0.55, metalness: 0.05 })); ball.position.z = -R * 0.55; B.add(ball);
+    const t0 = Math.random() * 20; ball.onBeforeRender = () => { const t = performance.now() / 1000 + t0; ball.rotation.set(Math.sin(t * 0.21) * 0.18 + (ball.userData.pitch || 0), Math.sin(t * 0.13) * 0.3 + (ball.userData.yaw || 0), Math.sin(t * 0.17) * 0.12 + (ball.userData.roll || 0)); };
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.45, metalness: 0.5 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.04, r * 0.11, 10, 44), dark); ring.position.z = r * 0.1; B.add(ring);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.28, R * 0.42, 36, 1, true), dark); cup.rotation.x = Math.PI / 2; cup.position.z = R * 0.0; B.add(cup);
+    const lip = new THREE.Mesh(new THREE.RingGeometry(r * 1.0, r * 1.2, 36), dark); lip.position.z = R * 0.21; B.add(lip);
+    const or = new THREE.MeshBasicMaterial({ color: 0xf0a020, toneMapped: false });
+    for (const sx of [-1, 1]) { const wg = new THREE.Mesh(new THREE.BoxGeometry(r * 0.42, r * 0.05, r * 0.02), or); wg.position.set(sx * r * 0.42, 0, R * 0.47); B.add(wg); }
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(r * 0.07, r * 0.07, r * 0.02), or); dot.position.z = R * 0.47; B.add(dot);
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(r * 1.02, 36), new THREE.MeshStandardMaterial({ color: 0xe8f0f4, transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false })); gl.position.z = R * 0.5; gl.renderOrder = 2; B.add(gl);
+    (group.userData.balls ||= []).push(ball);
+  }
   // The console the panel is part of. A panel on its own is a card hanging in the cabin; the real ones are the
   // face of a console that runs out to the hull: side consoles sweeping back from its edges, an apron below, a
   // glare shield above. skirt: { side: [out, back], bottom: [out, back], top: [out, back] } in metres (out = away
@@ -479,7 +501,7 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', relief: 'apollo', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', relief: 'apollo', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.196, v: 0.474, s: 0.1, kind: 'fdai' }, { name: 'fdai2', u: 0.348, v: 0.642, s: 0.074, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
     { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal('#6c716d', 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
@@ -608,6 +630,18 @@ function lmRoom(panelCol) {
 }
 
 // A small glowing text/lamp that sits on a panel (timer digits, the master alarm): set(text, col, on)
+// the attitude ball's skin: pale sky half over a black ground half, pitch lines every 10 degrees, numbered
+let _ballTex = null;
+function ballTex() {
+  return _ballTex ||= canvasTex(1024, 512, (c, w, h) => {
+    c.fillStyle = '#d8d6ca'; c.fillRect(0, 0, w, h / 2); c.fillStyle = '#141414'; c.fillRect(0, h / 2, w, h / 2);
+    c.fillStyle = '#b02a20'; c.fillRect(0, h / 2 - 2, w, 4);
+    c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let d = -80; d <= 80; d += 10) { if (!d) continue; const y = h / 2 - d / 180 * h; c.fillStyle = d > 0 ? '#1a1a1a' : '#e8e6da';
+      for (let x = 0; x < w; x += w / 12) { c.fillRect(x + 22, y - 1, w / 12 - 44, 2); c.fillText(String(Math.abs(d)), x + 10, y); } }
+    for (let x = 0; x < w; x += w / 12) { c.fillStyle = '#1a1a1a'; c.fillRect(x - 1, 20, 2, h / 2 - 20); c.fillStyle = '#e8e6da'; c.fillRect(x - 1, h / 2, 2, h / 2 - 20); }
+  });
+}
 export function panelLamp(w = 0.12, h = 0.04, { text = '', col = '#ff3020', font = 'bold 44px sans-serif', mono = false } = {}) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;

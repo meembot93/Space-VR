@@ -102,7 +102,9 @@ export class Chapter3 {
   async musicOut(D, max = 45, tail = 0.6) {
     if (this.fast) return; const M = this.G.music, t0 = this.G.t;
     await D.wait(0.3);   // (the piece may only just have been asked for)
-    while (M?.stingCur && this.G.t < M.stingCur.until + tail && this.G.t - t0 < max) await D.wait(0.25);
+    // (a chapter's own piece is M.cur and ends at .end; a one-off sting is M.stingCur and ends at .until)
+    const left = () => Math.max(M?.stingCur ? M.stingCur.until - this.G.t : -9, M?.cur && !M.cur.hold ? (M.cur.end ?? this.G.t + 1) - this.G.t : -9);
+    while (left() + tail > 0 && this.G.t - t0 < max) await D.wait(0.25);
   }
 
   // ---------- Hands-on moments (Adults), played by themselves in Kids mode ----------
