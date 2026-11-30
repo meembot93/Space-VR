@@ -10,3 +10,7 @@ Real photos of the real panels, cut out and straightened for the cabins (js/era3
 | lm.jpg | Apollo 15 Lunar Module main panel before launch | https://commons.wikimedia.org/wiki/File:Interior_of_Apollo_15_lunar_module_(prior_to_launch).jpg | NASA | Public domain |
 
 Gemini and Soyuz keep their painted panels: no straight-on, freely usable photo of either was found.
+
+## v113: panels from Meem's pictures
+
+`vostok2.webp`, `mercury2.webp`, `gemini2.webp`, `apollo2.webp`: cut and straightened from four pictures Meem made (an image generator run over screenshots of our own cabins) and supplied on 2026-11-30. The cabins use these now; the earlier photos stay for the hatch views (`vostok.webp`, `mercury.webp`) and the Lunar Module (`lm.jpg`).

@@ -97,6 +97,21 @@ function dial(g, x, y, R, r, ink, word) {
 }
 function shade(hex, d) { const n = parseInt(hex.slice(1), 16); const c = (s) => Math.max(0, Math.min(255, ((n >> s) & 255) + d)); return `rgb(${c(16)},${c(8)},${c(0)})`; }
 
+// riveted console metal (the sides of a console: rolled edge, seams, rivets, cover plates, breakers); tiles
+function consoleMetal(base, seed) {
+  const r = rng(seed);
+  const st = canvasTex(512, 512, (g) => {
+    g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * 512, r() * 512, 3, 1); }
+    const rivet = (x, y) => { g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(x + 1, y + 1.5, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.arc(x - 0.5, y - 0.5, 2.3, 0, 7); g.fill(); };
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, 512, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 10, 512, 4);
+    for (let x = 16; x < 512; x += 32) { rivet(x, 26); rivet(x, 492); }
+    for (const x of [0, 256]) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x, 0, 3, 512); g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x + 3, 0, 2, 512); for (let y = 48; y < 480; y += 36) { rivet(x + 16, y); rivet(x + 244, y); } }
+    for (const x of [40, 296]) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 84, 170, 90); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, 80, 170, 90); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 2; g.strokeRect(x, 80, 170, 90); for (const [bx, by] of [[8, 8], [162, 8], [8, 82], [162, 82]]) rivet(x + bx, 80 + by);
+      for (let k = 0; k < 6; k++) { g.fillStyle = '#141414'; g.beginPath(); g.arc(x + 18 + k * 27, 250, 8, 0, 7); g.fill(); g.fillStyle = '#8f9193'; g.beginPath(); g.arc(x + 18 + k * 27, 249, 4.5, 0, 7); g.fill(); } }
+  });
+  st.wrapS = st.wrapT = THREE.RepeatWrapping; st.anisotropy = 8; return st;
+}
 // A flat (or curved) panel with painted face and 3D toggle levers. w, h metres; curve: radius of
 // the arc it bends round (0 = flat). Returns { mesh, group, spots: { name: local Vector3 } }
 export function panelMesh(w, h, opts = {}) {
@@ -105,7 +120,14 @@ export function panelMesh(w, h, opts = {}) {
   const tex = canvasTex(PX, PY, (g) => { info = paintPanel(g, PX, PY, opts); });
   tex.anisotropy = 8;
   const curve = opts.curve || 0;
-  const geo = new THREE.PlaneGeometry(w, h, curve ? 24 : 1, 1);
+  // outline: [[u, v], ...] round the face (flat panels): the face is cut to that shape and is the front of a
+  // solid console body `depth` metres deep (riveted sides), so it reads as a built-in console, not a card
+  let geo;
+  if (opts.outline) {
+    const sh = new THREE.Shape(opts.outline.map(([u, v]) => new THREE.Vector2((u - 0.5) * w, (v - 0.5) * h)));
+    geo = new THREE.ShapeGeometry(sh); const p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  } else geo = new THREE.PlaneGeometry(w, h, curve ? 24 : 1, 1);
   const bend = (x) => (curve ? [Math.sin(x / curve) * curve, curve - Math.cos(x / curve) * curve] : [x, 0]);
   if (curve) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const [bx, bz] = bend(p.getX(i)); p.setX(i, bx); p.setZ(i, bz); } geo.computeVertexNormals(); }
   const group = new THREE.Group();
@@ -113,7 +135,13 @@ export function panelMesh(w, h, opts = {}) {
   group.add(mesh);
   // a back box so it has depth
   const back = new THREE.Mesh(new THREE.BoxGeometry(w * 1.01, h * 1.01, 0.08), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8 }));
-  back.position.z = -0.045 + (curve ? bend(0)[1] : 0); if (!curve) group.add(back);
+  back.position.z = -0.045 + (curve ? bend(0)[1] : 0); if (!curve && !opts.outline) group.add(back);
+  if (opts.outline) {
+    const D = opts.depth || 0.3, O = opts.outline, pos = [], uv = [], idx = []; let run = 0;
+    for (let i = 0; i <= O.length; i++) { const [u, v] = O[i % O.length], [pu, pv] = O[(i + O.length - 1) % O.length]; if (i) run += Math.hypot((u - pu) * w, (v - pv) * h); const x = (u - 0.5) * w, y = (v - 0.5) * h; pos.push(x, y, 0, x * 1.04, y * 1.04, -D); uv.push(run / 0.5, 0, run / 0.5, D / 0.5); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setIndex(idx); sg.computeVertexNormals();
+    group.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: consoleMetal(opts.skirtCol || opts.base || '#3a3c3e', (opts.seed || 1) + 900), roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide })));
+  }
   // the levers
   const T = info.toggles.slice(0, 260);
   if (T.length) {
@@ -147,6 +175,12 @@ export function panelMesh(w, h, opts = {}) {
         g.save(); g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = W * 0.018; g.shadowOffsetY = W * 0.006; g.drawImage(img, ix, iy, W - ix * 2, H - iy * 2); g.restore();
         g.drawImage(img, ix, iy, W - ix * 2, H - iy * 2);
       }
+      // instruments the picture leaves an empty well for (opts.repaint: kinds) are painted back in
+      if (opts.repaint) for (const sp of opts.special || []) if (opts.repaint.includes(sp.kind)) {
+        const x = sp.u * W, y = (1 - sp.v) * H, s = sp.s * H;
+        if (sp.kind === 'fdai') { const gr = g.createLinearGradient(0, y - s, 0, y + s); gr.addColorStop(0, '#dcdad0'); gr.addColorStop(0.5, '#dcdad0'); gr.addColorStop(0.5, '#1c1c1c'); gr.addColorStop(1, '#1c1c1c'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.strokeStyle = '#3a3c3e'; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#f0a020'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - s * 0.55, y); g.lineTo(x - s * 0.15, y); g.moveTo(x + s * 0.15, y); g.lineTo(x + s * 0.55, y); g.stroke(); }
+        else if (sp.kind === 'globe') { const gr = g.createRadialGradient(x - s * 0.3, y - s * 0.3, s * 0.1, x, y, s); gr.addColorStop(0, '#6aa8d8'); gr.addColorStop(1, '#12304e'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.fillStyle = '#4a7a3a'; for (const [dx, dy, rx, ry] of [[-0.3, -0.2, 0.3, 0.4], [0.35, 0.1, 0.28, 0.5], [-0.1, 0.55, 0.2, 0.2]]) { g.beginPath(); g.ellipse(x + dx * s, y + dy * s, rx * s, ry * s, 0.4, 0, 7); g.fill(); } g.strokeStyle = '#b8a060'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, s, 0, 7); g.stroke(); }
+      }
       tex.needsUpdate = true;
       for (const c of group.children) if (c.isInstancedMesh) c.visible = false;   // the photo has its own switches
     };
@@ -172,20 +206,7 @@ export function panelMesh(w, h, opts = {}) {
     const pos = [], uv = [], idx = []; let run = 0;
     ring.forEach(([p, d], i) => { if (i) run += p.distanceTo(ring[i - 1][0]) + (p.distanceTo(ring[i - 1][0]) < 1e-6 ? 0.12 : 0); const q = p.clone().add(d); pos.push(p.x, p.y, p.z - 0.004, q.x, q.y, q.z); uv.push(run / 0.5, 0, run / 0.5, 1); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setIndex(idx); sg.computeVertexNormals();
-    const base = opts.skirtCol || opts.base || '#3a3c3e', r = rng((opts.seed || 1) + 900);
-    const st = canvasTex(512, 512, (g) => {
-      g.fillStyle = base; g.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * 512, r() * 512, 3, 1); }
-      const rivet = (x, y) => { g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(x + 1, y + 1.5, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.arc(x - 0.5, y - 0.5, 2.3, 0, 7); g.fill(); };
-      // a rolled edge where the console meets the panel, seams across it, rivets along both
-      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, 512, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 10, 512, 4);
-      for (let x = 16; x < 512; x += 32) { rivet(x, 26); rivet(x, 492); }
-      for (const x of [0, 256]) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x, 0, 3, 512); g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x + 3, 0, 2, 512); for (let y = 48; y < 480; y += 36) { rivet(x + 16, y); rivet(x + 244, y); } }
-      // a blank cover plate and a row of breakers on each section
-      for (const x of [40, 296]) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 84, 170, 90); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, 80, 170, 90); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 2; g.strokeRect(x, 80, 170, 90); for (const [bx, by] of [[8, 8], [162, 8], [8, 82], [162, 82]]) rivet(x + bx, 80 + by);
-        for (let k = 0; k < 6; k++) { g.fillStyle = '#141414'; g.beginPath(); g.arc(x + 18 + k * 27, 250, 8, 0, 7); g.fill(); g.fillStyle = '#8f9193'; g.beginPath(); g.arc(x + 18 + k * 27, 249, 4.5, 0, 7); g.fill(); } }
-    });
-    st.wrapS = st.wrapT = THREE.RepeatWrapping; st.anisotropy = 8;
+    const st = consoleMetal(opts.skirtCol || opts.base || '#3a3c3e', (opts.seed || 1) + 900);
     const sk = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: st, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide }));
     group.add(sk);
     // a cut-out console (frame: false) gets the same metal behind it, so its notches show structure, not the far wall
@@ -236,11 +257,12 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
     for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * W, r() * H, 2, 2); }
     if (!cables) {
       // quilted padding: diamonds with a stitched seam, each pad swelling a little
-      const D = 64;
+      const D = 128;
       for (let y = 0; y < H + D; y += D) for (let x = 0; x < W + D; x += D) { const ox = (Math.round(y / D) % 2) * D / 2, cx = x + ox, gr = hg.createRadialGradient(cx, y, 0, cx, y, D * 0.62); gr.addColorStop(0, lift(168)); gr.addColorStop(1, lift(104)); hg.fillStyle = gr; hg.beginPath(); hg.moveTo(cx, y - D / 2); hg.lineTo(cx + D / 2, y); hg.lineTo(cx, y + D / 2); hg.lineTo(cx - D / 2, y); hg.fill();
         const g2 = g.createRadialGradient(cx - 8, y - 10, 0, cx, y, D * 0.6); g2.addColorStop(0, 'rgba(255,255,255,0.07)'); g2.addColorStop(1, 'rgba(0,0,0,0.1)'); g.fillStyle = g2; g.fillRect(cx - D / 2, y - D / 2, D, D); }
-      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 2; g.setLineDash([6, 4]);
-      for (let k = -H; k < W + H; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke(); g.beginPath(); g.moveTo(k + H, 0); g.lineTo(k, H); g.stroke(); }
+      hg.strokeStyle = lift(70); hg.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 6; for (let k = -H; k < W + H; k += D) for (const c of [g, hg]) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + H, H); c.stroke(); c.beginPath(); c.moveTo(k + H, 0); c.lineTo(k, H); c.stroke(); }
+      g.strokeStyle = 'rgba(60,54,44,0.5)'; g.lineWidth = 2; g.setLineDash([9, 7]);
+      for (let k = -H; k < W + H; k += D) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke(); g.beginPath(); g.moveTo(k + H, 0); g.lineTo(k, H); g.stroke(); }
       g.setLineDash([]);
     } else {
       // the metal skin: stringers run fore and aft, ring frames go round, rivets both sides of each
@@ -338,8 +360,19 @@ function windowRim(gl, wn) {
 // Returns { keys: [{ n, mesh, press() }], keyLamp, update(dt) }.
 function vostokFittings(inner, P) {
   const k = new Kit(), dark = 0x2a3030, grey = 0x6a7474;
-  k.box(1.05, 0.03, 0.24, dark, [0, EYE - 0.3, -0.76], [0.25, 0, 0]); k.box(1.05, 0.05, 0.03, 0x1a1e1e, [0, EYE - 0.265, -0.645], [0.25, 0, 0]);   // the glare shield
-  for (const sx of [-1, 1]) k.box(0.03, 0.3, 0.3, dark, [sx * 0.47, EYE - 0.47, -0.6], [-0.73, 0, 0]);                                              // the panel's cheeks
+  // the hood the panel sits in: a cast shroud up both sides and over the top, deep enough to shade the dials,
+  // with a rolled lip, and a back plate that closes it to the panel
+  { const w = 0.52, h = 0.406, rx = 0.435, top = h / 2 + 0.035, bot = -h / 2 - 0.03, cr = 0.12, line = [[-rx, bot]];
+    for (let i = 0; i <= 8; i++) { const a = Math.PI - (Math.PI / 2) * i / 8; line.push([-rx + cr + Math.cos(a) * cr, top - cr + Math.sin(a) * cr]); }
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 - (Math.PI / 2) * i / 8; line.push([rx - cr + Math.cos(a) * cr, top - cr + Math.sin(a) * cr]); }
+    line.push([rx, bot]);
+    const pos = [], idx = [], lip = [];
+    line.forEach(([x, y], i) => { const ox = x * 1.07, oy = y * 1.06 + 0.005; pos.push(x, y, -0.03, ox, oy, 0.11); lip.push(new THREE.Vector3(ox, oy, 0.11)); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setIndex(idx); hg.computeVertexNormals();
+    const hm = new THREE.MeshStandardMaterial({ color: 0x3e4644, roughness: 0.9, metalness: 0.1, side: THREE.DoubleSide });
+    P.group.add(new THREE.Mesh(hg, hm));
+    P.group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip), 60, 0.014, 6), new THREE.MeshStandardMaterial({ color: 0x596260, roughness: 0.7, metalness: 0.2 })));
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(rx * 2, top - bot, 0.02), new THREE.MeshStandardMaterial({ color: 0x3c4443, roughness: 0.9 })); bp.position.set(0, (top + bot) / 2, -0.035); P.group.add(bp); }
   // the hand controller by your right hand: a black grip on a stalk
   k.cyl(0.05, 0.06, 0.04, 12, grey, [0.36, EYE - 0.57, -0.3]); k.cyl(0.012, 0.012, 0.13, 8, 0x9a9c9e, [0.36, EYE - 0.5, -0.3]); k.cyl(0.022, 0.018, 0.1, 10, 0x1a1a1a, [0.36, EYE - 0.4, -0.3]); k.ball(0.014, 1, 0xc02818, [0.36, EYE - 0.345, -0.3]);
   // the radio set at your left: a grey box with a dial, knobs and a speaker grille
@@ -385,6 +418,9 @@ function bulkheadTex() {
   }));
 }
 
+// the Mercury dashboard's outline (u, v round the face of textures/panels/mercury2.webp)
+export const MERCURY_OUTLINE = [[0.000, 0.806], [0.013, 0.881], [0.061, 0.932], [0.328, 0.985], [0.347, 1.000], [0.589, 1.000], [0.608, 0.981], [0.844, 0.951], [0.926, 0.872], [0.997, 0.744], [1.000, 0.175], [0.975, 0.072], [0.952, 0.043], [0.761, 0.032], [0.725, 0.000], [0.265, 0.000], [0.237, 0.032], [0.042, 0.040], [0.005, 0.100]];
+
 // ---------- The cabins ----------
 // kind: 'vostok' | 'mercury' | 'gemini' | 'apollo' | 'lm' | 'soyuz'
 // opts: { russian, seat: 'left'|'center'|'right' (Apollo) }
@@ -402,21 +438,21 @@ export function cabin(kind, opts = {}) {
     wins = [{ ang: 0, z: 0.25 - R * Math.cos(Math.PI / 6), w: 0.86, h: 0.86, round: true, cut: true, name: 'front' }, { ang: 180, z: -0.75, w: 0.36, h: 0.36, round: true, cut: true, name: 'vzor' }, { ang: 262, z: -0.2, w: 0.5, h: 0.5, round: true, cut: true, name: 'side' }, { ang: 100, z: -0.15, w: 0.34, h: 0.34, round: true, cut: true, name: 'right' }];
     for (const w of wins) w.cz = 0.25;
     axisY = EYE - 0.1; tilt = -0.227; lockers = 9; legDrop = 0.14;
-    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok.webp', special: [{ name: 'globe', u: 0.275, v: 0.62, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
+    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok2.webp', frame: false, special: [{ name: 'globe', u: 0.26, v: 0.717, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
     P.group.position.set(0, EYE - 0.465, -0.6); P.group.rotation.x = -0.73;
   } else if (kind === 'mercury') {
     // a cone you wear: panel 55 cm away, the trapezoid window above it, the periscope screen
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.66, 0.484, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, curve: 0.9, photo: 'mercury.webp', skirt: { side: [1.5, 0.3], bottom: [1.5, 0.3], top: [0.09, 0.4] }, special: [{ name: 'periscope', u: 0.46, v: 0.28, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.1, v: 0.35, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.55, v: 0.665, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.42, outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
     P.group.position.set(0, EYE - 0.16, -0.52); P.group.rotation.x = -0.25; P.group.rotation.y = Math.PI; P.group.rotation.y = 0;
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.18, v: 0.5, s: 0.1, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.8, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.82, v: 0.5, s: 0.1, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
   } else if (kind === 'apollo') {
@@ -427,8 +463,8 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.86, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.88, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.3, v: 0.37, s: 0.07, kind: 'screen' }] });
-    P.group.position.set(0, EYE - 0.1, -0.82); P.group.rotation.x = -0.42;
+    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {
     // the Lunar Module's cabin: a small flat-fronted room you stand in (no seats), the commander on
@@ -447,7 +483,7 @@ export function cabin(kind, opts = {}) {
     P.group.position.set(-0.6, EYE - 0.3, -0.35); P.group.rotation.y = 1.0;
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
-  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#8e9890' : kind === 'apollo' ? '#b8b4a8' : '#9a9690', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#b8b4a8' : '#9a9690', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
@@ -475,7 +511,7 @@ export function cabin(kind, opts = {}) {
 
   const fit = kind === 'vostok' ? vostokFittings(inner, P) : {};
   // buttons you can really press (Adults): Vostok's keypad, or a row of lit push buttons on the panel
-  const row = { mercury: [5, 0.3, 0.7, 0.07], gemini: [5, 0.06, 0.34, 0.07], apollo: [6, 0.5 - (inner.position.x / 2.3) - 0.12, 0.5 - (inner.position.x / 2.3) + 0.12, 0.06], lm: [5, 0.26, 0.74, 0.07] }[kind];
+  const row = { mercury: [5, 0.307, 0.684, 0.109], gemini: [5, 0.08, 0.42, 0.06], apollo: [6, 0.5 - (inner.position.x / 2.3) - 0.12, 0.5 - (inner.position.x / 2.3) + 0.12, 0.06], lm: [5, 0.26, 0.74, 0.07] }[kind];
   const buttons = kind === 'vostok' ? fit.keys.map((K) => ({ mesh: K.mesh, press: () => K.press() })) : row ? pushButtons(P, ...row) : [];
   const C = {
     ...fit, buttons, tick(dt) { fit.update?.(dt); if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
