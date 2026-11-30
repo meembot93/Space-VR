@@ -13,6 +13,7 @@ import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
+import { cabinPiece } from './cabinset.js';
 
 const EYE = 1.6;
 
@@ -454,14 +455,14 @@ export function cabin(kind, opts = {}) {
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.42, outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
-    P.group.position.set(0, EYE - 0.16, -0.52); P.group.rotation.x = -0.25; P.group.rotation.y = Math.PI; P.group.rotation.y = 0;
+    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.14, skirtCol: '#6c716d', outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P.group.position.set(0, EYE - 0.185, -0.53); P.group.rotation.x = -0.1;   // (set in the collar of the instrument bulkhead, tools/blender/cabins.py)
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
   } else if (kind === 'apollo') {
@@ -472,10 +473,10 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
-    { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal(panelCol, 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
+    { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal('#6c716d', 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.46), pm); foot.position.set(0, EYE - 0.57, -0.98); foot.rotation.x = -0.42; inner.add(foot); }
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {
@@ -495,7 +496,9 @@ export function cabin(kind, opts = {}) {
     P.group.position.set(-0.6, EYE - 0.3, -0.35); P.group.rotation.y = 1.0;
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
-  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  // the room itself: the Blender-built interior where there is one (tools/blender/cabins.py), else the painted wall
+  const built = kind === 'lm' ? null : cabinPiece(kind);
+  const S = kind === 'lm' ? extra[0].group : built || shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
@@ -503,7 +506,7 @@ export function cabin(kind, opts = {}) {
   wall.add(S);
   inner.add(P.group);
   // the floor of the cabin (the couch's base and the bulkhead behind your feet) — a dark disc
-  if (kind !== 'lm') { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ map: bulkheadTex(), roughness: 0.9, side: THREE.DoubleSide }));
+  if (kind !== 'lm' && !built) { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ map: bulkheadTex(), roughness: 0.9, side: THREE.DoubleSide }));
     back.position.set(0, axisY, profile[0][1] - 0.01); inner.add(back); }
   // your couch (seen at your sides and knees): a padded frame, and your legs and hands in the suit
   const suit = opts.suit ?? (kind === 'vostok' ? 0xd86a2a : 0xe8e6e0);
@@ -519,7 +522,7 @@ export function cabin(kind, opts = {}) {
   // ceiling light, warm-white
   const light = new THREE.PointLight(0xfff0dc, 0.0, 3.5, 1.6); light.position.set(-inner.position.x, axisY + 0.5, -0.2); group.add(light);
   // a little red/amber glow from the lit lights on the panel
-  const glow = new THREE.PointLight(0xffa060, 0.0, 1.2, 2); glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
+  const glow = new THREE.PointLight(built ? 0xfff0e0 : 0xffa060, 0.0, 1.2, 2);   // (a built cabin and its panel share one neutral light, so they read as one piece) glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
 
   const fit = kind === 'vostok' ? vostokFittings(inner, P) : {};
   // buttons you can really press (Adults): Vostok's keypad, or a row of lit push buttons on the panel

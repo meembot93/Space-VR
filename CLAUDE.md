@@ -8,6 +8,9 @@
 - Characters are Meem's Tripo models (~14k tris, rigged with Mixamo bone names, no clips), shrunk with
   `npx @gltf-transform/cli resize --width 1024 --height 1024`, listed in `models/index.json`. Budget: under
   300-500k tris per scene, few draw calls. Stand-ins in `js/people.js` until a model arrives.
+- **Blender by default:** everything that is not a person or animal and is seen up close (rockets, sets, spacecraft
+  cabin interiors) is a Blender model with baked lighting (`tools/blender/`, e.g. `cabins.py` -> `models/sets/cabins.glb`,
+  loaded by `js/era3/cabinset.js`). Never build or patch such things as code shapes with painted textures.
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
 - Meem has no game-dev background: give click-by-click steps for anything they must do.
 - Sky (js/sky.js + js/stars.js, real catalog in data/): in a chapter's constructor call

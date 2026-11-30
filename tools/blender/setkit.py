@@ -179,7 +179,7 @@ class Piece:
 
 
 # ---------------- bake and export ----------------
-def bake_export(pieces, out_path, tex_sizes, samples=24, ao_strength=0.6, jpeg_dir=None, saturation=1.0, gain=1.0):
+def bake_export(pieces, out_path, tex_sizes, samples=24, ao_strength=0.6, jpeg_dir=None, saturation=1.0, gain=1.0, ao_distance=None, keep_uv=False):
     """pieces: [Piece]; tex_sizes: {group: pixels}. Writes out_path (GLB)."""
     from PIL import Image
     objs = [p.obj() for p in pieces]
@@ -194,6 +194,7 @@ def bake_export(pieces, out_path, tex_sizes, samples=24, ao_strength=0.6, jpeg_d
     scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = samples
     scene.render.bake.margin = 6
     scene.world = bpy.data.worlds.new('w'); scene.world.color = (1, 1, 1)
+    if ao_distance: scene.world.light_settings.distance = ao_distance   # (rooms you sit inside: only nearby things shade)
     finals = {}
     jpeg_dir = jpeg_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
     os.makedirs(jpeg_dir, exist_ok=True)
@@ -202,10 +203,11 @@ def bake_export(pieces, out_path, tex_sizes, samples=24, ao_strength=0.6, jpeg_d
         for o in scene.objects: o.select_set(False)
         for ob in gobjs: ob.select_set(True)
         bpy.context.view_layer.objects.active = gobjs[0]
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
-        bpy.ops.uv.pack_islands(rotate=True, margin=0.003, shape_method='CONCAVE')
-        bpy.ops.object.mode_set(mode='OBJECT')
+        if not keep_uv:   # (keep_uv: the piece laid out its own UVs, e.g. tools/blender/cabins.py)
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+            bpy.ops.uv.pack_islands(rotate=True, margin=0.003, shape_method='CONCAVE')
+            bpy.ops.object.mode_set(mode='OBJECT')
         imgs = {}
         for kind in ('col', 'ao'):
             img = bpy.data.images.new(f'{gname}_{kind}', T, T, alpha=False)
