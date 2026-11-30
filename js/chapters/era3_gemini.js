@@ -11,6 +11,7 @@
 //    "an object... going north to south", and Jingle Bells on a harmonica and little bells.
 // 7. Gemini 8 docked to the Agena, then the stuck thruster: the ships tumbling (you watch from
 //    outside: you stay still), Armstrong stops the spin. Inside: "Remember his calm."
+import { prop3 } from '../era3/props3.js';
 import * as THREE from 'three';
 import { dressMCC } from '../era3/dressing.js';
 import { whiteRoom } from '../era3/whiteroom.js';
@@ -70,27 +71,35 @@ export default class Gemini extends Chapter3 {
   buildEVA() {
     const g = new THREE.Group();
     const ship = new THREE.Group(); ship.position.set(1.4, 0.4, -6.5); ship.rotation.set(0.2, 0.5, Math.PI / 2 - 0.15); g.add(ship); this.g4 = ship;
-    ship.add(copy(M.gemini, envMap('space'), 1.1));
+    { const c = copy(M.gemini, envMap('space'), 1.1), bb = new THREE.Box3().setFromObject(c), sz = bb.getSize(new THREE.Vector3()); ship.add(c);
+      const ax = sz.x >= sz.y && sz.x >= sz.z ? 'x' : sz.y >= sz.z ? 'y' : 'z', o = ['x', 'y', 'z'].filter((k) => k !== ax);
+      const L = sz[ax] / 5.8;   // (measured on the model, 5.8 long: adapter to 1.8, the cabin's cone 1.28 → 0.5 wide to 4.1, then the nose)
+      this.hull = { axis: ax, lo: bb.min[ax], hi: bb.max[ax], rAt: (y) => { const u = (y - bb.min[ax]) / L; return L * (u < 1.8 ? 1.45 : u < 4.1 ? 1.28 - (u - 1.8) / 2.3 * 0.78 : 0.5); }, hatchY: bb.min[ax] + 2.8 * L }; }   // the hull's outline, for the umbilical to go round
     this.white = person(g, 'ed_white', V(-0.8, 0.6, -4.4), 0.4); wear(this.white, copy(M.helmet_gemini), { lift: -0.05, size: 1 }); this.people.push(this.white);
     // the gas gun in his right hand: a little two-pronged pistol, puffing
-    const gk = new Kit(); gk.box(0.05, 0.12, 0.05, 0xc8c8c0, [0, 0, 0]); gk.box(0.24, 0.03, 0.03, 0xd8a040, [0, 0.05, 0.08], [0, Math.PI / 2, 0]); for (const s of [-1, 1]) gk.cyl(0.008, 0.008, 0.08, 4, 0x8a8a8a, [s * 0.11, 0.05, 0.12], [Math.PI / 2, 0, 0]);
-    const gun = new THREE.Group(); gun.add(gk.mesh(FLAT)); this.gun = gun;
+    // (Ed White's real Hand-Held Manoeuvring Unit, modelled in Blender: tools/blender/props3.py. Its two side nozzles
+    // blow BACKWARD, past you, and tow you the way it points; the code-shape pistol stays only if the model can't load)
+    const gun = new THREE.Group(); this.gun = gun;
+    const hh = prop3('hhmu');
+    if (hh) gun.add(hh); else { const gk = new Kit(); gk.box(0.05, 0.12, 0.05, 0xc8c8c0, [0, 0, 0]); gk.box(0.24, 0.03, 0.03, 0xd8a040, [0, 0.05, -0.08], [0, Math.PI / 2, 0]); gun.add(gk.mesh(FLAT)); }
     g.add(gun);
-    this.puff = glowSprite(0xffffff, 0.5, 0); gun.add(this.puff); this.puff.position.set(0, 0.06, 0.25);
+    // the gas: a white jet streaming back from each side nozzle, thinning as it goes
+    this.jets = [];
+    for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const f = glowSprite(0xffffff, 0.05 + k * 0.05, 0); f.userData = { sx, k }; gun.add(f); this.jets.push(f); }
     // where the gas gun takes you (Adults aim it at each glowing ring and squeeze; for Kids he flies them himself):
     // out past the nose, across over the Earth, and back by the open hatch
     this.fly = new THREE.Vector3(); this.flyGoal = new THREE.Vector3();
     this.FLY = [V(-1.7, 0.5, -1.6), V(1.5, -0.5, -2.6), V(0.2, 0.0, -0.6)];
     this.rings = this.FLY.map((p, i) => { const R = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
       R.add(new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 8, 36), m)); R.add(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 8, 24), m)); R.userData.m = m; g.add(R);
-      this.touchable('fly' + i, () => R.getWorldPosition(_a), { hint: i === 0 ? 'Fly with the gas gun: point at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', r: 0.45 });
+      this.touchable('fly' + i, () => R.getWorldPosition(_a), { hint: i === 0 ? 'Fly with the gas gun: its jets blow backward and tow you where it points. Aim it at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', r: 0.45 });
       return R; });
-    this.umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.03, 5), new THREE.MeshLambertMaterial({ color: 0xd8c060 })); g.add(this.umb);
+    this.umb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0, 1)]), 20, 0.03, 5), new THREE.MeshLambertMaterial({ color: 0xd8c060 })); ship.add(this.umb); this.umb.frustumCulled = false;
     const SP = this.SP = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(40, -500, -260); SP.face(26, -100);   // White floated out over Texas and the Gulf
     SP.sunDir.set(-0.5, 0.5, 0.5).normalize();
     this.sun = spaceSun(60); SP.group.add(this.sun);
     this.addScene('eva', { group: g, bounds: 0.4, suit: 0xe4e4e0, suitRing: 0xa8acb0, space: SP, amb: 0, fogFar: 9000,
-      exit: () => { if (this.gun.parent !== g) g.add(this.gun); }, dispose: () => { this.gun.removeFromParent(); },   // (the gun stayed in your hand through the rest of the chapter)
+      exit: () => { if (this.gun.parent !== g) g.add(this.gun); this.gun.visible = false; }, dispose: () => { this.gun.removeFromParent(); },   // (the gun stayed in your hand through the rest of the chapter)
       update: (dt, t) => {
         const s = this.s, W = this.white;
         SP.earth.rotation.y += dt * 0.01; SP.atmoU.sun.value.copy(SP.sunDir); this.sun.position.copy(SP.sunDir).multiplyScalar(2600).add(V(0, 1.6, 0));
@@ -110,13 +119,26 @@ export default class Gemini extends Chapter3 {
         this.g4.rotation.set(this.g4Rot.x + Math.sin(t * 0.08) * 0.18, this.g4Rot.y + Math.sin(t * 0.05) * 0.35 + t * 0.012, this.g4Rot.z + Math.sin(t * 0.06) * 0.12);
         // the gas gun: in your right hand if you hold a controller, else floating by your right hand's place
         { const hand = this.G.player?.hands?.find?.((h) => h.side === 'right' && h.src); const gun = this.gun;
-          if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, -0.035, -0.03); gun.rotation.set(0, Math.PI, 0); gun.scale.setScalar(0.8); }   // down in the palm, not hovering over the glove
-          if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); gun.rotation.set(0.15, Math.PI + 0.2, 0); } }
-        this.gun.visible = !!s.gun || this.puff.material.opacity > 0.02;   // only while he steers with it
-        this.puff.material.opacity = s.gun && this.fly.distanceTo(this.flyGoal) > 0.35 && Math.sin(t * 9) > -0.2 ? 0.8 : damp(this.puff.material.opacity, 0, 6, dt);
+          if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, -0.02, -0.02); gun.rotation.set(-0.5, 0, 0); gun.scale.setScalar(1); }   // its grip in your palm, pointing where the controller points
+          if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); gun.rotation.set(0.1, -0.2, 0); } }
+        const firing = s.gun && this.fly.distanceTo(this.flyGoal) > 0.35 && Math.sin(t * 9) > -0.2;
+        this.jetK = damp(this.jetK || 0, firing ? 1 : 0, firing ? 14 : 5, dt);
+        this.gun.visible = !!s.gun || this.jetK > 0.02;   // only while he steers with it
+        for (const f of this.jets) { const { sx, k } = f.userData, d = 0.03 + ((k + (t * 5) % 1) / 4) * 0.34;   // each puff runs back along the jet
+          f.position.set(sx * (0.186 + d * 0.2), 0.055, -0.085 + d); f.material.opacity = this.jetK * 0.75 * (1 - d / 0.4); f.scale.setScalar(0.05 + d * 0.5); }
         this.g4.updateMatrixWorld(true);
-        const hatch = g.worldToLocal(this.g4.localToWorld(V(0.35, 0.75, 0.3))), w = g.worldToLocal(_a.copy(this.eyeW).add(V(-0.12, -0.55, -0.1))).clone(), mid = hatch.clone().lerp(w, 0.5).add(V(0.3, -0.5, 0.2));
-        this.umb.geometry.dispose(); this.umb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hatch, mid, w]), 24, 0.022, 6);
+        // The umbilical: out of the open hatch along the hull's own outward direction, then round to your waist.
+        // It never cuts through the ship: every point along it that would fall inside the hull is pushed out to
+        // the skin (plus a hand's width), so when the ship is between you and the hatch it bends round the hull.
+        { const H = this.hull, sh = this.g4, ax = H.axis, rad = (v) => { const q = v.clone(); q[ax] = 0; return q; };
+          const out = rad(V(0.35, 0.35, 0.3)).normalize(), hl = out.clone().multiplyScalar(H.rAt(H.hatchY) * 0.96); hl[ax] = H.hatchY;   // the open hatch, on the cabin's cone
+          const w = sh.worldToLocal(_a.copy(this.eyeW).add(V(-0.12, -0.55, -0.1))).clone();
+          const p0 = hl.clone(), p1 = hl.clone().addScaledVector(out, 0.55), pts = [p0, p0.clone().addScaledVector(out, 0.25), p1], N = 9;
+          const L = p1.distanceTo(w), sag = rad(V(0.3, -0.5, 0.2)).multiplyScalar(Math.min(1, L / 3));
+          for (let i = 1; i <= N; i++) { const k = i / N, q = p1.clone().lerp(w, k).addScaledVector(sag, Math.sin(k * Math.PI));
+            if (i < N && q[ax] > H.lo - 0.3 && q[ax] < H.hi + 0.3) { const r = rad(q), d = r.length(), need = H.rAt(q[ax]) + 0.15; if (d < need) q.add((d > 0.01 ? r.multiplyScalar(1 / d) : out.clone()).multiplyScalar(need - d)); }
+            pts.push(q); }
+          this.umb.geometry.dispose(); this.umb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.02, 6); }
       } });
   }
 
@@ -164,7 +186,7 @@ export default class Gemini extends Chapter3 {
     const ax = V(0, 1, 0).cross(this.winDir).normalize();
     SP.earth.position.copy(this.winDir).applyAxisAngle(ax, -60 * D2R).multiplyScalar(470).add(V(0, 1.6, 0)); SP.face(18, -135);
     SP.sunDir.set(0.4, 0.6, 0.4).normalize();
-    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 0.98, -0.32))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
+    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 1.05, -0.46))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
     this.addScene('cabin', { group: g, bounds: 0.25, space: null, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
       exit: () => { this.SPc.exit(); },
@@ -259,7 +281,8 @@ export default class Gemini extends Chapter3 {
     s.film = 0; s.riceDusk = 1;
     await D.wait(fast ? 0.3 : 2);
     await D.say(this.pick(D, 'ch19_02', 'ch19_03'));
-    await D.wait(fast ? 0.3 : 1.5);
+    await this.musicOut(D);   // hold on the dark stadium and the lowered flags until the trumpet has finished
+    await D.wait(fast ? 0.3 : 1);
     // 2. Mission Control
     await this.go(D, 'mcc', 0, 1.2, { x: -1.0, z: 7.4 });
     s.guide = [-4.5, 3.4, 2]; this.kranz.look = this.G.camera.getWorldPosition(_b);
@@ -273,7 +296,7 @@ export default class Gemini extends Chapter3 {
     const l6 = D.sayAsync('ch19_06');
     await D.cue('steering'); s.gun = 1;
     for (let i = 0; i < 3; i++) {
-      await this.ask(D, 'fly' + i, { hint: i === 0 ? 'Fly with the gas gun: point at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', after: 0.6, timeout: 16 });
+      await this.ask(D, 'fly' + i, { hint: i === 0 ? 'Fly with the gas gun: its jets blow backward and tow you where it points. Aim it at the glowing ring and squeeze the TRIGGER' : '', deskHint: i === 0 ? 'Click the glowing ring to fly there' : '', after: 0.6, timeout: 16 });
       this.flyGoal.copy(this.FLY[i]); hiss(G, null, 0.1, 0.9);
       await D.until(() => this.fly.distanceTo(this.flyGoal) < 0.3, fast ? 0.4 : 5);
     }

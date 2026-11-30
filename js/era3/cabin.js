@@ -13,7 +13,7 @@ import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
-import { cabinPiece } from './cabinset.js';
+import { cabinPiece, panelRelief } from './cabinset.js';
 
 const EYE = 1.6;
 
@@ -134,6 +134,12 @@ export function panelMesh(w, h, opts = {}) {
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0.25, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.06 }));
   group.add(mesh);
+  // opts.relief: the Blender-built face with real depth (same picture; bezels, knobs, levers stand out of it)
+  const rel = opts.relief && panelRelief(opts.relief);
+  if (rel) {
+    mesh.geometry = rel.face; mesh.material.vertexColors = true;
+    if (rel.glass) { const gl = new THREE.Mesh(rel.glass, new THREE.MeshStandardMaterial({ color: 0xe8f0f4, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0, depthWrite: false })); gl.renderOrder = 2; group.add(gl); }
+  }
   // a back box so it has depth
   const back = new THREE.Mesh(new THREE.BoxGeometry(w * 1.01, h * 1.01, 0.08), new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.8 }));
   back.position.z = -0.045 + (curve ? bend(0)[1] : 0); if (!curve && !opts.outline) group.add(back);
@@ -448,21 +454,21 @@ export function cabin(kind, opts = {}) {
     wins = [{ ang: 0, z: 0.25 - R * Math.cos(Math.PI / 6), w: 0.86, h: 0.86, round: true, cut: true, name: 'front' }, { ang: 180, z: -0.75, w: 0.36, h: 0.36, round: true, cut: true, name: 'vzor' }, { ang: 262, z: -0.2, w: 0.5, h: 0.5, round: true, cut: true, name: 'side' }, { ang: 100, z: -0.15, w: 0.34, h: 0.34, round: true, cut: true, name: 'right' }];
     for (const w of wins) w.cz = 0.25;
     axisY = EYE - 0.1; tilt = -0.227; lockers = 9; legDrop = 0.14;
-    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok2.webp', frame: false, special: [{ name: 'globe', u: 0.26, v: 0.717, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
+    P = panelMesh(0.52, 0.406, { seed: 21, base: panelCol, russian: true, dense: 0.6, gauges: 3, photo: 'vostok2.webp', relief: 'vostok', frame: false, special: [{ name: 'globe', u: 0.26, v: 0.717, s: 0.2, kind: 'globe' }, { name: 'timer', u: 0.62, v: 0.9, s: 0.06, kind: 'timer', text: '00:00' }] });
     P.group.position.set(0, EYE - 0.465, -0.6); P.group.rotation.x = -0.73;
   } else if (kind === 'mercury') {
     // a cone you wear: panel 55 cm away, the trapezoid window above it, the periscope screen
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.14, skirtCol: '#6c716d', outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', relief: 'mercury', frame: false, depth: 0.14, skirtCol: '#6c716d', outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.459, v: 0.32, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
     P.group.position.set(0, EYE - 0.185, -0.53); P.group.rotation.x = -0.1;   // (set in the collar of the instrument bulkhead, tools/blender/cabins.py)
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', relief: 'gemini', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
   } else if (kind === 'apollo') {
@@ -473,7 +479,7 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', relief: 'apollo', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
     { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal('#6c716d', 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
@@ -499,6 +505,9 @@ export function cabin(kind, opts = {}) {
   // the room itself: the Blender-built interior where there is one (tools/blender/cabins.py), else the painted wall
   const built = kind === 'lm' ? null : cabinPiece(kind);
   const S = kind === 'lm' ? extra[0].group : built || shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  // (a Blender-built wall skips shell(), which is where each window learnt the wall's radius at its place: without
+  // it window directions, glass and everything chapters hang on C.dirOf() came out NaN)
+  if (profile) for (const wn of wins) if (wn.rad == null && wn.z != null) { let i = 1; while (i < profile.length - 1 && !((profile[i - 1][1] - wn.z) * (profile[i][1] - wn.z) <= 0)) i++; const t = (wn.z - profile[i - 1][1]) / ((profile[i][1] - profile[i - 1][1]) || 1); wn.rad = profile[i - 1][0] + (profile[i][0] - profile[i - 1][0]) * t; }
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
@@ -620,7 +629,10 @@ export async function dressCabin(C) {
   if (C.kind === 'apollo' || C.kind === 'lm' || C.kind === 'gemini') {
     const [dsky, hc] = await Promise.all([loadE3('props/dsky'), loadE3('props/hand_controller')]);
     if (dsky && C.spots.dsky) { const d = copy(dsky); fit(d, dsky, 0.2); d.position.copy(C.spots.dsky); d.rotation.x = -Math.PI / 2 * 0; C.panel.add(d); }
-    if (hc) { const h = copy(hc); fit(h, hc, 0.16); h.position.set(0.32 - C.inner.position.x * 0, EYE - 0.62, -0.32); h.rotation.y = Math.PI / 2; C.group.add(h); C.handController = h; }
+    if (hc) { const h = copy(hc); fit(h, hc, 0.2); const z = -0.46;
+      // it stands on whatever is under it there (the centre console's top), found by looking straight down
+      C.group.updateMatrixWorld(true); const from = C.group.localToWorld(new THREE.Vector3(0.32, EYE - 0.15, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
+      h.position.set(0.32, hit ? C.group.worldToLocal(hit.point.clone()).y : EYE - 0.62, z); h.rotation.y = Math.PI * 1.25; /* the model's trigger side sits 45 degrees off its own axes: this turn points it straight ahead */ C.group.add(h); C.handController = h; }
   }
 }
 function fit(o, M, size) { const s = size / Math.max(M.size.x, M.size.y, M.size.z); o.scale.setScalar(s); }

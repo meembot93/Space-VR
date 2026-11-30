@@ -97,6 +97,13 @@ export class Chapter3 {
   }
   // a line for Kids mode or for Adults mode
   pick(D, kidsId, adultsId) { return D.kids ? kidsId : adultsId; }
+  // Hold the shot until the piece of music that is playing (a music.js `file` moment) has finished: a tribute
+  // is not cut off mid-phrase. Gives up after `max` seconds; no wait when fast-forwarding.
+  async musicOut(D, max = 45, tail = 0.6) {
+    if (this.fast) return; const M = this.G.music, t0 = this.G.t;
+    await D.wait(0.3);   // (the piece may only just have been asked for)
+    while (M?.stingCur && this.G.t < M.stingCur.until + tail && this.G.t - t0 < max) await D.wait(0.25);
+  }
 
   // ---------- Hands-on moments (Adults), played by themselves in Kids mode ----------
   // where: an Object3D (or a function giving a world point); r: how close counts as touching

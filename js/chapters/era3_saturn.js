@@ -15,6 +15,7 @@
 //    Walter Cronkite holds the window: "Our building's shaking!"
 // 8. Baikonur, the assembly hall: the N1 lying on its cradle, its thirty engines facing you. The
 //    hall's lights go out row by row.
+import { prop3 } from '../era3/props3.js';
 import * as THREE from 'three';
 import { redSquare } from '../era3/redsquare.js';
 import { grove } from '../trees.js';
@@ -196,10 +197,14 @@ export default class Saturn extends Chapter3 {
     for (const [x, z, h] of [[-18, -32, 4.5], [-18, -40, 3], [-24, -32, 5.5], [-24, -40, 2.5], [14, -36, 2]]) { k.box(0.5, h, 0.5, 0x6a3a22, [x, h / 2, z]); k.box(0.9, 0.12, 0.9, 0x5a3220, [x, h, z]); }
     k.box(4, 1.2, 0.4, 0x8a8478, [-20, 0.6, -36]);
     // the memorial: a granite block with the plaque, three little lights, a wreath, the flag
+    // (modelled in Blender: tools/blender/props3.py; the code-shape block stays only if the model can't load)
+    const mem = prop3('memorial34', { z: -7.05 });
+    if (mem) g.add(mem); else {
     k.box(2.5, 1.5, 0.35, 0x4a4844, [0, 0.75, -7.25], [-0.08, 0, 0]); k.box(2.7, 0.12, 0.6, 0x5a5854, [0, 0.06, -7.2]);
     for (let i = 0; i < 3; i++) { const x = -0.55 + i * 0.55; k.cyl(0.07, 0.09, 0.22, 8, 0x3a3a3a, [x, 0.11, -6.5]); k.box(0.12, 0.14, 0.12, 0xe8e0c8, [x, 0.29, -6.5]); }
     k.add(new THREE.TorusGeometry(0.42, 0.11, 6, 16), 0x2a4a2a, [1.9, 0.75, -6.8], [0, -0.3, 0]); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.ball(0.06, 0, i % 3 ? 0xe8e8e0 : 0xb02030, [1.9 + Math.cos(a) * 0.42 * Math.cos(0.3), 0.75 + Math.sin(a) * 0.42, -6.8 + Math.cos(a) * 0.42 * Math.sin(0.3) + 0.08]); }
     for (const s of [-1, 1]) k.cyl(0.02, 0.02, 1.3, 4, 0x3a3a3a, [1.9 + s * 0.3, 0.6, -6.85], [0, 0, s * 0.3]);
+    }
     k.cyl(0.05, 0.06, 9, 8, 0xd8d8d0, [3.4, 4.5, -9]); k.ball(0.1, 0, 0xc8a040, [3.4, 9.05, -9]);
     g.add(k.mesh(FLAT));
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1, 8, 4), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: canvasTex(152, 80, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#f0ece4' : '#b02030'; c.fillRect(0, i * h / 13, w, h / 13 + 1); } c.fillStyle = '#2a3a6a'; c.fillRect(0, 0, w * 0.4, h * 7 / 13); c.fillStyle = '#fff'; for (let i = 0; i < 30; i++) c.fillRect(4 + (i % 6) * 10, 3 + Math.floor(i / 6) * 8, 2, 2); }) }));
@@ -207,10 +212,10 @@ export default class Saturn extends Chapter3 {
     const plaque = quad(2.2, 0.91, new THREE.MeshLambertMaterial({ emissive: 0xffffff, emissiveIntensity: 0.12, map: canvasTex(600, 248, (c, w, h) => {
       c.fillStyle = '#4a3a22'; c.fillRect(0, 0, w, h); const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c8a858'); gr.addColorStop(1, '#a08040'); c.fillStyle = gr; c.fillRect(8, 8, w - 16, h - 16);
       c.fillStyle = '#3a2a14'; c.textAlign = 'center'; c.font = 'bold 24px Georgia, serif'; c.fillText('LAUNCH COMPLEX 34', w / 2, 40); c.font = '17px Georgia, serif'; c.fillText('Friday, 27 January 1967, 1831 hours', w / 2, 66);
-      c.font = 'bold 21px Georgia, serif'; c.fillText('VIRGIL I. GRISSOM  ·  EDWARD H. WHITE II  ·  ROGER B. CHAFFEE', w / 2, 102);
+      c.font = 'bold 16px Georgia, serif'; c.fillText('VIRGIL I. GRISSOM  ·  EDWARD H. WHITE II  ·  ROGER B. CHAFFEE', w / 2, 102, w - 40);
       c.font = 'italic 15px Georgia, serif'; c.fillText('They gave their lives in service to their country in the ongoing exploration', w / 2, 134); c.fillText('of humankind\'s final frontier. Remember them not for how they died', w / 2, 154); c.fillText('but for those ideals for which they lived.', w / 2, 174);
       c.font = 'bold 26px Georgia, serif'; c.fillText('AD ASTRA PER ASPERA', w / 2, 214); c.font = '13px Georgia, serif'; c.fillText('(a rough road leads to the stars)', w / 2, 234);
-    }) })); plaque.rotation.set(-0.08, 0, 0); plaque.position.set(0, 0.84, -7.0); plaque.material.emissiveMap = plaque.material.map; g.add(plaque);
+    }) })); if (mem) plaque.position.set(0, 1.2, -7.05 + 0.016); else { plaque.rotation.set(-0.08, 0, 0); plaque.position.set(0, 0.84, -7.0); } plaque.material.emissiveMap = plaque.material.map; g.add(plaque);
     this.lights34 = [0, 1, 2].map((i) => { const f = glowSprite(0xffc070, 0.32, 0); f.position.set(-0.55 + i * 0.55, 0.42, -6.5); g.add(f); return f; });
     this.addScene('pad34', { group: g, bounds: 1.2, place: { lat: 28.5, year: 1967, sunLon: 307 }, amb: 0.35, fogFar: 3000, mist: 0.04,
       sky: () => { this.G.sky.set(250, -5); this.key.position.set(-200, 30, 60); this.key.target.position.set(0, 0, -20); this.key.intensity = 0.25; this.lamp.position.set(0, 0.7, -6.0); this.lamp.distance = 6; this.lamp.intensity = 0.5 * this.lit34; },
@@ -263,7 +268,7 @@ export default class Saturn extends Chapter3 {
     for (const y of [-0.3, 0.3]) pk.box(0.08, 0.1, 0.06, 0x8a8a8a, [0.02, y, 0.02]);
     const panel = pk.mesh(FLAT); this.hinge.add(panel);
     this.handle = new THREE.Object3D(); this.handle.position.set(0.62, 0, 0.08); this.hinge.add(this.handle);
-    this.hatchIt = this.touchable('hatch', () => this.handle.getWorldPosition(new THREE.Vector3()), { hint: 'Open the new hatch: touch its black handle (TRIGGER)', deskHint: 'Click the black handle on the capsule\'s hatch', r: 0.15 });
+    this.hatchIt = this.touchable('hatch', () => this.handle.getWorldPosition(new THREE.Vector3()), { hint: 'Open the new hatch: point at its black handle and pull the TRIGGER', deskHint: 'Click the black handle on the capsule\'s hatch', r: 0.5 });
     // two technicians in white
     this.techs = [makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', seed: 721 }), makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', glasses: true, seed: 722 })];
     this.techs[0].g.position.set(-3.2, 0, -0.9); this.techs[0].g.rotation.y = Math.PI / 2; this.techs[0].pose = 'work';
@@ -500,7 +505,8 @@ export default class Saturn extends Chapter3 {
     await D.cue('White'); s.lit = 2;
     await D.cue('Chaffee'); s.lit = 3;
     await l5;
-    await D.wait(fast ? 0.3 : 2.5);
+    await this.musicOut(D);   // the lone trumpet (the one for President Kennedy) plays out over the three lights
+    await D.wait(fast ? 0.3 : 1.5);
     // 4. (Adults) the new hatch
     if (!D.kids) {
       s.hatch = 0;
@@ -542,9 +548,11 @@ export default class Saturn extends Chapter3 {
     s.count = 25; s.countT = this.t;
     s.guide = [-2.4, 1.8, 0.9];
     const l13 = D.sayAsync('ch20_13');
-    await D.cue('Watch'); this.a4.ignite(G, { listener: V(-1, 1.6, 0.6), puffs: this.puffs, delay: 16, roarVol: 2.6, secs: 40 });
-    s.count = 0; s.countT = this.t;
     await l13;
+    // the count, called over the press site's loudspeakers, the big clock running down with it
+    await this.countdown(D, 10, { each: (n) => { s.count = n; s.countT = this.t; } });
+    this.a4.ignite(G, { listener: V(-1, 1.6, 0.6), puffs: this.puffs, delay: 16, roarVol: 2.6, secs: 40 });
+    s.count = 0; s.countT = this.t;
     await D.wait(fast ? 3 : Math.max(1, 16 - 6));
     s.shaking = 1; s.rumble = 0.012; rumble(G, 30, 0.6, null);
     await D.wait(fast ? 0.3 : 1.5);
