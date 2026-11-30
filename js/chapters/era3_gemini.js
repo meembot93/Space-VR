@@ -259,7 +259,8 @@ export default class Gemini extends Chapter3 {
     s.film = 0; s.riceDusk = 1;
     await D.wait(fast ? 0.3 : 2);
     await D.say(this.pick(D, 'ch19_02', 'ch19_03'));
-    await D.wait(fast ? 0.3 : 1.5);
+    await this.musicOut(D);   // hold on the dark stadium and the lowered flags until the trumpet has finished
+    await D.wait(fast ? 0.3 : 1);
     // 2. Mission Control
     await this.go(D, 'mcc', 0, 1.2, { x: -1.0, z: 7.4 });
     s.guide = [-4.5, 3.4, 2]; this.kranz.look = this.G.camera.getWorldPosition(_b);

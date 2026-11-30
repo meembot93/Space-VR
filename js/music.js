@@ -39,7 +39,8 @@ const MOMENTS = {
   ch18: { line: 'ch18_11' },
   ch19: [{ line: ['ch19_02', 'ch19_03'], at: 0.02, file: 'music_ch19_kennedy.mp3', vol: 0.5 },   // the flag at half staff for President Kennedy: a lone trumpet
     { line: 'ch19_10', at: 0.02, file: 'music_ch19_launch.mp3', vol: 0.5 }, { line: 'ch19_12' }],
-  ch20: { line: 'ch20_11', hold: true },
+  ch20: [{ line: ['ch20_05', 'ch20_06'], at: 0.02, file: 'music_ch19_kennedy.mp3', vol: 0.5 },   // Launch Complex 34, three lights for Grissom, White and Chaffee: the same lone trumpet
+    { line: 'ch20_11', hold: true }],
   ch21: [{ line: 'ch21_03', at: 0.8, file: 'music_ch21_launch.mp3', vol: 0.5 }, { line: 'ch21_10', hold: true }],
   ch22: { line: 'ch22_09' },
   ch23: { line: 'ch23_07', hold: true },

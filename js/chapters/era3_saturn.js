@@ -263,7 +263,7 @@ export default class Saturn extends Chapter3 {
     for (const y of [-0.3, 0.3]) pk.box(0.08, 0.1, 0.06, 0x8a8a8a, [0.02, y, 0.02]);
     const panel = pk.mesh(FLAT); this.hinge.add(panel);
     this.handle = new THREE.Object3D(); this.handle.position.set(0.62, 0, 0.08); this.hinge.add(this.handle);
-    this.hatchIt = this.touchable('hatch', () => this.handle.getWorldPosition(new THREE.Vector3()), { hint: 'Open the new hatch: touch its black handle (TRIGGER)', deskHint: 'Click the black handle on the capsule\'s hatch', r: 0.15 });
+    this.hatchIt = this.touchable('hatch', () => this.handle.getWorldPosition(new THREE.Vector3()), { hint: 'Open the new hatch: point at its black handle and pull the TRIGGER', deskHint: 'Click the black handle on the capsule\'s hatch', r: 0.5 });
     // two technicians in white
     this.techs = [makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', seed: 721 }), makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', glasses: true, seed: 722 })];
     this.techs[0].g.position.set(-3.2, 0, -0.9); this.techs[0].g.rotation.y = Math.PI / 2; this.techs[0].pose = 'work';
@@ -500,7 +500,8 @@ export default class Saturn extends Chapter3 {
     await D.cue('White'); s.lit = 2;
     await D.cue('Chaffee'); s.lit = 3;
     await l5;
-    await D.wait(fast ? 0.3 : 2.5);
+    await this.musicOut(D);   // the lone trumpet (the one for President Kennedy) plays out over the three lights
+    await D.wait(fast ? 0.3 : 1.5);
     // 4. (Adults) the new hatch
     if (!D.kids) {
       s.hatch = 0;
