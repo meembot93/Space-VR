@@ -164,7 +164,7 @@ export default class Gemini extends Chapter3 {
     const ax = V(0, 1, 0).cross(this.winDir).normalize();
     SP.earth.position.copy(this.winDir).applyAxisAngle(ax, -60 * D2R).multiplyScalar(470).add(V(0, 1.6, 0)); SP.face(18, -135);
     SP.sunDir.set(0.4, 0.6, 0.4).normalize();
-    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 0.98, -0.32))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
+    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 1.05, -0.46))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
     this.addScene('cabin', { group: g, bounds: 0.25, space: null, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
       exit: () => { this.SPc.exit(); },
