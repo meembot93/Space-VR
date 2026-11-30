@@ -548,9 +548,11 @@ export default class Saturn extends Chapter3 {
     s.count = 25; s.countT = this.t;
     s.guide = [-2.4, 1.8, 0.9];
     const l13 = D.sayAsync('ch20_13');
-    await D.cue('Watch'); this.a4.ignite(G, { listener: V(-1, 1.6, 0.6), puffs: this.puffs, delay: 16, roarVol: 2.6, secs: 40 });
-    s.count = 0; s.countT = this.t;
     await l13;
+    // the count, called over the press site's loudspeakers, the big clock running down with it
+    await this.countdown(D, 10, { each: (n) => { s.count = n; s.countT = this.t; } });
+    this.a4.ignite(G, { listener: V(-1, 1.6, 0.6), puffs: this.puffs, delay: 16, roarVol: 2.6, secs: 40 });
+    s.count = 0; s.countT = this.t;
     await D.wait(fast ? 3 : Math.max(1, 16 - 6));
     s.shaking = 1; s.rumble = 0.012; rumble(G, 30, 0.6, null);
     await D.wait(fast ? 0.3 : 1.5);

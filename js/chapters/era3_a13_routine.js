@@ -261,6 +261,7 @@ export default class A13Routine extends Apollo13 {
     await this.go(D, 'press', yawTo(355), 0.8, { x: 0, z: 1.2 });
     s.guide = [3.2, 2.7, -0.4];   // well off to the right, clear of the rocket
     await D.wait(fast ? 0.5 : 1.5);
+    await this.countdown(D, 5);
     this.rocket.ignite(G, { listener: V(0, 1.6, 1.2), puffs: this.puffs });
     const l4 = D.sayAsync('ch30_04');
     await D.cue('Five minutes');
