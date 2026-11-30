@@ -268,7 +268,7 @@ export default class Voskhod extends Chapter3 {
     // the airlock's outer hatch: a lid swinging up on its hinge, with the hand wheel you turn on its inside face
     this.lid = new THREE.Group(); this.lid.position.copy(HATCH).add(V(0, 0.55, 0.02)); ship.add(this.lid);
     { const steel = new THREE.MeshStandardMaterial({ color: 0xb8b8b0, metalness: 0.4, roughness: 0.5, emissive: 0x2a2a28 }), dark = new THREE.MeshStandardMaterial({ color: 0x5a5e60, metalness: 0.5, roughness: 0.5, emissive: 0x161616 });
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 28), steel); lid.rotation.x = Math.PI / 2; lid.position.y = -0.5; this.lid.add(lid);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.06, 36), steel); lid.rotation.x = Math.PI / 2; lid.position.y = -0.55; this.lid.add(lid);   // wider than the tube's mouth and centred on it: shut, it seals (it was 0.5 across a 0.57 mouth: space showed round its edge)
       const lk = new Kit();
       lk.cyl(0.44, 0.44, 0.02, 28, 0x8f938c, [0, -0.5, -0.04], [Math.PI / 2, 0, 0]);                                  // the inner skin
       for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; lk.cyl(0.016, 0.016, 0.03, 6, 0x4a4e50, [Math.cos(a) * 0.4, -0.5 + Math.sin(a) * 0.4, -0.055], [Math.PI / 2, 0, 0]); }
