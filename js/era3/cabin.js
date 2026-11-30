@@ -307,7 +307,13 @@ function shell(profile, wins, { col = '#c8c6c0', seed = 3, quilt = true, russian
       const u = (((0.5 - wn.ang / 360) % 1) + 1) % 1, pw = wn.w / circ(rad) * W, ph = wn.h / seg * H / (NP - 1);
       for (const du of [-1, 0, 1]) {
         const cx = (u + du) * W, cy = (1 - v) * H;
-        g.fillStyle = '#2a2a2c'; shape(g, cx, cy, pw * 1.3, ph * 1.3, wn.round); g.fill();
+        // a pressed metal window frame: dark gasket inside, a lit outer edge, a ring of rivets
+        g.fillStyle = 'rgba(0,0,0,0.4)'; shape(g, cx + 3, cy + 6, pw * 1.42, ph * 1.42, wn.round); g.fill();
+        g.fillStyle = '#7c8084'; shape(g, cx, cy, pw * 1.4, ph * 1.4, wn.round); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 3; shape(g, cx, cy - 1, pw * 1.38, ph * 1.38, wn.round); g.stroke();
+        hg.fillStyle = lift(235); shape(hg, cx, cy, pw * 1.4, ph * 1.4, wn.round); hg.fill();
+        { const n = Math.max(14, Math.round((pw + ph) / 22)); for (let k = 0; k < n; k++) { const a = k / n * 6.2832; let ex = Math.cos(a), ey = Math.sin(a); if (!wn.round) { const m = Math.max(Math.abs(ex), Math.abs(ey)); ex /= m; ey /= m; } const rx2 = cx + ex * pw * 0.625, ry2 = cy + ey * ph * 0.625; g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(rx2 + 1, ry2 + 1.5, 3.6, 0, 7); g.fill(); g.fillStyle = '#c4c8cc'; g.beginPath(); g.arc(rx2 - 0.5, ry2 - 0.5, 2.6, 0, 7); g.fill(); } }
+        g.fillStyle = '#1c1d1f'; shape(g, cx, cy, pw * 1.14, ph * 1.14, wn.round); g.fill();
         g.globalCompositeOperation = 'destination-out'; shape(g, cx, cy, pw, ph, wn.round); g.fill(); g.globalCompositeOperation = 'source-over';
       }
     }
@@ -353,8 +359,11 @@ function windowRim(gl, wn) {
   const g = new THREE.Group(); g.position.copy(gl.position); g.quaternion.copy(gl.quaternion);
   const r = wn.w / 2 * 1.1; g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.026, 8, 48), RIM));
   const n = Math.round(r * 40); for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), RIM); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.022); g.add(b); }
+  // two brass clamps low on a big window's rim
+  if (wn.w > 0.6) for (const a of [-2.0, -1.14]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.03), BRASS); c.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.03); c.rotation.z = a + Math.PI / 2; g.add(c); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), RIM); b.rotation.x = Math.PI / 2; b.position.copy(c.position); b.position.z = 0.05; g.add(b); }
   return g;
 }
+const BRASS = new THREE.MeshStandardMaterial({ color: 0x9a8448, roughness: 0.45, metalness: 0.7 });
 // What Vostok has round you: the glare shield under the big window, the hand controller, the radio,
 // the TV camera that watches the pilot, lamps, cable runs, and the code keypad on the panel.
 // Returns { keys: [{ n, mesh, press() }], keyLamp, update(dt) }.
@@ -465,6 +474,9 @@ export function cabin(kind, opts = {}) {
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
     P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
+    // the pedestal the console stands on: a riveted column from under its middle down to the floor
+    { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal(panelCol, 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.46), pm); foot.position.set(0, EYE - 0.57, -0.98); foot.rotation.x = -0.42; inner.add(foot); }
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {
     // the Lunar Module's cabin: a small flat-fronted room you stand in (no seats), the commander on
@@ -483,7 +495,7 @@ export function cabin(kind, opts = {}) {
     P.group.position.set(-0.6, EYE - 0.3, -0.35); P.group.rotation.y = 1.0;
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
-  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#b8b4a8' : '#9a9690', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
