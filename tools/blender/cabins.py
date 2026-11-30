@@ -20,11 +20,11 @@ def metal(name, c, var=0.2, scratch=0.1):
     m = M(name)
     col = m.mix(m.rgb(srgb(c)), m.noise(5, 6).outputs['Fac'], var, 'OVERLAY')
     col = m.mix(col, m.noise(70, 3, 0.7).outputs['Fac'], scratch, 'OVERLAY')
-    col = m.mix(col, m.rgb(srgb(0x30302c)), m.ramp(m.noise(1.6, 5, 0.75).outputs['Fac'], [(0.62, 0), (0.9, 0.22)]))   # grime in patches
+    col = m.mix(col, m.rgb(srgb(0x30302c)), m.ramp(m.noise(1.6, 5, 0.75).outputs['Fac'], [(0.5, 0), (0.85, 0.4)]))   # grime in patches
     m.out(col)
 
 
-metal('skin', 0x747873, 0.16, 0.04); metal('skin2', 0x6c706b, 0.16, 0.04); metal('frame', 0x868a85, 0.12, 0.04); metal('rivet', 0xa9aca8, 0.05, 0.02)
+metal('skin', 0x5f6460, 0.2, 0.05); metal('skin2', 0x575c58, 0.2, 0.05); metal('frame', 0x767b77, 0.14, 0.04); metal('rivet', 0x9a9e9a, 0.05, 0.02)
 metal('dark', 0x3b3e41, 0.15); metal('black', 0x141517, 0.1, 0.03); metal('tan', 0xb7ab8c, 0.15); metal('red', 0xa62a1e, 0.1)
 metal('brass', 0xa58a4a, 0.15); metal('green', 0x5f6f5c, 0.15); metal('white', 0xd8d6cc, 0.1); metal('pad', 0x6f716c, 0.25, 0.2)
 
@@ -248,6 +248,22 @@ def mercury():
     for off in (0, 1.8): H.cable([(34 + off, 0.55 - i * 0.1) for i in range(15)])
     H.cable([(100 + i * 5, -0.42 - 0.02 * math.sin(i)) for i in range(13)], r=0.014)
     H.cable([(248 - i * 4, 0.32) for i in range(18)], r=0.01, mat='dark')
+    # thick wire bundles (four strands, mixed colours) along both sides at shoulder height and over the roof
+    for a0, z0, da in ((262, 0.6, 0), (98, 0.6, 0), (345, 0.6, 0)):
+        for k, mat in enumerate(('black', 'tan', 'dark', 'red')): H.cable([(a0 + k * 1.9, z0 - i * 0.1) for i in range(16)], r=0.014, mat=mat, lift=0.03)
+    # side consoles by your elbows: left with switch rows and the red abort handle, right with three round gauges
+    H.box(246, -0.22, (0.22, 0.5, 0.15), 'dark'); H.box(246, -0.22, (0.19, 0.46, 0.006), 'frame', lift=0.15)
+    for i in range(8):
+        for j in range(3): H.box(246 + (j - 1) * 4.6, -0.03 - i * 0.052, (0.012, 0.012, 0.022), 'white', lift=0.156)
+    c, n, tt, s = H.frame(246, 0.08); H.p.cyl(tuple(c + n * 0.15), 0.014, 0.11, 'frame', segs=8, axis=tuple(n)); H.p.cyl(tuple(c + n * 0.25), 0.026, 0.07, 'red', segs=10, axis=tuple(n))
+    H.box(114, -0.25, (0.22, 0.46, 0.13), 'dark'); H.box(114, -0.25, (0.19, 0.42, 0.006), 'frame', lift=0.13)
+    for i in range(3):
+        c, n, tt, s = H.frame(114, -0.1 - i * 0.14); H.p.cyl(tuple(c + n * 0.136), 0.055, 0.012, 'frame', segs=16, axis=tuple(n)); H.p.cyl(tuple(c + n * 0.148), 0.045, 0.004, 'black', segs=16, axis=tuple(n)); H.p.cyl(tuple(c + n * 0.152), 0.006, 0.004, 'white', segs=6, axis=tuple(n))
+    # three braided hoses from under the dashboard down to the floor
+    for x in (-0.16, -0.09, -0.02):
+        pts = [Vector((x, 0.5, -0.25)), Vector((x - 0.02, 0.56, -0.38)), Vector((x - 0.05, 0.6, -0.5)), Vector((x - 0.06, 0.6, -0.6))]
+        for i in range(3): d = pts[i + 1] - pts[i]; H.p.cyl(tuple(pts[i]), 0.022, d.length * 1.05, 'black', segs=8, axis=tuple(d), cap=False)
+        for i in (1, 2): d = pts[i] - pts[i - 1]; H.p.cyl(tuple(pts[i] - d.normalized() * 0.012), 0.026, 0.024, 'frame', segs=8, axis=tuple(d))
     # the periscope's trunk: from under the dashboard down through the floor
     H.p.cyl((0, 0.62, -0.56), 0.085, 0.4, 'dark', segs=14); H.p.cyl((0, 0.62, -0.2), 0.1, 0.045, 'frame', segs=14)
     # the nose bulkhead (recovery compartment beyond): a small round hatch, bolts, two valves
@@ -264,4 +280,4 @@ def mercury():
 
 if __name__ == '__main__':
     pieces = [mercury()]
-    K.bake_export(pieces, OUT, {'mercury': 2048}, samples=24, ao_strength=0.75, saturation=1.0, gain=1.0, ao_distance=0.35, keep_uv=True)
+    K.bake_export(pieces, OUT, {'mercury': 2048}, samples=24, ao_strength=0.85, saturation=1.0, gain=1.0, ao_distance=0.35, keep_uv=True)
