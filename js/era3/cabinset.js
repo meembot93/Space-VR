@@ -12,7 +12,7 @@ if (SET) {
     if (!o.isMesh) return;
     const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
     const map = o.material.map; if (map) map.anisotropy = 8;
-    PIECE.set(o.name, { g, mat: new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.1 }) });
+    PIECE.set(o.name, { g, mat: new THREE.MeshStandardMaterial({ map, color: 0xd4d4d4, roughness: 0.78, metalness: 0.1 }) });
   });
 }
 

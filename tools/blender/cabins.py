@@ -165,13 +165,17 @@ class Hull:
             d = P[i + 1] - P[i]; self.p.cyl(tuple(P[i]), r, d.length, mat, segs=6, axis=tuple(d), cap=False)
             if i % clamp == clamp // 2: a, z = pts[i]; self.box(a, z, (r * 5, 0.022, lift + r * 1.3), 'frame')
 
-    def disc(self, z, r, mat, facing_aft, na=48, uvbox=(0, 0, 0.38)):
+    def disc(self, z, r, mat, facing_aft, na=48, uvbox=(0, 0, 0.25), ymax=None):
         """a flat bulkhead across the cabin at z, its front toward the cabin's middle"""
-        c = Vector((0, -z, 0)); ring = [Vector((math.sin(2 * math.pi * i / na) * r, -z, math.cos(2 * math.pi * i / na) * r)) for i in range(na)]
+        c = Vector((0, -z, 0 if ymax is None else min(0, ymax - 0.2)))
+        ring = [Vector((math.sin(2 * math.pi * i / na) * r, -z, math.cos(2 * math.pi * i / na) * r)) for i in range(na)]
+        if ymax is not None:   # only the part below ymax (a partial bulkhead with a straight top edge)
+            ring = [Vector((v.x if v.z <= ymax else math.copysign(math.sqrt(max(0, r * r - ymax * ymax)), v.x) * min(1, abs(v.x) / max(1e-6, math.sqrt(max(1e-9, r * r - ymax * ymax)))), v.y, min(v.z, ymax))) for v in ring]
         for i in range(na):
             q = [c, ring[i], ring[(i + 1) % na]]
+            if (q[1] - q[0]).cross(q[2] - q[0]).length < 1e-9: continue
             n = (q[1] - q[0]).cross(q[2] - q[0])
-            if (n.y > 0) != facing_aft: q.reverse()       # Blender +y is forward: facing aft means normal -y
+            if (n.y > 0) == facing_aft: q.reverse()       # Blender +y is forward: facing aft means normal -y
             f = self.p.poly([tuple(v) for v in q], mat); u0, v0, sz = uvbox
             self.setuv(f, [(u0 + sz * (0.5 + 0.49 * v.x / r), v0 + sz * (0.5 + 0.49 * v.z / r)) for v in q])
 
@@ -185,7 +189,7 @@ class Hull:
             for j in range(int(y0 * n) + 1, int(y1 * n)):
                 for i in range(int(x0 * n) + 1, int(x1 * n)): out.append((i / n, j / n, 1 / n))
             return out
-        for faces, grid in ((big, cells(0.5, 0.2, 1.0, 0.395, 22)), (small, cells(0.5, 0.0, 1.0, 0.2, 5) + cells(0.385, 0.125, 0.5, 0.395, 5))):
+        for faces, grid in ((big, cells(0.5, 0.2, 1.0, 0.395, 22)), (small, cells(0.5, 0.0, 1.0, 0.2, 5) + cells(0.14, 0.26, 0.5, 0.395, 5))):
             for k, f in enumerate(faces):
                 x, y, s = grid[k % len(grid)]; e = s * 0.2
                 q = [(x + e, y + e), (x + s - e, y + e), (x + s - e, y + s - e), (x + e, y + s - e)]
@@ -261,13 +265,29 @@ def mercury():
         c, n, tt, s = H.frame(114, -0.1 - i * 0.14); H.p.cyl(tuple(c + n * 0.136), 0.055, 0.012, 'frame', segs=16, axis=tuple(n)); H.p.cyl(tuple(c + n * 0.148), 0.045, 0.004, 'black', segs=16, axis=tuple(n)); H.p.cyl(tuple(c + n * 0.152), 0.006, 0.004, 'white', segs=6, axis=tuple(n))
     # three braided hoses from under the dashboard down to the floor
     for x in (-0.16, -0.09, -0.02):
-        pts = [Vector((x, 0.5, -0.25)), Vector((x - 0.02, 0.56, -0.38)), Vector((x - 0.05, 0.6, -0.5)), Vector((x - 0.06, 0.6, -0.6))]
+        x = x - 0.14; pts = [Vector((x, 0.56, -0.44)), Vector((x - 0.02, 0.52, -0.5)), Vector((x - 0.05, 0.46, -0.56)), Vector((x - 0.06, 0.4, -0.62))]
         for i in range(3): d = pts[i + 1] - pts[i]; H.p.cyl(tuple(pts[i]), 0.022, d.length * 1.05, 'black', segs=8, axis=tuple(d), cap=False)
         for i in (1, 2): d = pts[i] - pts[i - 1]; H.p.cyl(tuple(pts[i] - d.normalized() * 0.012), 0.026, 0.024, 'frame', segs=8, axis=tuple(d))
     # the periscope's trunk: from under the dashboard down through the floor
-    H.p.cyl((0, 0.62, -0.56), 0.085, 0.4, 'dark', segs=14); H.p.cyl((0, 0.62, -0.2), 0.1, 0.045, 'frame', segs=14)
+    H.p.cyl((0, 0.5, -0.62), 0.07, 0.14, 'dark', segs=14); H.p.cyl((0, 0.5, -0.49), 0.082, 0.03, 'frame', segs=14)   # (its stub under the dashboard)
+    # THE INSTRUMENT BULKHEAD: the dashboard is not a board hanging in the cabin, it is the face of a frame that
+    # spans the capsule below the window: hull metal, stiffeners, a glare shield along its top, a raised collar
+    # the instrument plate sits in, rivets round its rim (the game mounts the panel's plate in the collar)
+    ZB, YT = -0.6, 0.085; rb, _ = H.R(ZB)
+    H.disc(ZB, rb * 1.002, 'skin', True, na=64, uvbox=(0.25, 0, 0.25), ymax=YT)
+    half = math.sqrt(rb * rb - YT * YT)
+    H.plate(ZB, 0, YT - 0.015, (half * 2, 0.03), 'frame', True, 0.1); H.plate(ZB, 0, YT + 0.004, (half * 2, 0.01), 'black', True, 0.105)      # glare shield and its rubber lip
+    for x in (-0.47, 0.47): H.plate(ZB, x, -0.12, (0.035, 0.44), 'frame', True, 0.035)                                                    # uprights
+    for y in (-0.44, 0.045): H.plate(ZB, 0, y, (0.86, 0.035), 'frame', True, 0.06)                                                          # the collar, top and bottom
+    for x in (-0.395, 0.395): H.plate(ZB, x, -0.185, (0.04, 0.55), 'frame', True, 0.06)                                                   # the collar's sides
+    for i in range(40):
+        a = math.radians(100 + i * 160 / 39); x, y = math.sin(a) * (rb - 0.03), math.cos(a) * (rb - 0.03)
+        H.p.cyl((x, -ZB - 0.0, y), 0.007, 0.006, 'rivet', segs=5, axis=(0, -1, 0))
+    for i in range(13):
+        for y in (-0.47, 0.07): H.p.cyl((-0.42 + i * 0.07, -ZB - 0.06, y), 0.007, 0.006, 'rivet', segs=5, axis=(0, -1, 0))
+    for x, y, sz, mat in ((-0.5, -0.02, (0.07, 0.1), 'dark'), (0.5, -0.02, (0.07, 0.1), 'dark'), (-0.3, -0.5, (0.12, 0.05), 'tan'), (0.3, -0.5, (0.12, 0.05), 'dark')): H.plate(ZB, x, y, sz, mat, True, 0.03)
     # the nose bulkhead (recovery compartment beyond): a small round hatch, bolts, two valves
-    H.disc(-1.1, 0.385, 'skin2', True, uvbox=(0.385, 0, 0.12)); H.round_plate(-1.1, 0, 0.02, 0.2, 'frame', True, 0.025, 24, 14); H.round_plate(-1.1, 0, 0.02, 0.15, 'dark', True, 0.035, 20)
+    H.disc(-1.1, 0.385, 'skin2', True, uvbox=(0, 0.26, 0.12)); H.round_plate(-1.1, 0, 0.02, 0.2, 'frame', True, 0.025, 24, 14); H.round_plate(-1.1, 0, 0.02, 0.15, 'dark', True, 0.035, 20)
     H.plate(-1.1, 0, 0.02, (0.16, 0.03), 'frame', True, 0.05)
     for x in (-0.27, 0.27): H.round_plate(-1.1, x, -0.2, 0.035, 'brass', True, 0.04, 8)
     # the aft bulkhead behind the couch: padded, with a round access plate, strapped bags, a pipe run

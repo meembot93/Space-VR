@@ -455,8 +455,8 @@ export function cabin(kind, opts = {}) {
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.42, outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
-    P.group.position.set(0, EYE - 0.16, -0.52); P.group.rotation.x = -0.25; P.group.rotation.y = Math.PI; P.group.rotation.y = 0;
+    P = panelMesh(0.70, 0.473, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, photo: 'mercury2.webp', frame: false, depth: 0.14, skirtCol: '#6c716d', outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.46, v: 0.29, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P.group.position.set(0, EYE - 0.185, -0.53); P.group.rotation.x = -0.1;   // (set in the collar of the instrument bulkhead, tools/blender/cabins.py)
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
@@ -522,7 +522,7 @@ export function cabin(kind, opts = {}) {
   // ceiling light, warm-white
   const light = new THREE.PointLight(0xfff0dc, 0.0, 3.5, 1.6); light.position.set(-inner.position.x, axisY + 0.5, -0.2); group.add(light);
   // a little red/amber glow from the lit lights on the panel
-  const glow = new THREE.PointLight(0xffa060, 0.0, 1.2, 2); glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
+  const glow = new THREE.PointLight(built ? 0xfff0e0 : 0xffa060, 0.0, 1.2, 2);   // (a built cabin and its panel share one neutral light, so they read as one piece) glow.position.copy(P.group.position).add(new THREE.Vector3(0, 0, 0.25)); inner.add(glow);
 
   const fit = kind === 'vostok' ? vostokFittings(inner, P) : {};
   // buttons you can really press (Adults): Vostok's keypad, or a row of lit push buttons on the panel
