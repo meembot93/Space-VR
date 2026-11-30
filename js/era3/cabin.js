@@ -13,6 +13,7 @@ import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
+import { cabinPiece } from './cabinset.js';
 
 const EYE = 1.6;
 
@@ -495,7 +496,9 @@ export function cabin(kind, opts = {}) {
     P.group.position.set(-0.6, EYE - 0.3, -0.35); P.group.rotation.y = 1.0;
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
-  const S = kind === 'lm' ? extra[0].group : shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
+  // the room itself: the Blender-built interior where there is one (tools/blender/cabins.py), else the painted wall
+  const built = kind === 'lm' ? null : cabinPiece(kind);
+  const S = kind === 'lm' ? extra[0].group : built || shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
@@ -503,7 +506,7 @@ export function cabin(kind, opts = {}) {
   wall.add(S);
   inner.add(P.group);
   // the floor of the cabin (the couch's base and the bulkhead behind your feet) — a dark disc
-  if (kind !== 'lm') { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ map: bulkheadTex(), roughness: 0.9, side: THREE.DoubleSide }));
+  if (kind !== 'lm' && !built) { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ map: bulkheadTex(), roughness: 0.9, side: THREE.DoubleSide }));
     back.position.set(0, axisY, profile[0][1] - 0.01); inner.add(back); }
   // your couch (seen at your sides and knees): a padded frame, and your legs and hands in the suit
   const suit = opts.suit ?? (kind === 'vostok' ? 0xd86a2a : 0xe8e6e0);
