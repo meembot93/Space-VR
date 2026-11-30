@@ -156,6 +156,41 @@ export function panelMesh(w, h, opts = {}) {
   for (const [k, [u, v]] of Object.entries(info.spots)) { const x = (u - 0.5) * w, [bx, bz] = bend(x); spots[k] = new THREE.Vector3(bx, (v - 0.5) * h, bz + 0.01); }
   // a place on the panel's face: u, v 0..1 across and up; returns { pos, ry } (ry: the face's turn there)
   const at = (u, v, lift = 0.01) => { const x = (u - 0.5) * w, [bx, bz] = bend(x); return { pos: new THREE.Vector3(bx, (v - 0.5) * h, bz + lift), ry: curve ? -x / curve : 0 }; };
+  // The console the panel is part of. A panel on its own is a card hanging in the cabin; the real ones are the
+  // face of a console that runs out to the hull: side consoles sweeping back from its edges, an apron below, a
+  // glare shield above. skirt: { side: [out, back], bottom: [out, back], top: [out, back] } in metres (out = away
+  // from the panel's middle, back = away from you); each band ends beyond the hull, so the hull closes it.
+  if (opts.skirt) {
+    const K = opts.skirt, N = 16, ring = [];   // ring: [point on the panel's edge, way out, way back]
+    const edge = (x, y, dx, dy, o) => { const [bx, bz] = bend(x); ring.push([new THREE.Vector3(bx, y, bz), new THREE.Vector3(dx * o[0], dy * o[0], -o[1])]); };
+    const S0 = K.side || [0.4, 0.3], B0 = K.bottom || S0, T0 = K.top;
+    for (let i = 0; i <= 4; i++) edge(-w / 2, h / 2 - h * i / 4, -1, 0, S0);
+    for (let i = 0; i <= N; i++) edge(-w / 2 + w * i / N, -h / 2, 0, -1, B0);
+    for (let i = 0; i <= 4; i++) edge(w / 2, -h / 2 + h * i / 4, 1, 0, S0);
+    if (T0) for (let i = 0; i <= N; i++) edge(w / 2 - w * i / N, h / 2, 0, 1, T0);
+    if (T0) ring.push(ring[0]);
+    const pos = [], uv = [], idx = []; let run = 0;
+    ring.forEach(([p, d], i) => { if (i) run += p.distanceTo(ring[i - 1][0]) + (p.distanceTo(ring[i - 1][0]) < 1e-6 ? 0.12 : 0); const q = p.clone().add(d); pos.push(p.x, p.y, p.z - 0.004, q.x, q.y, q.z); uv.push(run / 0.5, 0, run / 0.5, 1); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setIndex(idx); sg.computeVertexNormals();
+    const base = opts.skirtCol || opts.base || '#3a3c3e', r = rng((opts.seed || 1) + 900);
+    const st = canvasTex(512, 512, (g) => {
+      g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.05})`; g.fillRect(r() * 512, r() * 512, 3, 1); }
+      const rivet = (x, y) => { g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(x + 1, y + 1.5, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.arc(x - 0.5, y - 0.5, 2.3, 0, 7); g.fill(); };
+      // a rolled edge where the console meets the panel, seams across it, rivets along both
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, 512, 10); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 10, 512, 4);
+      for (let x = 16; x < 512; x += 32) { rivet(x, 26); rivet(x, 492); }
+      for (const x of [0, 256]) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x, 0, 3, 512); g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(x + 3, 0, 2, 512); for (let y = 48; y < 480; y += 36) { rivet(x + 16, y); rivet(x + 244, y); } }
+      // a blank cover plate and a row of breakers on each section
+      for (const x of [40, 296]) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 84, 170, 90); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x, 80, 170, 90); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 2; g.strokeRect(x, 80, 170, 90); for (const [bx, by] of [[8, 8], [162, 8], [8, 82], [162, 82]]) rivet(x + bx, 80 + by);
+        for (let k = 0; k < 6; k++) { g.fillStyle = '#141414'; g.beginPath(); g.arc(x + 18 + k * 27, 250, 8, 0, 7); g.fill(); g.fillStyle = '#8f9193'; g.beginPath(); g.arc(x + 18 + k * 27, 249, 4.5, 0, 7); g.fill(); } }
+    });
+    st.wrapS = st.wrapT = THREE.RepeatWrapping; st.anisotropy = 8;
+    const sk = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: st, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide }));
+    group.add(sk);
+    // a cut-out console (frame: false) gets the same metal behind it, so its notches show structure, not the far wall
+    if (opts.frame === false) { const bk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: st, roughness: 0.75, metalness: 0.15, side: THREE.DoubleSide })); bk.position.z = -0.012; group.add(bk); }
+  }
   return { group, mesh, spots, tex, at };
 }
 
@@ -374,14 +409,14 @@ export function cabin(kind, opts = {}) {
     profile = [[0.95, 0.75], [0.95, 0.55], [0.75, -0.1], [0.5, -0.8], [0.38, -1.1], [0.01, -1.12]];
     // (the real windows were small and high; these are big and low enough to see out of from your seat)
     wins = [{ ang: 0, z: -0.84, w: 0.5, h: 0.5, round: false, name: 'front' }, { ang: 270, z: -0.2, w: 0.34, h: 0.34, round: true, name: 'side' }];
-    P = panelMesh(0.66, 0.484, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, curve: 0.9, photo: 'mercury.webp', special: [{ name: 'periscope', u: 0.46, v: 0.28, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.1, v: 0.35, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.55, v: 0.665, s: 0.1, kind: 'timer', text: '00:00:00' }] });
+    P = panelMesh(0.66, 0.484, { seed: 12, base: panelCol, dense: 0.8, gauges: 4, curve: 0.9, photo: 'mercury.webp', skirt: { side: [1.5, 0.3], bottom: [1.5, 0.3], top: [0.09, 0.4] }, special: [{ name: 'periscope', u: 0.46, v: 0.28, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.1, v: 0.35, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.55, v: 0.665, s: 0.1, kind: 'timer', text: '00:00:00' }] });
     P.group.position.set(0, EYE - 0.16, -0.52); P.group.rotation.x = -0.25; P.group.rotation.y = Math.PI; P.group.rotation.y = 0;
   } else if (kind === 'gemini') {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, special: [{ name: 'fdai', u: 0.18, v: 0.5, s: 0.1, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.8, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.82, v: 0.5, s: 0.1, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.18, v: 0.5, s: 0.1, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.8, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.82, v: 0.5, s: 0.1, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
   } else if (kind === 'apollo') {
@@ -392,7 +427,7 @@ export function cabin(kind, opts = {}) {
     const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
-    P = panelMesh(2.0, 0.86, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo.webp', frame: false, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.88, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.3, v: 0.37, s: 0.07, kind: 'screen' }] });
+    P = panelMesh(2.0, 0.86, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo.webp', frame: false, skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.2, v: 0.6, s: 0.07, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.88, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.3, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.1, -0.82); P.group.rotation.x = -0.42;
     for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
   } else if (kind === 'lm') {

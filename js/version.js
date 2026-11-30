@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 111;
-export const CHANGES = ['Panels built into the capsule', 'Riveted cabin walls'];
+export const VERSION = 112;
+export const CHANGES = ['Consoles joined to the hull'];
