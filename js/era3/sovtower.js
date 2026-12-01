@@ -16,7 +16,7 @@ import { lattice, bus } from './sets.js';
 import { baikonurDressing } from './places.js';
 import { walkToward } from '../people.js';
 import { canvasTex, clamp, lerp, damp } from '../util.js';
-import { vostokInside } from './hatchview.js';
+import { vostokInside, feetFirst } from './hatchview.js';
 import { rng, noise2 } from '../shapes.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -90,13 +90,13 @@ export function sovietTower(ch, rocketM, { name = 'tower', place, sun = [110, 18
       if (P.ph === 3) { if (T.open >= 1 && walkToward(P, 2.2, 0, dt * F, { speed: 0.8, stop: 0.08 })) { P.ph = 4; P.c = 0; } else if (T.open < 1) P.pose = 'idle'; }
       if (P.ph === 4) {
         const c = P.c = Math.min(1, P.c + dt * F / 4.2), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.42 * e;
-        P.pose = c < 0.25 ? 'walk' : 'hold'; P.g.rotation.order = 'YXZ'; P.g.rotation.y = -Math.PI / 2; P.g.rotation.x = ph;
-        const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.02, e);
-        P.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, 0);
+        P.pose = c < 0.25 ? 'walk' : 'hold';
+        const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.16, e);
+        feetFirst(P, e, hx, hy, 0);
         if (c >= 1) { P.ph = 4.5; P.c = 0; }
       }
-      // ...and round into the seat: the last one in is the one you see through the hatch; the others are further in
-      if (P.ph === 4.5) { P.c = Math.min(1, P.c + dt * F / 1.3); I.settle(P, P.c); if (P.c >= 1) { P.ph = 5; P.g.visible = i === S.crew.length - 1; } }
+      // ...and down into the seat: the last one in sits in the middle of the hatch, the others either side of him
+      if (P.ph === 4.5) { P.c = Math.min(1, P.c + dt * F / 1.3); I.settle(P, P.c); if (P.c >= 1) { P.ph = 5; P.g.visible = true; if (i !== S.crew.length - 1) P.g.position.z += (i % 2 ? 0.5 : -0.5); } }   // (everyone stays in sight in their own seat: nobody vanishes)
       prev = P.ph >= 4.5 || (P.ph === 4 && P.c > 0.55);
     });
     T.inside = S.crew.every((P) => P.ph === 5);

@@ -174,8 +174,9 @@ export function seatLegs(P, on = true) {
     up.quaternion.copy(rest.get(up)); low.quaternion.copy(rest.get(low));
     if (!on) return;
     _arm.set(i ? -0.1 : 0.1, -0.1, 1).normalize().transformDirection(P.inner.matrixWorld);
-    aimBone(up, low, _arm, 1);
-    if (foot) { _fore.set(0, -1, 0.04).normalize().transformDirection(P.inner.matrixWorld); aimBone(low, foot, _fore, 1); }
+    const k = P.sitK ?? 1;   // (sitK 0..1: the knees coming up as someone climbs into a seat)
+    aimBone(up, low, _arm, k);
+    if (foot) { _fore.set(0, -1, 0.04).normalize().transformDirection(P.inner.matrixWorld); aimBone(low, foot, _fore, k); }
     else low.rotateX(1.45);
   });
 }

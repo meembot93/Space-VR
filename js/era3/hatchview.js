@@ -24,14 +24,25 @@ function hip(P) {
   const q = P.g.quaternion.clone(); P.g.quaternion.identity(); P.inner.position.y = 0; P.g.updateWorldMatrix(true, true);
   P._hip = P.rig.bones.Hips.getWorldPosition(_h1).y - P.g.getWorldPosition(_h2).y; P.g.quaternion.copy(q);
 }
+// Feet first through a hatch (never head first): the hips ride the path the chapter gives (hipX, hipY, z), the body
+// leans back as it goes (e 0 standing .. 1 on their back), knees tucking so the legs lead through the opening.
+// yaw: the way they face (toward the hatch). Follow it with I.settle() into the couch.
+export function feetFirst(P, e, hipX, hipY, z = 0, yaw = -Math.PI / 2, lean = 1.4, tuck = 0.62) {
+  hip(P);
+  const ph = -lean * e, k = tuck * e, hl = (P._hip ?? 0.95) + (0.57 - (P._hip ?? 0.95)) * k;
+  P.sitting = e > 0.01; P.sitK = k; P.seatH = hl; if (!P.sitting && P.inner) P.inner.position.y = 0;
+  P.g.rotation.order = 'YXZ'; P.g.rotation.y = yaw; P.g.rotation.x = ph;
+  P.g.position.set(hipX - hl * Math.sin(ph) * Math.sin(yaw), hipY - hl * Math.cos(ph), z - hl * Math.sin(ph) * Math.cos(yaw));
+}
 function seating(I, pos, euler, size = 1) {
   const sc = (P, k) => { if (P.size0 == null) P.size0 = P.g.scale.x; P.g.scale.setScalar(P.size0 * (1 + (size - 1) * k)); };
   const q1 = new THREE.Quaternion().setFromEuler(euler);
-  I.seat = (P) => { hip(P); sit(P, true); P.pose = 'idle'; P.look = null; P.g.visible = true; P.g.position.copy(pos); P.g.rotation.copy(euler); P.from = null; sc(P, 1); };
-  I.unseat = (P) => { sit(P, false); P.from = null; if (P.inner) P.inner.position.y = 0; sc(P, 0); };
+  I.seat = (P) => { hip(P); sit(P, true); P.sitK = 1; P.seatH = undefined; P.pose = 'idle'; P.look = null; P.g.visible = true; P.g.position.copy(pos); P.g.rotation.copy(euler); P.from = null; sc(P, 1); };
+  I.unseat = (P) => { sit(P, false); P.sitK = undefined; P.seatH = undefined; P.from = null; if (P.inner) P.inner.position.y = 0; sc(P, 0); };
   I.settle = (P, k) => {
-    if (!P.from) P.from = { p: P.g.position.clone(), q: P.g.quaternion.clone() };
+    if (!P.from) P.from = { p: P.g.position.clone(), q: P.g.quaternion.clone(), sitK: P.sitting ? P.sitK ?? 1 : null, seatH: P.seatH };
     const e = k * k * (3 - 2 * k);
+    if (P.from.sitK != null && k < 1) { P.sitK = P.from.sitK + (1 - P.from.sitK) * e; P.seatH = (P.from.seatH ?? 0.57) + (0.57 - (P.from.seatH ?? 0.57)) * e; }
     if (k >= 1) { I.seat(P); return; }
     if (e > 0.45 && !P.sitting) { hip(P); sit(P, true); P.pose = 'idle'; }
     P.g.position.lerpVectors(P.from.p, pos, e); _q.copy(P.from.q).slerp(q1, e); P.g.rotation.setFromQuaternion(_q, euler.order); sc(P, e);

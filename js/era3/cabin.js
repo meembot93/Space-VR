@@ -493,7 +493,8 @@ export function cabin(kind, opts = {}) {
     // two seats side by side, a window over each, the big centre panel between you
     profile = [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3], [0.01, -1.32]];
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
-    group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
+    group.position.x = 0; inner.position.x = opts.all ? 0 : 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
+    if (opts.open) wins = [{ ang: -27, z: -0.5, w: 0.62, h: 1.2, round: false, name: 'left', open: true }, { ang: 27, z: -0.5, w: 0.62, h: 1.2, round: false, name: 'right', open: true }];
     P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', relief: 'gemini', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     seats = [-0.36, 0.36];
@@ -502,9 +503,10 @@ export function cabin(kind, opts = {}) {
     // arching over you; two triangular rendezvous windows looking forward, two side windows, and
     // the round hatch window above the middle couch
     profile = [[1.95, 0.9], [1.95, 0.6], [1.6, -0.2], [1.0, -1.25], [0.55, -1.95], [0.42, -2.05], [0.01, -2.06]];
-    const seat = opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
+    const seat = opts.all ? 'center' : opts.seat || 'left', off = { left: 0.68, center: 0, right: -0.68 }[seat];
     inner.position.x = off;
     wins = [{ ang: -32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvL' }, { ang: 32, z: -1.3, w: 0.54, h: 0.58, round: false, name: 'rdvR' }, { ang: 0, z: -0.25, w: 0.46, h: 0.46, round: true, name: 'hatch' }, { ang: -88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideL' }, { ang: 88, z: -0.05, w: 0.46, h: 0.46, round: true, name: 'sideR' }];
+    if (opts.open) wins[2] = { ang: 0, z: -0.2, w: 0.8, h: 0.9, round: false, name: 'hatch', open: true };
     P = panelMesh(2.0, 0.95, { seed: 44, base: panelCol, dense: 1.6, gauges: 8, curve: 1.3, photo: 'apollo2.webp', relief: 'apollo', frame: false, skirtCol: '#6c716d', skirt: { side: [0.8, 0.45], bottom: [0.7, 0.4] }, special: [{ name: 'fdai', u: 0.196, v: 0.474, s: 0.1, kind: 'fdai' }, { name: 'fdai2', u: 0.348, v: 0.642, s: 0.074, kind: 'fdai' }, { name: 'timer', u: 0.5, v: 0.803, s: 0.06, kind: 'timer', text: '000:00:00' }, { name: 'master', u: 0.42, v: 0.86, s: 0.035, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'abort', u: 0.08, v: 0.4, s: 0.04, kind: 'light', text: 'ABORT', col: '#5a1810' }, { name: 'dsky', u: 0.333, v: 0.37, s: 0.07, kind: 'screen' }] });
     P.group.position.set(0, EYE - 0.07, -0.83); P.group.rotation.x = -0.42;
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
@@ -529,7 +531,7 @@ export function cabin(kind, opts = {}) {
   }
   const ball = kind === 'vostok' || kind === 'soyuz';
   // the room itself: the Blender-built interior where there is one (tools/blender/cabins.py), else the painted wall
-  const built = kind === 'lm' ? null : cabinPiece(kind);
+  const built = kind === 'lm' ? null : cabinPiece(opts.open ? kind + '_open' : kind);
   const S = kind === 'lm' ? extra[0].group : built || shell(profile, wins, { lockers, cables: !ball, col: ball ? '#b0a999' : kind === 'apollo' ? '#a3a39c' : '#93948f', seed: kind.length * 7, russian: opts.russian || kind === 'vostok' || kind === 'soyuz' });
   // (a Blender-built wall skips shell(), which is where each window learnt the wall's radius at its place: without
   // it window directions, glass and everything chapters hang on C.dirOf() came out NaN)
@@ -537,7 +539,7 @@ export function cabin(kind, opts = {}) {
   // the wall and its windows turn together about the cabin's middle (tilt), so a window can sit where you look
   const wall = new THREE.Group(); inner.add(wall);
   if (tilt) { const cy = axisY, cz = kind === 'vostok' ? 0.25 : 0; wall.rotation.x = tilt; wall.position.set(0, cy - (cy * Math.cos(tilt) - cz * Math.sin(tilt)), cz - (cy * Math.sin(tilt) + cz * Math.cos(tilt))); }
-  if (kind !== 'lm') { S.position.y = axisY; for (const wn of wins) { const gl = glass(wn, axisY); wall.add(gl); if (kind === 'vostok') wall.add(windowRim(gl, wn)); } }
+  if (kind !== 'lm') { S.position.y = axisY; for (const wn of wins) { if (wn.open) continue; const gl = glass(wn, axisY); wall.add(gl); if (kind === 'vostok') wall.add(windowRim(gl, wn)); } }
   wall.add(S);
   inner.add(P.group);
   // the floor of the cabin (the couch's base and the bulkhead behind your feet) — a dark disc
@@ -549,7 +551,7 @@ export function cabin(kind, opts = {}) {
   const couch = new THREE.Group(); inner.add(couch);
   const seatName = { apollo: 'apollo_couch', gemini: 'gemini_seat', mercury: 'mercury_couch', vostok: 'vostok_seat' }[kind];
   if (seatName && !seats) seats = [0];
-  const mine = -inner.position.x, rests = [];
+  const mine = opts.all ? 99 : -inner.position.x, rests = [];   // (all: nobody's seat is yours, every one is listed in crew)
   let body = null;
   if (seatName && couchPiece(seatName)) {
     for (const x of seats) {
@@ -563,7 +565,7 @@ export function cabin(kind, opts = {}) {
     if (kind === 'apollo') { const f = couchPiece('apollo_frame'); f.position.set(0, EYE, 0); couch.add(f); }
     // you: a suited body in your own couch (no head: you are looking out of it), hands on the armrests
     const who = opts.body ?? { apollo: 'borman', gemini: 'stafford', mercury: 'glenn', vostok: 'gagarin' }[kind];
-    if (who && opts.body !== false) {
+    if (who && opts.body !== false && !opts.all) {
       body = makePerson({ model: who, seed: 5, pick: null }); body.g.position.set(mine, SIT_Y - 0.05, SIT_Z + 0.05); body.g.rotation.y = Math.PI; couch.add(body.g); sit(body);
       const R = rests[seats.findIndex((x) => Math.abs(x - mine) < 0.1)]; if (R) body.ik = { LeftHand: { to: R[0] }, RightHand: { to: R[1] } };
       body.own = true;
