@@ -16,6 +16,8 @@
 // 8. Baikonur, the assembly hall: the N1 lying on its cradle, its thirty engines facing you. The
 //    hall's lights go out row by row.
 import { prop3 } from '../era3/props3.js';
+import { setPieces } from '../era3/cabinset.js';
+const lc34 = await setPieces('lc34');
 import * as THREE from 'three';
 import { redSquare } from '../era3/redsquare.js';
 import { grove } from '../trees.js';
@@ -189,13 +191,11 @@ export default class Saturn extends Chapter3 {
     // the concrete apron and the launch stand: four thick legs, the deck with the round hole where
     // the rocket stood, the flame deflector beneath; rusted stubs where the tower was
     g.add(capeDressing({ at: { x: 0, z: -24 }, r: 56, seaX: 420, road: null, gear: false, seed: 34, keep: [{ x: 0, z: 0, r: 16 }] }));
-    k.box(70, 0.25, 64, 0x9a968c, [0, 0.12, -24]);
-    const C = -22, conc = 0xa09a8e;
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(3.4, 7.2, 3.4, conc, [sx * 4.6, 3.6, C + sz * 4.6]);
-    k.box(13.2, 2.4, 13.2, conc, [0, 8.4, C]); k.cyl(2.9, 2.9, 0.06, 24, 0x1a1a1a, [0, 9.62, C]); k.box(13.4, 0.2, 0.3, 0x8a6a4a, [0, 7.3, C + 6.6]);
-    k.box(6, 3.4, 9, 0x6a5a4a, [0, 1.7, C], [0, 0, 0]); k.box(6.1, 0.4, 9.6, 0x5a4a3a, [0, 3.5, C], [0.5, 0, 0]);
-    for (const [x, z, h] of [[-18, -32, 4.5], [-18, -40, 3], [-24, -32, 5.5], [-24, -40, 2.5], [14, -36, 2]]) { k.box(0.5, h, 0.5, 0x6a3a22, [x, h / 2, z]); k.box(0.9, 0.12, 0.9, 0x5a3220, [x, h, z]); }
-    k.box(4, 1.2, 0.4, 0x8a8478, [-20, 0.6, -36]);
+    // (the launch stand, its flame deflector, the apron and the old tower's stubs: Blender models, tools/blender/lc34.py)
+    for (const n of ['stand', 'deflector', 'apron']) { const m = lc34(n); if (m) g.add(m); }
+    // the words stencilled on the stand's leg, as they are today
+    { const st = quad(2.9, 0.9, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(512, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(30,26,22,0.78)'; c.textAlign = 'center'; c.font = 'bold 64px Arial Narrow, Arial, sans-serif'; c.fillText('ABANDON', w / 2, 66); c.fillText('IN PLACE', w / 2, 138); }) }));
+      st.position.set(-4.6, 2.6, -22 + 4.6 + 1.705); g.add(st); }
     // the memorial: a granite block with the plaque, three little lights, a wreath, the flag
     // (modelled in Blender: tools/blender/props3.py; the code-shape block stays only if the model can't load)
     const mem = prop3('memorial34', { z: -7.05 });
