@@ -13,7 +13,7 @@ import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
-import { cabinPiece, panelRelief, couchPiece } from './cabinset.js';
+import { cabinPiece, panelRelief, couchPiece, setPieces } from './cabinset.js';
 import { makePerson } from '../people.js';
 import { sit, animate } from './folk.js';
 
@@ -517,7 +517,7 @@ export function cabin(kind, opts = {}) {
     // the Lunar Module's cabin: a small flat-fronted room you stand in (no seats), the commander on
     // the left and the pilot on the right; two triangle windows in the front wall look forward and
     // down, the main panel between and below them, more panels down the side walls
-    P = panelMesh(0.72, 0.46, { seed: 55, base: panelCol, dense: 0.7, gauges: 4, photo: 'lm.jpg', special: [{ name: 'master', u: 0.5, v: 0.9, s: 0.06, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'timer', u: 0.2, v: 0.88, s: 0.1, kind: 'timer', text: '102:45:40' }, { name: 'dsky', u: 0.5, v: 0.38, s: 0.16, kind: 'screen' }] });
+    P = panelMesh(0.72, 0.46, { seed: 55, base: panelCol, dense: 0.7, gauges: 4, photo: 'lm.jpg', relief: 'lm', special: [{ name: 'master', u: 0.5, v: 0.9, s: 0.06, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'timer', u: 0.2, v: 0.88, s: 0.1, kind: 'timer', text: '102:45:40' }, { name: 'dsky', u: 0.5, v: 0.38, s: 0.16, kind: 'screen' }] });
     P.group.position.set(0, 0.86, -0.72); P.group.rotation.x = -0.5;
     crew.push({ pos: new THREE.Vector3(-0.66, 0, -0.22), yaw: 0, stand: true }, { pos: new THREE.Vector3(0.66, 0, -0.22), yaw: 0, stand: true });
     const L = lmRoom(panelCol); extra.push(L);
@@ -614,8 +614,24 @@ export function cabin(kind, opts = {}) {
 // two triangle windows (vertical inner edge, flat top, sloping outer edge), walls quilted grey-beige,
 // side panels, a floor of grey grating, the round overhead hatch window. Returns { group, wins }.
 const LM_W = 1.15, LM_F = -0.8, LM_B = 0.75, LM_H = 2.3;
+const lmSet = await setPieces('lmcabin');
 function lmRoom(panelCol) {
   const g = new THREE.Group();
+  // the real thing, modelled and baked in Blender (tools/blender/lm_cabin.py): walls, ribs, breaker panels, hatches,
+  // the telescope, the engine cover, backpacks and stowage. Only the window glass is made here.
+  const built = lmSet('lm_cabin');
+  if (built) {
+    built.material.roughness = 0.8; built.material.metalness = 0.05; built.material.side = THREE.DoubleSide; g.add(built);
+    const wins = [];
+    for (const sx of [-1, 1]) {
+      const t = [[sx * 0.08, 1.9], [sx * 0.9, 1.9], [sx * 0.08, 1.06]];
+      const gs = new THREE.Shape(); gs.moveTo(...t[0]); gs.lineTo(...t[1]); gs.lineTo(...t[2]); gs.closePath();
+      const gl = new THREE.Mesh(new THREE.ShapeGeometry(gs), new THREE.MeshBasicMaterial({ color: 0x88aacc, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide })); gl.position.z = LM_F - 0.02; g.add(gl);
+      const c = new THREE.Vector3((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3, LM_F);
+      wins.push({ name: sx < 0 ? 'left' : 'right', local: c.sub(new THREE.Vector3(0, EYE, 0)), round: false });
+    }
+    return { group: g, wins };
+  }
   const quilt = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#a8a49a'; c.fillRect(0, 0, w, h); const r = rng(5);
     for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { const v = 150 + r() * 22 | 0; c.fillStyle = `rgb(${v},${v - 4},${v - 12})`; c.fillRect(x + 2, y + 2, 60, 60); c.strokeStyle = 'rgba(60,58,50,0.5)'; c.strokeRect(x + 2, y + 2, 60, 60); c.fillStyle = 'rgba(70,66,60,0.6)'; c.beginPath(); c.arc(x + 32, y + 32, 2, 0, 7); c.fill(); }
     for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(40,40,40,0.7)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 40 + i * 90); c.lineTo(w, 40 + i * 90 + r() * 10); c.stroke(); } });

@@ -13,6 +13,16 @@
   loaded by `js/era3/cabinset.js`). Never build or patch such things as code shapes with painted textures.
   Instrument panels get real depth the same way: `tools/blender/panels.py` + parts lists in `tools/blender/panels/` -> `models/sets/panels.glb`
   (`relief:` in `panelMesh`); small props in `tools/blender/props3.py` -> `js/era3/props3.js`.
+- Era 3 cabins (`js/era3/cabin.js`): every crew member has a real couch (`tools/blender/couches.py` -> `couchPiece`), is put in it
+  with `C.seat(person, i)` facing the panel, and the player has a body of their own. Boarding is always feet first
+  (`feetFirst` in `js/era3/hatchview.js`; the Blender white room in `js/era3/whiteroom.js` has the real open cabin behind the hatch).
+  A hatch that opens must show the real cabin, never a picture. A fix to one cabin or boarding scene goes to every sibling scene.
+- IK: `P.ik = { LeftHand | RightHand | LeftFoot | RightFoot: { to: Vector3 | Object3D | fn, k } }` (`solveIK` in `js/people.js`)
+  puts hands on controls, hatches and armrests and plants feet. Use it whenever someone holds or climbs something.
+- LOD: models loaded through `js/era3/craft.js` swap to light copies far away (`tools/blender/lod.py` -> `models/era3/lod/`;
+  rerun it when a craft or prop model is added or changed; `?nolod` turns it off). Blender sets carry their own far piece (e.g. `cm_far`).
+- Apollo returns use `js/era3/cm.js` (`commandModule`, `descentRig`: drogues, three mains, splash, uprighting bags). Saturn V
+  climbs show staging and the burn for the Moon from outside with `saturnStaging` (`js/era3/staging.js`).
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
 - Meem has no game-dev background: give click-by-click steps for anything they must do.
 - Sky (js/sky.js + js/stars.js, real catalog in data/): in a chapter's constructor call

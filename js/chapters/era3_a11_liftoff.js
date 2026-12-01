@@ -21,6 +21,7 @@ import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, picture, floodTower } from '../era3/sets.js';
 import { riceStadium, kscDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, PAD_Y } from '../era3/saturn.js';
+import { saturnStaging } from '../era3/staging.js';
 import { holdProp } from '../people.js';
 import { glowSprite, rumble } from '../wow/fx.js';
 import { canvasTex, damp } from '../util.js';
@@ -43,6 +44,7 @@ export default class A11Liftoff extends Chapter3 {
     super(G, 23);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { count: 0, stand: 0, cheer: 0, launch: 0, space: 0, cover: 1, jolt: 0, pen: 0, g4: 0 });
+    this.A = saturnStaging(this);
     this.buildLCC(); riceStadium(this, 'stadium'); this.buildBeach(); this.buildCabin();
     Object.assign(G.narration.radio, { ch23_05: 'nasa', ch23_06: 'nasa', ch23_07: 'nasa', ch23_10: 'nasa' });
   }
@@ -263,12 +265,18 @@ export default class A11Liftoff extends Chapter3 {
     await D.wait(fast ? 0.3 : 2);
     const l12 = D.sayAsync('ch23_12');
     await D.cue('shuts off'); s.g4 = 0; this.jolt(true);
+    // from outside: the first stage falls away and the second stage's five engines light (js/era3/staging.js)
+    await D.wait(fast ? 0.1 : 0.6); await this.A.play(D, 'first', 9, { keepTower: true });
+    await this.go(D, 'cabin', 0, 0.6, { x: 0, z: 0 }); s.guide = [0.5, 2.2, -1.0];
     await D.cue('second stage'); this.jolt(); cabinRumble(G, 10, 0.5);
     await l12;
     const l13 = D.sayAsync('ch23_13');
     await D.cue('flies away'); bang(G, null, 0.5); this.shake(0.012, 0.6);
     await D.cue('Sunlight'); s.cover = 0; s.space = 1; this.flash.material.opacity = 1;
     await l13;
+    // ...and the second stage falling away, the third taking them the last of the way into orbit
+    await this.A.play(D, 'second', 8);
+    await this.go(D, 'cabin', 0, 0.6, { x: 0, z: 0 }); s.guide = [0.5, 2.2, -1.0];
     await D.wait(fast ? 0.3 : 2);
     s.launch = 0;
     const l14 = D.sayAsync('ch23_14');
