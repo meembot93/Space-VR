@@ -31,7 +31,7 @@ import { crewArm } from '../era3/crewarm.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar, wave } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun, moonGlobe } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, sofa, armchair, rug, lampStand, picture, curtains, floodTower } from '../era3/sets.js';
-import { riceStadium, kscDressing } from '../era3/places.js';
+import { kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y } from '../era3/saturn.js';
 import { holdProp } from '../people.js';
 import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
