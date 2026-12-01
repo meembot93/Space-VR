@@ -27,6 +27,7 @@ import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { commandModule, descentRig } from '../era3/cm.js';
 import { saturnStaging } from '../era3/staging.js';
+import { crewArm } from '../era3/crewarm.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar, wave } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun, moonGlobe } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, sofa, armchair, rug, lampStand, picture, curtains, floodTower } from '../era3/sets.js';
@@ -47,7 +48,7 @@ const EYE = V(0, 1.6, 0);
 
 const ARM_Y = PAD_Y + CREW_ARM_Y;        // the access arm's floor, with the rocket standing at the origin
 const MOON_R = 1000, MOON_D = 1075;      // the Moon below you in orbit (scaled: the horizon dips ~19 degrees)
-const EARTH_D = 1400, EARTH_R = 62;      // the Earth seen from the Moon (really 2 degrees across: here a little over twice that, as the famous long-lens picture shows it)
+const EARTH_D = 1400, EARTH_R = 96;      // the Earth seen from the Moon (really 2 degrees across: here about four times that, as the famous long-lens picture shows it)
 
 // A direction rotated down (toward the ground) by deg, about the horizontal axis across it
 function tilt(dir, deg) { const ax = V(0, 1, 0).cross(dir).normalize(); return dir.clone().applyAxisAngle(ax, deg * D2R); }
@@ -129,6 +130,7 @@ export default class Apollo8 extends Chapter3 {
     g.add(kscDressing({ pad: { x: 0, z: 0 }, you: { x: 0, z: -14 }, seed: 21, site: false, basin: false, vab: { x: -2300, z: 700 }, crawler: [{ x: -60, z: 6 }, { x: -700, z: 40 }, { x: -1500, z: 420 }, { x: -2060, z: 640 }] }).group);
     g.add(k.mesh(FLAT));
     const T = copy(M.launch_tower, envMap('dawn'), 0.8); g.add(T);
+    this.armCut = crewArm(g, T, ARM_Y);   // the real arm and the white room's outside (Blender), in place of the model's plain beams
     const SV = saturnStack(M, envMap('dawn'), 1.0); SV.position.y = PAD_Y; g.add(SV);
     // the crew, suited, walking out along the arm to the white room
     this.crewA = ['borman', 'lovell', 'anders'].map((m, i) => { const P = person(g, m, V(0.1 * (i - 1), ARM_Y, -13.5 - i * 1.5), 0); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); P.look = V(0, ARM_Y + 1.6, 0); return P; });
@@ -137,7 +139,7 @@ export default class Apollo8 extends Chapter3 {
       sky: () => { this.G.sky.set(112, 9); this.key.position.set(300, ARM_Y + 60, 40); this.key.target.position.set(0, ARM_Y, 0); this.key.intensity = 1.0; this.key.color.setHex(0xffd8b0); },
       exit: () => { this.key.color.setHex(0xffffff); },
       update: (dt, t) => {
-        this.armSea.userData.update?.(t);
+        this.armSea.userData.update?.(t); this.armCut(this.G);
         this.crewA.forEach((P, i) => { const to = -3.2 - i * 0.9; if (this.s.walk && P.g.position.z < to) { P.pose = 'walk'; P.g.position.z = Math.min(to, P.g.position.z + dt * 0.7 * this.F); P.g.rotation.y = 0; } else P.pose = 'idle'; });
       } });
   }

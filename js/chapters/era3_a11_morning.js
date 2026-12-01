@@ -24,6 +24,7 @@ import { groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, chair, table, bed, picture, floodTower, lattice, deskLamp, shelf } from '../era3/sets.js';
 import { riceStadium, capeDressing, kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y, TOWER } from '../era3/saturn.js';
+import { crewArm } from '../era3/crewarm.js';
 import { holdProp, dropProp, makePerson } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
 import { canvasTex, damp } from '../util.js';
@@ -280,6 +281,7 @@ export default class A11Morning extends Chapter3 {
     k.box(LIFT.x - 2.6, 0.05, 0.05, 0xc8c4b8, [(LIFT.x - 1.2 + 1.4) / 2, ARM_Y + 1.05, TOWER.face + 1.85]);
     g.add(k.mesh(FLAT));
     const T = copy(M.launch_tower, envMap('dawn'), 0.8); g.add(T);
+    this.armCut = crewArm(g, T, ARM_Y);   // the real arm and the white room's outside (Blender)
     const SV = this.stack = saturnStack(M, envMap('dawn'), 1.0); SV.position.y = PAD_Y; g.add(SV);
     // the cage (its own group, moved each frame)
     const cage = this.cage = new THREE.Group(), ck = new Kit();
@@ -325,7 +327,7 @@ export default class A11Morning extends Chapter3 {
       exit: () => { this.key.color.setHex(0xffffff); this.lamp.decay = 1.4; },
       update: (dt, t) => {
         const s = this.s;
-        this.padSea.userData.update?.(t);
+        this.padSea.userData.update?.(t); this.armCut(this.G);
         // the elevator: up 112 m, slowing at the top
         if (s.liftGo) { s.lift = Math.min(1, s.lift + dt * this.F / 30); }
         this.cage.position.y = LIFT.y0 + (ARM_Y - LIFT.y0) * (s.lift < 0.9 ? s.lift / 0.95 : 1 - (1 - s.lift) * (1 - 0.9 / 0.95) / 0.1);

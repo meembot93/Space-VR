@@ -41,7 +41,7 @@ export function saturnStaging(ch, { name = 'ascent' } = {}) {
     async play(D, ph, secs = 10, { keepTower = false } = {}) {
       A.start(ph); A.keepTower = keepTower;
       if (ch.cur !== name) await ch.go(D, name, 0, 0.6, { x: 0, z: 0 });
-      ch.s.guide = [-4.2, 3.4, -6.5];   // (Astra high on the left, clear of the rocket)
+      ch.s.guide = [-6.5, 5.2, -6];   // (Astra high on the left, clear of the rocket)
       await D.wait(ch.fast ? 0.7 : secs);
     } };
   const once = (k, fn) => { if (!A.snd[k]) { A.snd[k] = 1; fn(); } };
@@ -64,7 +64,7 @@ export function saturnStaging(ch, { name = 'ascent' } = {}) {
         if (T > cut && T < cut + 0.5) fl = 1 - (T - cut) * 2; if (!A.keepTower && T > cut + 5.2 && T < cut + 5.6) fl = Math.max(fl, 0.5);
         glow = on * 40 + lit * 10; gy = on > lit ? SAT_Y.s1c - B - 20 : -8;
         // you start well back to take in all 110 metres, and close in on the second stage as the first drops away
-        const k = ease((T - cut) / 6); st.position.set(lerp(18, -22, k), -2 + Math.sin(t * 0.3) * 0.3, lerp(-120, -58, k));
+        const k = ease((T - cut) / 6); st.position.set(lerp(14, -18, k), 1 + Math.sin(t * 0.3) * 0.3, lerp(-92, -48, k));
         if (T < cut) once('roar', () => rumble(G, 3, 0.5)); if (T > cut) once('sep', () => { clank(G, null, 0.4); whoosh(G, 1.2, 0.2); }); if (T > cut + 1) once('j2', () => rumble(G, 8, 0.25));
         if (!A.keepTower && T > cut + 5.2) once('les', () => whoosh(G, 1.5, 0.3));
       } else if (ph === 'second') {
@@ -75,14 +75,14 @@ export function saturnStaging(ch, { name = 'ascent' } = {}) {
         const lit = clamp01((T - cut - 1.2) * 2.5); j3.userData.set(lit * (0.85 + 0.15 * Math.sin(t * 27)), t);
         if (T > cut && T < cut + 0.5) fl = 1 - (T - cut) * 2;
         glow = on * 12 + lit * 6; gy = on > lit ? -8 : SAT_Y.s4b - B - 8;
-        const k = ease((T - cut) / 5); st.position.set(lerp(-22, -44, k), -2 + Math.sin(t * 0.3) * 0.3, lerp(-58, -40, k));
+        const k = ease((T - cut) / 5); st.position.set(lerp(-18, -36, k), 1 + Math.sin(t * 0.3) * 0.3, lerp(-48, -33, k));
         if (T < cut) once('roar', () => rumble(G, 2.5, 0.25)); if (T > cut) once('sep', () => { clank(G, null, 0.4); whoosh(G, 1.2, 0.2); }); if (T > cut + 1.2) once('j3', () => rumble(G, 6, 0.2));
       } else {
         // TLI: the third stage, its adapter and the ship, alone; the engine lights again and the Earth falls away behind
         s1c.visible = ring.visible = s2.visible = les.visible = false; f1.forEach((f) => f.userData.set(0, t)); j2.forEach((f) => f.userData.set(0, t)); lesF.userData.set(0, t);
         const lit = clamp01((T - 1.4) * 1.5); j3.userData.set(lit * (0.85 + 0.15 * Math.sin(t * 27)), t);
         glow = lit * 8; gy = SAT_Y.s4b - B - 8;
-        st.position.set(-46 + T * 0.5, -1.5 + Math.sin(t * 0.3) * 0.2, -36);
+        st.position.set(-38 + T * 0.5, 1 + Math.sin(t * 0.3) * 0.2, -29);
         if (T > 1.4) once('j3', () => rumble(G, 12, 0.3));
       }
       for (const p of [...retro, ...retro2]) if (ph === 'tli') p.material.opacity = 0;
