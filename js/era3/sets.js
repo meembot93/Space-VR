@@ -249,16 +249,17 @@ export function shadeHex(hex, k) { const c = new THREE.Color(hex); c.multiplySca
 export { rot };
 
 // A steel lattice tower w × d × h at (x, z): four legs, girders every `step` metres, X bracing.
-export function lattice(k, x, z, w, d, h, { col = 0xb84a2a, step = 3, leg = 0.25, br = 0.08, y0 = 0, floors = false } = {}) {
+// gate: [y0, y1], a doorway in the -x face (no braces or rail across it between those heights)
+export function lattice(k, x, z, w, d, h, { col = 0xb84a2a, step = 3, leg = 0.25, br = 0.08, y0 = 0, floors = false, gate = null } = {}) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(leg, h, leg, col, [x + sx * w / 2, y0 + h / 2, z + sz * d / 2]);
   for (let y = y0 + step; y <= y0 + h + 0.01; y += step) {
     k.box(w, br * 1.6, br * 1.6, col, [x, y, z - d / 2]); k.box(w, br * 1.6, br * 1.6, col, [x, y, z + d / 2]);
-    k.box(br * 1.6, br * 1.6, d, col, [x - w / 2, y, z]); k.box(br * 1.6, br * 1.6, d, col, [x + w / 2, y, z]);
+    if (!gate || y < gate[0] + 0.05 || y > gate[1]) k.box(br * 1.6, br * 1.6, d, col, [x - w / 2, y, z]); k.box(br * 1.6, br * 1.6, d, col, [x + w / 2, y, z]);
     if (floors) k.box(w, 0.06, d, 0x4a4a48, [x, y, z]);
     const L1 = Math.hypot(w, step), a1 = Math.atan2(step, w), L2 = Math.hypot(d, step), a2 = Math.atan2(step, d);
     for (const s of [-1, 1]) {
       k.box(L1, br, br, col, [x, y - step / 2, z - d / 2], [0, 0, s * a1]); k.box(L1, br, br, col, [x, y - step / 2, z + d / 2], [0, 0, s * a1]);
-      k.box(br, br, L2, col, [x - w / 2, y - step / 2, z], [s * a2, 0, 0]); k.box(br, br, L2, col, [x + w / 2, y - step / 2, z], [s * a2, 0, 0]);
+      if (!gate || y - step >= gate[1] || y <= gate[0]) k.box(br, br, L2, col, [x - w / 2, y - step / 2, z], [s * a2, 0, 0]); k.box(br, br, L2, col, [x + w / 2, y - step / 2, z], [s * a2, 0, 0]);
     }
   }
 }

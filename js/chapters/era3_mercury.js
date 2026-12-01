@@ -174,7 +174,7 @@ export default class Mercury extends Chapter3 {
     k.box(0.5, 0.9, 0.4, 0x8a8e88, [-1.5, 0.45, -2.0]); k.box(0.6, 0.5, 0.4, 0xb03020, [-1.55, 0.25, 1.9]); k.cyl(0.03, 0.03, 4.4, 6, 0x1a1a1a, [1.0, 0.03, -1.9], [0, 0.3, Math.PI / 2]);     // a tool chest, a fire box, a cable
     k.box(1.3, 0.16, 0.9, 0x8a8e88, [1.35, 0.08, 0]);                                                            // the step at the hatch
     // the lift shaft at the deck's outer edge, and the cage that comes up it
-    lattice(k, 6.6, 0.8, 2.0, 2.2, DROP + 4.2, { step: 3, y0: -DROP, col: 0xb84a2a });
+    lattice(k, 6.6, 0.8, 2.0, 2.2, DROP + 4.2, { step: 3, y0: -DROP, col: 0xb84a2a, gate: [0, 2.6] });   // (gate: the shaft is open on the deck's side where he steps out)
     g.add(k.mesh(FLAT));
     { const ck = new Kit(); ck.box(1.7, 0.08, 1.9, 0x5a5e58, [0, 0.0, 0]); ck.box(1.7, 0.06, 1.9, 0x5a5e58, [0, 2.3, 0]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ck.box(0.06, 2.3, 0.06, 0x8a8e88, [sx * 0.82, 1.15, sz * 0.92]); for (const sz of [-1, 1]) for (const y of [0.5, 1.0]) ck.box(1.7, 0.04, 0.04, 0x8a8e88, [0, y, sz * 0.92]); for (const y of [0.5, 1.0]) ck.box(0.04, 0.04, 1.9, 0x8a8e88, [0.82, y, 0]);
       this.cage = ck.mesh(FLAT); this.cage.position.set(6.6, -8, 0.8); g.add(this.cage); }
@@ -211,7 +211,7 @@ export default class Mercury extends Chapter3 {
     if (b === 3) {
       const c = this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.4 : 4.4)), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.3 * e, HY = this.HATCH.y;
       A.aircon.visible = c < 0.2; A.pose = c < 0.25 ? 'walk' : 'hold';
-      const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY - 0.1, e);
+      const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY + 0.2, e);   // (the hips stay above the sill until the legs are through)
       feetFirst(A, e, hx, hy, lerp(0.15, 0, up));   // (he leans back and swings his legs in: feet first, never head first)
       if (c >= 1) { s.board = 3.5; this.climbT = 0; }
     }

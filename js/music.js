@@ -40,6 +40,7 @@ const MOMENTS = {
   ch19: [{ line: ['ch19_02', 'ch19_03'], at: 0.02, file: 'music_ch19_kennedy.mp3', vol: 0.5 },   // the flag at half staff for President Kennedy: a lone trumpet
     { line: 'ch19_10', at: 0.02, file: 'music_ch19_launch.mp3', vol: 0.5 }, { line: 'ch19_12' }],
   ch20: [{ line: ['ch20_05', 'ch20_06'], at: 0.02, file: 'music_ch19_kennedy.mp3', vol: 0.5 },   // Launch Complex 34, three lights for Grissom, White and Chaffee: the same lone trumpet
+    { line: 'ch20_08', at: 0.25, file: 'music_ch20_komarov.mp3', vol: 0.5 },   // Komarov at the Kremlin wall: a cello lament
     { line: 'ch20_11', hold: true }],
   ch21: [{ line: 'ch21_03', at: 0.8, file: 'music_ch21_launch.mp3', vol: 0.5 }, { line: 'ch21_10', hold: true }],
   ch22: { line: 'ch22_09' },
@@ -125,7 +126,7 @@ export class Music {
         // hold: loop it to the end of the chapter, or (with `then`) carry on into that track, looped
         // (a long track, made to run to the end, just plays out; only a short one loops)
         const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !!hold && !then && buf.duration < 90; src.connect(out); src.start();
-        cur.nodes.push(src); cur.end = this.G.t + buf.duration;
+        cur.nodes.push(src); cur.end = this.G.t + buf.duration; cur.endA = ctx.currentTime + buf.duration;   // (endA: by the sound's own clock, which is what the ear hears)
         if (hold && then) this.preload(then);
         src.onended = async () => {
           if (this.cur !== cur) return;
@@ -246,7 +247,7 @@ export class Music {
     const ctx = A.ctx, out = ctx.createGain(), t = ctx.currentTime;
     out.gain.setValueAtTime(vol, t); out.connect(A.master);
     const src = ctx.createBufferSource(); src.buffer = buf; src.connect(out); src.start(t);
-    const S = this.stingCur = { src, out, duck, fade, until: this.G.t + buf.duration };
+    const S = this.stingCur = { src, out, duck, fade, until: this.G.t + buf.duration, untilA: t + buf.duration };
     src.onended = () => { if (this.stingCur === S) this.stingCur = null; out.disconnect(); };
     return true;
   }

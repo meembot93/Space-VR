@@ -17,6 +17,10 @@
   with `C.seat(person, i)` facing the panel, and the player has a body of their own. Boarding is always feet first
   (`feetFirst` in `js/era3/hatchview.js`; the Blender white room in `js/era3/whiteroom.js` has the real open cabin behind the hatch).
   A hatch that opens must show the real cabin, never a picture. A fix to one cabin or boarding scene goes to every sibling scene.
+- One pair of hands: in a cabin your suited body's arms follow your controllers (`ownHands` in `js/era3/cabin.js`; the loose gloves
+  hide, `js/player.js`). Anything you hold in a cockpit goes in that hand (gas gun, Earthrise camera), trigger to use it.
+- Check every boarding by eye, start to seated, with `node tools/test/seq-shots.js` (films a scene over time); a still of the
+  end pose is not enough. Set all of `rotation.set(x, y, z)` when a person starts a climb (a leftover turn stood Glenn on his head).
 - IK: `P.ik = { LeftHand | RightHand | LeftFoot | RightFoot: { to: Vector3 | Object3D | fn, k } }` (`solveIK` in `js/people.js`)
   puts hands on controls, hatches and armrests and plants feet. Use it whenever someone holds or climbs something.
 - LOD: models loaded through `js/era3/craft.js` swap to light copies far away (`tools/blender/lod.py` -> `models/era3/lod/`;

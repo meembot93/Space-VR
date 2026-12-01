@@ -9,7 +9,7 @@ const [n, code] = process.argv.slice(2);
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.log('ERROR', m.text().slice(0, 300)); });
-  await page.goto(`http://localhost:${srv.address().port}/index.html?autostart&chapter=${n}`);
+  await page.goto(`http://localhost:${srv.address().port}/index.html?autostart&chapter=${n}${process.env.Q || ""}`);
   await page.waitForFunction(() => window.G?.director?.running, null, { timeout: 180000 });
   console.log(JSON.stringify(await page.evaluate(code), null, 1));
   await browser.close(); srv.close();

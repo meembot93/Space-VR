@@ -231,7 +231,7 @@ function poseRig(P, t, dt) {
 
 // Where a person looks: P.look (a world point), or, if P.glance is on, now and then at you
 // when you're close (people glance at the visitor). Turns the neck smoothly.
-export const VIEW = { cam: null };
+export const VIEW = { cam: null, player: null };   // (player: so a cabin can give your own suited body your real hands)
 function lookHead(P, dt) {
   const B = P.rig.bones, neck = B.Neck || B.Head;
   if (!neck) return;

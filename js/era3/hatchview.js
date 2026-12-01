@@ -19,10 +19,12 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler();
 
 // (the seated hip height is measured on the model's own skeleton while it stands upright: do that before it lies down)
 const _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3();
-function hip(P) {
+export function hip(P) {
   if (P._hip != null || !P.rig?.bones.Hips || !P.inner) return;
-  const q = P.g.quaternion.clone(); P.g.quaternion.identity(); P.inner.position.y = 0; P.g.updateWorldMatrix(true, true);
-  P._hip = P.rig.bones.Hips.getWorldPosition(_h1).y - P.g.getWorldPosition(_h2).y; P.g.quaternion.copy(q);
+  // (the turn is put back exactly as it was written, x y z and order: read back from a quaternion, a turn of more than a
+  // quarter circle comes out as "half a turn about x and z", and anything that then sets only y stands them on their head)
+  const r = P.g.rotation.clone(); P.g.quaternion.identity(); P.inner.position.y = 0; P.g.updateWorldMatrix(true, true);
+  P._hip = P.rig.bones.Hips.getWorldPosition(_h1).y - P.g.getWorldPosition(_h2).y; P.g.rotation.copy(r);
 }
 // Feet first through a hatch (never head first): the hips ride the path the chapter gives (hipX, hipY, z), the body
 // leans back as it goes (e 0 standing .. 1 on their back), knees tucking so the legs lead through the opening.
@@ -31,7 +33,7 @@ export function feetFirst(P, e, hipX, hipY, z = 0, yaw = -Math.PI / 2, lean = 1.
   hip(P);
   const ph = -lean * e, k = tuck * e, hl = (P._hip ?? 0.95) + (0.57 - (P._hip ?? 0.95)) * k;
   P.sitting = e > 0.01; P.sitK = k; P.seatH = hl; if (!P.sitting && P.inner) P.inner.position.y = 0;
-  P.g.rotation.order = 'YXZ'; P.g.rotation.y = yaw; P.g.rotation.x = ph;
+  P.g.rotation.set(ph, yaw, 0, 'YXZ');   // (all three: nothing left over from the walk)
   P.g.position.set(hipX - hl * Math.sin(ph) * Math.sin(yaw), hipY - hl * Math.cos(ph), z - hl * Math.sin(ph) * Math.cos(yaw));
 }
 function seating(I, pos, euler, size = 1) {
@@ -117,6 +119,9 @@ export function mercuryInside(g, { BASE, HR, HH, TILT, capsule }) {
   fr.add(fk.mesh(lit({ emissive: 0x000000, metalness: 0.6, roughness: 0.45 }))); I.group.add(fr);
   // the contour couch (he lies on his back, head away from the lift side, knees up), the hand controller,
   // the survival pack, the periscope housing and the panel over his chest
+  // (the couch lies with its head end under the hatch: he comes in feet first and slides straight down onto his back,
+  // with no turn on the way, and his helmet and chest stay in sight through the opening)
+  const fitG = new THREE.Group(); fitG.rotation.y = -Math.PI / 2; I.group.add(fitG);
   const k = new Kit(), y0 = BASE + 0.2;
   k.box(0.5, 0.1, 0.86, 0xb9b4a4, [0, y0, -0.3]); k.box(0.3, 0.12, 0.26, 0xa8a290, [0, y0 + 0.03, -0.72]);            // back and head rest
   for (const s of [-1, 1]) k.box(0.07, 0.2, 0.8, 0x9a9684, [s * 0.27, y0 + 0.08, -0.3]);
@@ -125,8 +130,8 @@ export function mercuryInside(g, { BASE, HR, HH, TILT, capsule }) {
   k.box(0.06, 0.16, 0.06, 0x2a2a2a, [0.34, y0 + 0.3, -0.05]); k.box(0.3, 0.22, 0.3, 0xc86a20, [-0.5, y0 + 0.08, 0.3]);
   k.cyl(0.11, 0.11, 0.3, 14, 0x3a3c3e, [0, y0 + 0.98, -0.2]);
   k.box(0.16, 0.5, 0.2, 0x4a4e4c, [-0.45, y0 + 0.5, -0.4], [0, 0, -0.34]); k.box(0.12, 0.3, 0.3, 0x3a3c3a, [-0.3, y0 + 0.75, 0.3], [0, 0, -0.34]);
-  I.group.add(k.mesh(lit()));
+  fitG.add(k.mesh(lit()));
   { const Pn = panelMesh(0.70, 0.473, { seed: 12, base: '#2c2e30', dense: 0.8, gauges: 4, photo: 'mercury2.webp', relief: 'mercury', frame: false, depth: 0.14, skirtCol: '#6c716d', outline: MERCURY_OUTLINE, special: [{ name: 'periscope', u: 0.459, v: 0.32, s: 0.13, kind: 'screen' }, { name: 'abort', u: 0.144, v: 0.868, s: 0.06, kind: 'light', text: 'ABORT' }, { name: 'timer', u: 0.545, v: 0.75, s: 0.1, kind: 'timer', text: '00:00:00' }] }); Pn.group.scale.setScalar(0.74);   // (the cabin's own panel, in real 3D)
-    Pn.group.position.set(-0.1, y0 + 0.86, -0.2); Pn.group.rotation.order = 'YXZ'; Pn.group.rotation.y = Math.PI / 2; Pn.group.rotation.x = 0.75; Pn.mesh.material.emissiveIntensity = 0.7; I.group.add(Pn.group); }
-  return seating(I, V(0, y0 + 0.06, 0.6), new THREE.Euler(-Math.PI / 2 + 0.18, 0, 0, 'YXZ'), 0.88);   // (a tight fit: the real couch was moulded to each man)
+    Pn.group.position.set(-0.1, y0 + 0.86, -0.2); Pn.group.rotation.order = 'YXZ'; Pn.group.rotation.y = Math.PI / 2; Pn.group.rotation.x = 0.75; Pn.mesh.material.emissiveIntensity = 0.7; fitG.add(Pn.group); }
+  return seating(I, V(-0.6, y0 + 0.06, 0), new THREE.Euler(-Math.PI / 2 + 0.18, -Math.PI / 2, 0, 'YXZ'), 0.88);   // (a tight fit: the real couch was moulded to each man)
 }

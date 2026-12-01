@@ -31,7 +31,7 @@ import { crewArm } from '../era3/crewarm.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar, wave } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun, moonGlobe } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, sofa, armchair, rug, lampStand, picture, curtains, floodTower } from '../era3/sets.js';
-import { riceStadium, kscDressing } from '../era3/places.js';
+import { kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y } from '../era3/saturn.js';
 import { holdProp } from '../people.js';
 import { glowSprite, glowPoints, whoosh, rumble } from '../wow/fx.js';
@@ -69,7 +69,7 @@ export default class Apollo8 extends Chapter3 {
     Object.assign(this.s, { traj: 0, walk: 0, space: 0, lunar: 0, launch: 0, jolt: 0, burn: 0, out: 0, turn: 0, rise: 0, card: 0, tv: 0, tei: 0, cheer: 0, heat: 0, telegram: 0, wait: 0, chute: 0 });
     this.A = saturnStaging(this);
     this.buildPlan(); this.buildArm(); this.W = whiteRoom(this, { name: 'white', crew: ['borman', 'lovell', 'anders'], place: { lat: 28.6, year: 1968, sunLon: 270 }, sunAz: 112 }); this.buildCabin(); this.buildOutbound(); this.buildMCC(); this.buildOrbit(); this.buildHome();
-    riceStadium(this, 'stadium'); this.buildReentry(); this.buildSplash();
+    this.buildReentry(); this.buildSplash();
     Object.assign(G.narration.radio, { ch21_05: 'nasa', ch21_09: 'nasa', ch21_11: 'nasa', ch21_12: 'nasa', ch21_16: 'tv', ch21_17: 'tv', ch21_19: 'nasa' });
   }
 
@@ -157,8 +157,8 @@ export default class Apollo8 extends Chapter3 {
     this.people.push(this.lovell, this.anders);
     // the Hasselblad (Adults take the picture with it)
     const cam = copy(M.hasselblad, envMap('room'), 0.8); const cs = 0.16 / Math.max(0.01, M.hasselblad?.size.y || 0.3); cam.scale.setScalar(cs);
-    this.camG = new THREE.Group(); this.camG.add(cam); g.add(this.camG); this.camG.visible = false;
-    this.camIt = this.touchable('photo', () => this.camG.getWorldPosition(new THREE.Vector3()).add(V(0, 0.08, 0)), { hint: 'Take the picture: touch the camera floating by the window (TRIGGER)', deskHint: 'Click the camera by the window', r: 0.16 });
+    this.camG = new THREE.Group(); this.camG.add(cam); g.add(this.camG); this.camG.visible = false; this.cabG = g;
+    this.camIt = this.touchable('photo', () => this.camG.getWorldPosition(new THREE.Vector3()).add(V(0, 0.08, 0)), { hint: 'The camera is in your right hand. Aim it at the Earth and pull the TRIGGER to take the picture', deskHint: 'Click the camera by the window', r: 0.16 });
     // the views out of the window: the Earth below in orbit (and the sky on the way up), or the Moon
     this.winDir = C.dirOf('rdvL');
     const SP = this.SPc = earthSpace(this.G, { earthR: 400 });
@@ -197,7 +197,17 @@ export default class Apollo8 extends Chapter3 {
         this.flash.material.opacity = damp(this.flash.material.opacity, 0, 3, dt);
         for (const H of this.helmets) H.visible = !s.lunar;
         this.camG.visible = !!s.lunar && !s.card;
-        if (this.camG.visible) { this.camG.position.copy(this.winDir).multiplyScalar(0.3).add(EYE).add(V(0.2, -0.17 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
+        if (this.camG.visible) {
+          // the Hasselblad is in your own right hand (it points where your controller points); with no controller it
+          // floats low by the window, clear of the view
+          const pl = this.G.player, hand = this.G.mode === 'vr' ? pl?.hands?.find?.((h) => h.side === 'right' && h.src) : null;
+          if (hand) { if (this.camG.parent !== hand.grip) { hand.grip.add(this.camG); this.camG.position.set(0, 0.035, -0.06); this.camG.rotation.set(-0.5, 0, 0); } }
+          else { if (this.camG.parent !== g) g.add(this.camG); this.camG.position.copy(this.winDir).multiplyScalar(0.3).add(EYE).add(V(0.2, -0.17 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
+          // the shutter: either trigger (the camera is in your hand: nothing to reach for)
+          const trig = !!pl?.hands?.some?.((h) => h.src && h.trig);
+          if (s.want === 'photo' && trig && !this.trigWas && !this.G.kids) { s.done.photo = true; for (const h of pl.hands) pl.haptic(h, 0.6, 90); }
+          this.trigWas = trig;
+        } else if (this.camG.parent !== g) g.add(this.camG);
         this.anders.look = s.lunar ? this.camG.position : this.G.camera.getWorldPosition(_b);
         this.lovell.look = s.lunar ? this.SPc.earth.position : V(0, 1.6, -2); if (s.lunar) this.anders.look = this.SPc.earth.position;
       } });
@@ -208,7 +218,10 @@ export default class Apollo8 extends Chapter3 {
   // ---------- 4. Leaving Earth: the capsule ahead, the Earth shrinking behind it ----------
   buildOutbound() {
     const g = new THREE.Group();
-    const csm = new THREE.Group(); csm.add(copy(M.apollo_csm, envMap('space'), 1.1)); csm.rotation.set(-Math.PI / 2 + 0.2, 0, 0.3); csm.position.set(3.2, 2.2, 8); g.add(csm); this.csmO = csm;
+    const csm = new THREE.Group(); csm.add(copy(M.apollo_csm, envMap('space'), 1.1)); g.add(csm); this.csmO = csm;
+    // side on, so the whole ship reads at a glance: its engine bell back toward the Earth, its pointed nose away from
+    // it, the way it is going (seen nose-on, the docking tunnel looked like an engine pointing at you)
+    const noseO = V(0.82, 0.22, -0.52).normalize(), qO = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), noseO), rollO = new THREE.Quaternion(); csm.position.set(1.5, 1.2, 13);
     const SP = this.SPo = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(-200, -260, 1100); SP.sunDir.set(0.3, 0.45, -0.85).normalize();
     this.sunO = spaceSun(60); SP.group.add(this.sunO);
     this.addScene('outbound', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
@@ -217,7 +230,7 @@ export default class Apollo8 extends Chapter3 {
         SP.earth.scale.setScalar(lerp(1, 0.07, Math.pow(ease(this.outK), 0.7))); SP.earth.rotation.y += dt * 0.01;
         SP.atmoU.sun.value.copy(SP.sunDir); this.sunO.position.copy(SP.sunDir).multiplyScalar(2400).add(EYE);
         this.key.position.copy(SP.sunDir).multiplyScalar(50); this.key.intensity = 2.2;
-        csm.position.z = 9 + this.outK * 2; csm.rotation.z = 0.3 + t * 0.01;
+        csm.position.set(5.0 + this.outK * 1.6, 1.6 + this.outK * 0.5, 13 - this.outK * 1.2); csm.quaternion.copy(qO).multiply(rollO.setFromAxisAngle(V(0, 1, 0), t * 0.04));   // (drifting on along its nose, in a slow barbecue roll)
       } });
   }
 
@@ -262,7 +275,13 @@ export default class Apollo8 extends Chapter3 {
     // where the Earth rises: straight ahead over the horizon, a little to the right of the ship
     this.riseDir = V(0.25, 0, -1).normalize();
     // the photograph: a print that floats up in front of you
-    this.card = picture(1.2, 1.2, drawEarthrise, { frame: 0xf0ece4 }); this.card.visible = false; this.root.add(this.card);
+    // (NASA photograph AS08-14-2383, Bill Anders, 24 December 1968, public domain: textures/photos/earthrise.jpg.
+    // Until that file is in the repository the print shows the picture you really took through the window.)
+    this.card = picture(1.5, 1.5, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); }, { frame: 0xf0ece4, basic: true, px: 64 }); this.card.visible = false; this.root.add(this.card);
+    this.cardPic = this.card.children[1];
+    new THREE.TextureLoader().load('textures/photos/earthrise.jpg', (tx) => { tx.colorSpace = THREE.SRGBColorSpace; this.cardPic.material.map = tx; this.cardPic.material.needsUpdate = true; this.realPhoto = true;
+      const a = tx.image.width / tx.image.height; this.card.children[0].scale.x = this.cardPic.scale.x = Math.min(1.25, a); }, undefined, () => {});
+    this.snapRT = new THREE.WebGLRenderTarget(768, 768, { colorSpace: THREE.SRGBColorSpace }); this.snapCam = new THREE.PerspectiveCamera(46, 1, 0.3, 9000);
     this.addScene('orbit', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
       update: (dt, t) => {
         const s = this.s;
@@ -285,6 +304,17 @@ export default class Apollo8 extends Chapter3 {
         csm.position.set(-2.2 + this.burnK * this.burnK * 0.25, 0.8, -8);
         this.flameLight.position.copy(csm.position).add(V(-12, 0, 0)); this.flameLight.intensity = s.burn ? 6 : 0; this.flameLight.distance = 20;
       } });
+  }
+  // Take the picture: what is outside the window right now, straight toward the Earth, onto the print
+  snap() {
+    if (this.realPhoto) return;
+    const G = this.G, R = G.renderer, cam = this.snapCam, xr = R.xr.enabled, was = R.getRenderTarget(), camV = this.camG.visible;
+    try {
+      G.camera.getWorldPosition(cam.position); cam.lookAt(this.SPc.earth.getWorldPosition(new THREE.Vector3()).add(V(0, -EARTH_R * 0.55, 0))); cam.updateMatrixWorld(true);
+      this.camG.visible = false; R.xr.enabled = false; R.setRenderTarget(this.snapRT); R.clear(); R.render(G.scene, cam);
+      this.cardPic.material.map = this.snapRT.texture; this.cardPic.material.needsUpdate = true;
+    } catch (e) { console.error('Photo failed', e); }
+    R.setRenderTarget(was); R.xr.enabled = xr; this.camG.visible = camV;
   }
   showCard(on) {
     const c = this.card; c.visible = !!on; if (!on) return;
@@ -441,9 +471,9 @@ export default class Apollo8 extends Chapter3 {
     await D.wait(fast ? 0.1 : 0.7); s.rumble = 0;
     // ...and from outside: the first stage burns out and falls away, the second lights, the tower goes; then the
     // second falls away and the third takes them into orbit (js/era3/staging.js)
-    await this.A.play(D, 'first', 11);
-    await this.A.play(D, 'second', 8);
     await l4;
+    { const p1 = this.A.play(D, 'first', 13.5); await D.wait(fast ? 0.1 : 3.0); await D.say('ch21_04b'); await p1; }      // Astra says what you are seeing
+    { const p2 = this.A.play(D, 'second', 13); await D.wait(fast ? 0.1 : 2.4); await D.say('ch21_04c'); await p2; }
     s.space = 1;
     await this.go(D, 'cabin', 0, 0.8, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray(); whoosh(G, 2, 0.1);
@@ -490,6 +520,7 @@ export default class Apollo8 extends Chapter3 {
       await D.say('ch21_13');
       await this.ask(D, 'photo', { hint: this.camIt.hint, deskHint: this.camIt.deskHint, after: 1, timeout: 18 });
     } else await D.wait(fast ? 0.3 : 2);
+    this.snap();
     click(G, null, 0.4); this.flash.material.opacity = 0.6;
     await D.wait(fast ? 0.3 : 1);
     this.showCard(true);
@@ -519,14 +550,13 @@ export default class Apollo8 extends Chapter3 {
     s.cheer = 1; applause(G, null, 3, 0.25);
     await D.wait(fast ? 0.3 : 2.5); s.cheer = 0;
     // 9. Kennedy's words, the fireball, splashdown
-    s.film = 1;
-    await this.go(D, 'stadium', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-6, 4.5, -4]; s.kennedy = 1;
-    await D.say('ch21_20');
-    s.kennedy = 0; s.film = 0;
+    // (his voice over the capsule coming home through the fire: no cut away to the stadium)
     await this.go(D, 'reentry', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-3, 2.2, -3]; whoosh(G, 6, 0.4); rumble(G, 6, 0.4); s.rumble = 0.006;
-    await D.wait(fast ? 0.8 : 6);
+    s.guide = [-3, 2.2, -3]; whoosh(G, 14, 0.22); rumble(G, 14, 0.2); s.rumble = 0.004;
+    await D.wait(fast ? 0.2 : 1.5);
+    await D.say('ch21_20');
+    whoosh(G, 5, 0.4); rumble(G, 5, 0.4); s.rumble = 0.006;
+    await D.wait(fast ? 0.8 : 4.5);
     s.rumble = 0;
     s.chute = 0; this.dT8 = 0;
     await this.go(D, 'splash', yawTo(345), 1.4, { x: 0, z: 0 });
@@ -548,8 +578,9 @@ export default class Apollo8 extends Chapter3 {
     // the photograph grows to full size in front of you
     if (this.card.visible) { this.cardK = Math.min(1, (this.cardK || 0) + dt * 1.2); this.card.scale.setScalar(0.2 + 0.8 * ease(this.cardK)); }
     if (this.cur === 'arm' && this.s.walk) this.inT = (this.inT || 0) + dt;
+    if (this.cur !== 'cabin' && this.camG.parent !== this.cabG) { this.cabG.add(this.camG); this.camG.visible = false; }   // (the camera stays in the cabin)
   }
-  dispose() { for (const S of [this.SPc, this.SPo, this.SPm, this.SPr]) S?.dispose(); this.card?.parent?.remove(this.card); super.dispose(); }
+  dispose() { for (const S of [this.SPc, this.SPo, this.SPm, this.SPr]) S?.dispose(); this.card?.parent?.remove(this.card); this.camG?.removeFromParent(); this.snapRT?.dispose(); super.dispose(); }
 }
 
 // ---------- Pictures ----------

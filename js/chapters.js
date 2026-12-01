@@ -89,7 +89,7 @@ export class Director {
   async load(n) {
     const G = this.G, info = CHAPTERS.find((c) => c.n === n);
     if (!info?.ready) throw new Error('Chapter ' + n + ' is not built yet');
-    this.stop(); VIEW.cam = G.camera;
+    this.stop(); VIEW.cam = G.camera; VIEW.player = G.player;
     G.extras?.dispose();
     if (this.chapter) { this.chapter.dispose(); this.chapter = null; }
     G.interactables.length = 0;
