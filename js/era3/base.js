@@ -99,11 +99,14 @@ export class Chapter3 {
   pick(D, kidsId, adultsId) { return D.kids ? kidsId : adultsId; }
   // Hold the shot until the piece of music that is playing (a music.js `file` moment) has finished: a tribute
   // is not cut off mid-phrase. Gives up after `max` seconds; no wait when fast-forwarding.
-  async musicOut(D, max = 45, tail = 0.6) {
+  async musicOut(D, max = 45, tail = 1.2) {
     if (this.fast) return; const M = this.G.music, t0 = this.G.t;
     await D.wait(0.3);   // (the piece may only just have been asked for)
     // (a chapter's own piece is M.cur and ends at .end; a one-off sting is M.stingCur and ends at .until)
-    const left = () => Math.max(M?.stingCur ? M.stingCur.until - this.G.t : -9, M?.cur && !M.cur.hold ? (M.cur.end ?? this.G.t + 1) - this.G.t : -9);
+    // (timed by the sound's own clock where there is one: the story clock runs fast when fast-forwarding and slow on a late frame)
+    const now = () => this.G.audio?.ctx?.currentTime;
+    const left = () => { const a = now(); return Math.max(M?.stingCur ? (a != null && M.stingCur.untilA != null ? M.stingCur.untilA - a : M.stingCur.until - this.G.t) : -9,
+      M?.cur && !M.cur.hold ? (a != null && M.cur.endA != null ? M.cur.endA - a : (M.cur.end ?? this.G.t + 1) - this.G.t) : -9); };
     while (left() + tail > 0 && this.G.t - t0 < max) await D.wait(0.25);
   }
 

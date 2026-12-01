@@ -319,6 +319,8 @@ export const LINES = {
   ch21_02: "So NASA makes a bold choice. Apollo 8 will go to the Moon, without a lander. Just three men in the capsule, all the way there and back.",
   ch21_03: "The twenty-first of December, 1968. Frank Borman, Jim Lovell and Bill Anders. The first people ever to ride a Saturn V. Strap in.",
   ch21_04: "Every stage that falls away is a jolt, and a flash of light.",
+  ch21_04b: "That was the first stage. Its fuel is gone in less than three minutes, so it drops away into the sea. And five new engines light on the second stage.",
+  ch21_04c: "Now the second stage is empty too, and it falls away. One small third stage is left. It pushes them the rest of the way, into orbit around the Earth.",
   ch21_05: "Apollo 8, you are go for TLI.",
   ch21_06: "T L I. Translunar injection. The engine fires, and pushes them out of Earth orbit, toward the Moon.",
   ch21_07: "And for the very first time, people see the whole Earth as a round ball. Getting smaller, and smaller, and smaller.",

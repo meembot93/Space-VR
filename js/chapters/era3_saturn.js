@@ -514,7 +514,7 @@ export default class Saturn extends Chapter3 {
     await D.cue('White'); s.lit = 2;
     await D.cue('Chaffee'); s.lit = 3;
     await l5;
-    await this.musicOut(D);   // the lone trumpet (the one for President Kennedy) plays out over the three lights
+    await this.musicOut(D, 45, 2.5);   // the lone trumpet (the one for President Kennedy) plays right out over the three lights, and a breath after
     await D.wait(fast ? 0.3 : 1.5);
     // 4. (Adults) the new hatch
     if (!D.kids) {
@@ -530,7 +530,8 @@ export default class Saturn extends Chapter3 {
     await this.go(D, 'kremlin', 0, 1.2, { x: 0, z: 0.5 });
     s.guide = [3.0, 2.4, -3.2];
     await D.say('ch20_08');
-    await D.wait(fast ? 0.3 : 2.5);
+    await this.musicOut(D);   // the lament for Komarov plays out before we leave the wall
+    await D.wait(fast ? 0.3 : 1.2);
     // 6. The VAB at dawn; Kennedy's words; the doors open
     s.doors = 0; s.roll = 0; this.doorK = 0; this.crawler.position.z = CRAWL_Z0;
     const toDoor = yawTo(bearing(0 - 40, VAB_Z - 60));

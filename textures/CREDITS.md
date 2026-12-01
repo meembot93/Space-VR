@@ -33,3 +33,5 @@ to the game's colours) and 512 px (normal map, `_n.jpg`, OpenGL style). Made wit
 | surf/asphalt | Poly Haven asphalt_02 |
 
 `?notex` in the URL turns them all off (the old look), for comparing.
+
+`photos/earthrise.jpg`: NASA photograph AS08-14-2383 ("Earthrise", Bill Anders, Apollo 8, 24 December 1968), public domain. Supplied by Meem.

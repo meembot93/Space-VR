@@ -14,7 +14,7 @@ import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
 import { cabinPiece, panelRelief, couchPiece, setPieces } from './cabinset.js';
-import { makePerson } from '../people.js';
+import { makePerson, VIEW } from '../people.js';
 import { sit, animate } from './folk.js';
 
 const EYE = 1.6;
@@ -548,7 +548,10 @@ export function cabin(kind, opts = {}) {
   // The seats (tools/blender/couches.py): one for you and one for each of the crew, every one a real couch with its
   // frame, pads, armrests and straps. A seat is built round its sitter's eyes, so it goes where the eyes are.
   const suit = opts.suit ?? (kind === 'vostok' ? 0xd86a2a : 0xe8e6e0);
-  const couch = new THREE.Group(); inner.add(couch);
+  // (couchUp: on the pad, seen through the hatch, the couches lie right across the middle of the cabin, the heads just
+  // inside the hatch as they really were; in flight you sit low with the whole cabin in front of you)
+  const up = opts.couchUp || 0;
+  const couch = new THREE.Group(); couch.position.y = up; inner.add(couch);
   const seatName = { apollo: 'apollo_couch', gemini: 'gemini_seat', mercury: 'mercury_couch', vostok: 'vostok_seat' }[kind];
   if (seatName && !seats) seats = [0];
   const mine = opts.all ? 99 : -inner.position.x, rests = [];   // (all: nobody's seat is yours, every one is listed in crew)
@@ -559,7 +562,7 @@ export function cabin(kind, opts = {}) {
       // where a sitter's wrists rest (the armrests' front ends), for the hands' IK
       const R = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(x + sx * (kind === 'apollo' ? 0.335 : 0.3), EYE - (kind === 'apollo' ? 0.445 : 0.43), -0.2); couch.add(o); return o; });
       rests.push(R);
-      if (Math.abs(x - mine) > 0.1) crew.push({ pos: new THREE.Vector3(x + inner.position.x, SIT_Y, SIT_Z), yaw: Math.PI, rests: R });
+      if (Math.abs(x - mine) > 0.1) crew.push({ pos: new THREE.Vector3(x + inner.position.x, SIT_Y + up, SIT_Z), yaw: Math.PI, rests: R });
       if (kind === 'apollo') { const c = couchPiece(x > 0.1 ? 'apollo_rhc' : x < -0.1 ? 'apollo_thc' : 'apollo_rhc'); c.position.set(x + (x < -0.1 ? -0.335 : 0.335), EYE - 0.478, -0.25); couch.add(c); }
     }
     if (kind === 'apollo') { const f = couchPiece('apollo_frame'); f.position.set(0, EYE, 0); couch.add(f); }
@@ -571,6 +574,19 @@ export function cabin(kind, opts = {}) {
       body.own = true;
     }
   }
+  // Your own body's hands are YOUR hands: each arm reaches for your controller while it is tracked (and goes back to
+  // its armrest or control when it is not). The player's loose gloves are hidden meanwhile (js/player.js).
+  const ownHands = (B) => {
+    const pl = VIEW.player; if (!pl || !B.ik || pl.G?.mode !== 'vr' || !B.g.visible) return;
+    B.ikRest = B.ikRest || {}; let any = false;
+    for (const side of ['Left', 'Right']) {
+      const h = pl.hands.find((x) => x.src && x.side === side.toLowerCase()), key = side + 'Hand', cur = B.ik[key];
+      if (h) { any = true; if (!h.wrist) { h.wrist = new THREE.Object3D(); h.wrist.position.set(0, 0.01, 0.07); h.grip.add(h.wrist); h.ikT = { to: h.wrist, ease: 14, own: true }; }
+        if (cur !== h.ikT) { if (!cur?.own) B.ikRest[key] = cur; B.ik[key] = h.ikT; } }
+      else if (cur?.own) B.ik[key] = B.ikRest[key];
+    }
+    if (any) pl.ownBodyT = performance.now();
+  };
   // ceiling light, warm-white
   const light = new THREE.PointLight(0xfff0dc, 0.0, 3.5, 1.6); light.position.set(-inner.position.x, axisY + 0.5, -0.2); group.add(light);
   // a little red/amber glow from the lit lights on the panel
@@ -596,7 +612,7 @@ export function cabin(kind, opts = {}) {
     },
     // settle one of the crew into seat i (see C.crew): sat down, facing the panel, hands on the armrests
     seat(P, i = 0) { const sp = crew[i]; if (!sp) return P; P.g.position.copy(sp.pos); P.g.rotation.y = sp.yaw; sit(P); if (sp.rests) P.ik = { LeftHand: { to: sp.rests[0] }, RightHand: { to: sp.rests[1] } }; return P; },
-    ...fit, buttons, tick(dt) { fit.update?.(dt); if (body) { bodyT += dt; animate(body, bodyT, dt); const B = body.rig?.bones; if (B && !body._cut) { const n = B.Neck || B.Head; if (n) { n.scale.setScalar(0.001); body._cut = true; } } } if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
+    ...fit, buttons, tick(dt) { fit.update?.(dt); if (body) { ownHands(body); bodyT += dt; animate(body, bodyT, dt); const B = body.rig?.bones; if (B && !body._cut) { const n = B.Neck || B.Head; if (n) { n.scale.setScalar(0.001); body._cut = true; } } } if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
     windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY, 0)).applyQuaternion(wall.quaternion).add(wall.position).sub(new THREE.Vector3(0, EYE, 0)) })),
     // look direction through a window, in world space (after the group's been placed)
     dirOf(name) { const w = C.windows.find((x) => x.name === name) || C.windows[0]; group.updateMatrixWorld(true); const p = w.local.clone().add(inner.position).add(new THREE.Vector3(0, EYE, 0)).applyMatrix4(group.matrixWorld); const e = new THREE.Vector3(0, EYE, 0).applyMatrix4(group.matrixWorld); return p.sub(e).normalize(); },

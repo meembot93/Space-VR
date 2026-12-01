@@ -19,6 +19,7 @@ import { outlook } from './outlook.js';
 import { wallArt, hang } from './dressing.js';
 import { lerp, damp } from '../util.js';
 import { cabin, dressCabin } from './cabin.js';
+import { hip as hipHeight } from './hatchview.js';
 import { setPieces } from './cabinset.js';
 
 const M = await loadAll(['props/helmet_apollo', 'props/helmet_gemini']);
@@ -45,9 +46,9 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   const R = (z) => { const P = c.prof; for (let i = 0; i < P.length - 1; i++) { const [r0, z0] = P[i], [r1, z1] = P[i + 1]; if ((z0 - z) * (z1 - z) <= 0 && z0 !== z1) return [r0 + (r1 - r0) * (z - z0) / (z1 - z0), (r1 - r0) / (z1 - z0)]; } return [P[0][0], 0]; };
   const at = (a, z, lift = 0) => { const [r, k] = R(z), ar = a * Math.PI / 180, q = Math.hypot(1, k); return V(-((r + c.th) * Math.sin(ar) + Math.sin(ar) / q * lift), -(z - k / q * lift) + c.ty, c.tz - (EYE + (r + c.th) * Math.cos(ar) + Math.cos(ar) / q * lift)); };
   // the real cabin behind the hatch, stood on its tail, its lights on, every couch waiting
-  const C = cabin(craft, { open: true, all: true });
+  const C = cabin(craft, { open: true, all: true, couchUp: gem ? 0 : 0.95 });
   C.group.quaternion.setFromAxisAngle(V(1, 0, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI)); C.group.position.set(0, c.ty, c.tz);
-  g.add(C.group); dressCabin(C).catch(() => {}); C.lights(true, 1.3);
+  g.add(C.group); dressCabin(C).catch(() => {}); C.lights(true, gem ? 1.3 : 0.55);   // (soft: seen from the bright white room, a strong cabin light washes the inside out to a white blank)
   // the hatch doors, each on its hinge line along the hull
   const hinges = [], rims = [];
   for (const [ha, hz, w, h] of c.hatches) {
@@ -93,6 +94,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
       const stand = _a.set(rim.cen.x, stepY, rim.sill.z - 0.55);                              // on the step, facing the hatch
       const k = P.k;
       if (k < 0.24) {           // walk to the step and up onto it
+        hipHeight(P);   // (their hip height, measured while they still stand upright)
         const u = ease(k / 0.24); P.g.position.lerpVectors(P.home, stand, u); P.g.position.y = stepY * ease((u - 0.7) / 0.3);
         P.g.rotation.order = 'YXZ'; P.g.rotation.set(0, damp(P.g.rotation.y, u > 0.85 ? 0 : Math.atan2(stand.x - P.home.x, stand.z - P.home.z), 6, dt), 0); P.pose = u < 0.97 ? 'walk' : 'idle';
         return;
@@ -133,7 +135,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
     await D.wait(ch.fast ? 0.3 : 1.6);
   };
   ch.addScene(name, { group: g, bounds: 0.4, indoors: true, place, amb: 0.1, fogFar: 300,
-    sky: () => { ch.G.sky.set(sunAz, 6); ch.lamp.position.set(0, 2.3, 0); ch.lamp.intensity = 2.4; ch.lamp.distance = 6; ch.lamp.color.setHex(0xf8f8ff); ch.lamp2.position.set(0, 1.5, 1.9); ch.lamp2.intensity = 0.9; ch.lamp2.distance = 3; ch.lamp2.color.setHex(0xfff4e8); },
+    sky: () => { ch.G.sky.set(sunAz, 6); ch.lamp.position.set(0, 2.3, 0); ch.lamp.intensity = 2.4; ch.lamp.distance = 6; ch.lamp.color.setHex(0xf8f8ff); ch.lamp2.position.set(0, 1.5, gem ? 1.9 : 1.2); ch.lamp2.intensity = gem ? 0.9 : 0.35; ch.lamp2.distance = 3; ch.lamp2.color.setHex(0xfff4e8); },
     update: (dt) => W.update(dt) });
   return W;
 }

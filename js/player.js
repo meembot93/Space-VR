@@ -420,7 +420,11 @@ export class Player {
     const G = this.G;
     if (G.mode === 'vr') this.updateVR(dt); else if (G.mode === 'desktop') this.updateDesktop(dt);
     this.clampToGround();
-    this.suitArms?.update();
+    // In a cockpit where you have a suited body of your own (js/era3/cabin.js), its arms follow your controllers: the
+    // loose gloves and sleeves are put away, so there is one pair of hands, never two.
+    const own = this.ownBodyT != null && performance.now() - this.ownBodyT < 400;
+    for (const h of this.hands) { if (h.glove) h.glove.visible = !own; if (h.model && h.glove !== h.model) h.model.visible = !own; }
+    if (own) { if (this.suitArms) this.suitArms.group.visible = false; } else this.suitArms?.update();
   }
 
   // Pose for multiplayer: head and hands in world space, [x,y,z,qx,qy,qz,qw]
