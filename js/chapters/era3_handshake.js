@@ -198,8 +198,8 @@ export default class Handshake extends Chapter3 {
     const g = new THREE.Group();
     const C = this.Cc = cabin('apollo', { seat: 'center' }); g.add(C.group);
     dressCabin(C);
-    this.staC = person(C.group, 'stafford', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.staC);
-    this.slaC = person(C.group, 'slayton', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.slaC);
+    this.staC = C.seat(person(C.group, 'stafford', C.crew[0].pos.clone(), Math.PI), 0);
+    this.slaC = C.seat(person(C.group, 'slayton', C.crew[1].pos.clone(), Math.PI), 1);
     for (const P of [this.staC, this.slaC]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.staC, this.slaC);
     this.addScene('cabin', { group: g, bounds: 0.2, indoors: true, airless: true, amb: 0, fogFar: 9000,

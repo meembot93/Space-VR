@@ -45,7 +45,7 @@ const EYE = V(0, 1.6, 0);
 
 const ARM_Y = PAD_Y + CREW_ARM_Y;        // the access arm's floor, with the rocket standing at the origin
 const MOON_R = 1000, MOON_D = 1075;      // the Moon below you in orbit (scaled: the horizon dips ~19 degrees)
-const EARTH_D = 1400, EARTH_R = 32;      // the Earth seen from the Moon: about 2 degrees across
+const EARTH_D = 1400, EARTH_R = 62;      // the Earth seen from the Moon (really 2 degrees across: here a little over twice that, as the famous long-lens picture shows it)
 
 // A direction rotated down (toward the ground) by deg, about the horizontal axis across it
 function tilt(dir, deg) { const ax = V(0, 1, 0).cross(dir).normalize(); return dir.clone().applyAxisAngle(ax, deg * D2R); }
@@ -146,8 +146,8 @@ export default class Apollo8 extends Chapter3 {
     dressCabin(C);
     this.clock = panelLamp(0.08, 0.026, { text: '000:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // Lovell in the middle couch, Anders on the right (helmets on for the launch)
-    this.lovell = person(C.group, 'lovell', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.lovell);
-    this.anders = person(C.group, 'anders', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.anders);
+    this.lovell = C.seat(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0);
+    this.anders = C.seat(person(C.group, 'anders', C.crew[1].pos.clone(), Math.PI), 1);
     this.helmets = [wear(this.lovell, copy(M.helmet_apollo), { lift: -0.05, size: 1 }), wear(this.anders, copy(M.helmet_apollo), { lift: -0.05, size: 1 })];
     this.people.push(this.lovell, this.anders);
     // the Hasselblad (Adults take the picture with it)
@@ -167,6 +167,8 @@ export default class Apollo8 extends Chapter3 {
         const s = this.s;
         this.cabT = s.launch ? (this.cabT || 0) + dt * this.F : 0;
         if (s.space && !SP.on) SP.enter(null); if (!s.space && SP.on) SP.exit();
+        // round the Moon you have floated up out of the couch to your window: it fills your view
+        if (!!s.lunar !== !!this.atWin) { this.atWin = !!s.lunar; const d = C.floatTo(s.lunar ? 'rdvL' : null, 0.4, 0.06); this.winDir = d || C.dirOf('rdvL'); }
         if (SP.on) {
           SP.update(dt);
           if (s.lunar) {   // around the Moon: the grey horizon in the window, the little Earth rising over it
@@ -190,9 +192,9 @@ export default class Apollo8 extends Chapter3 {
         this.flash.material.opacity = damp(this.flash.material.opacity, 0, 3, dt);
         for (const H of this.helmets) H.visible = !s.lunar;
         this.camG.visible = !!s.lunar && !s.card;
-        if (this.camG.visible) { this.camG.position.copy(this.winDir).multiplyScalar(0.55).add(EYE).add(V(0.18, -0.2 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
+        if (this.camG.visible) { this.camG.position.copy(this.winDir).multiplyScalar(0.3).add(EYE).add(V(0.2, -0.17 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
         this.anders.look = s.lunar ? this.camG.position : this.G.camera.getWorldPosition(_b);
-        this.lovell.look = s.lunar ? EYE.clone().addScaledVector(this.winDir, 3) : V(0, 1.6, -2);
+        this.lovell.look = s.lunar ? this.SPc.earth.position : V(0, 1.6, -2); if (s.lunar) this.anders.look = this.SPc.earth.position;
       } });
   }
   // a jolt: the stage falls away (a flash at the window, a bump)
@@ -453,7 +455,7 @@ export default class Apollo8 extends Chapter3 {
     await D.wait(fast ? 0.1 : 1.2);
     s.lunar = 1; s.space = 1; s.launch = 0; this.missionClock = 0; this.cabRise = 0; s.rise = 0;
     await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
-    s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray();
+    s.guide = [-3.4, 3.3, -5.2];   // (Astra up and to the left of the window: never in front of the Earth)
     s.rise = 1;
     await l10;
     await D.wait(fast ? 0.5 : 4);

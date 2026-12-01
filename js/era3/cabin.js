@@ -13,9 +13,13 @@ import { canvasTex } from '../util.js';
 import { rng } from '../shapes.js';
 import { loadE3, copy } from './craft.js';
 import { Kit, FLAT } from '../kit.js';
-import { cabinPiece, panelRelief } from './cabinset.js';
+import { cabinPiece, panelRelief, couchPiece } from './cabinset.js';
+import { makePerson } from '../people.js';
+import { sit, animate } from './folk.js';
 
 const EYE = 1.6;
+// a sitter's own origin (their feet when standing) for their eyes to come level with yours, hips on the seat pad
+const SIT_Y = 0.36, SIT_Z = 0.03;
 
 // ---------- Painted panels ----------
 // Paints a panel into g (w×h px): blocks of dials, rows of toggles with labels, lit warning
@@ -466,7 +470,7 @@ export const MERCURY_OUTLINE = [[0.000, 0.806], [0.013, 0.881], [0.061, 0.932], 
 // spots for other people {pos, yaw}], light (PointLight), lights(on), setTimer(text), warn(name, on) }
 export function cabin(kind, opts = {}) {
   const group = new THREE.Group(), inner = new THREE.Group(); group.add(inner); group.userData.cabin = true;
-  let wins = [], profile, axisY = EYE, P, crew = [], extra = [], tilt = 0, lockers = 26, legDrop = 0;
+  let wins = [], profile, axisY = EYE, P, crew = [], extra = [], tilt = 0, lockers = 26, legDrop = 0, seats = null;
   const panelCol = { vostok: '#5a6a6a', mercury: '#2c2e30', gemini: '#2c2e30', apollo: '#38393a', lm: '#3a3b3c', soyuz: '#5a6a6a' }[kind];
   if (kind === 'vostok') {
     // a ball 2.3 m across; the Vzor porthole low in front (it shows the Earth sliding by), a
@@ -492,7 +496,7 @@ export function cabin(kind, opts = {}) {
     group.position.x = 0; inner.position.x = 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
     P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', relief: 'gemini', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
-    crew.push({ pos: new THREE.Vector3(0.72, 0, 0), yaw: 0 });
+    seats = [-0.36, 0.36];
   } else if (kind === 'apollo') {
     // the Command Module: a cone 3.9 m across at the base; three couches; the Main Display Console
     // arching over you; two triangular rendezvous windows looking forward, two side windows, and
@@ -506,7 +510,7 @@ export function cabin(kind, opts = {}) {
     // the pedestal the console stands on: a riveted column from under its middle down to the floor
     { const pm = new THREE.MeshStandardMaterial({ map: consoleMetal('#6c716d', 944), roughness: 0.75, metalness: 0.15 }); const ped = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), pm); ped.position.set(0, EYE - 1.06, -1.0); inner.add(ped);
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.46), pm); foot.position.set(0, EYE - 0.57, -0.98); foot.rotation.x = -0.42; inner.add(foot); }
-    for (const x of [-0.68, 0, 0.68]) if (Math.abs(x - off) > 0.1) crew.push({ pos: new THREE.Vector3(x - off, 0, 0), yaw: 0 });
+    seats = [-0.68, 0, 0.68];
   } else if (kind === 'lm') {
     // the Lunar Module's cabin: a small flat-fronted room you stand in (no seats), the commander on
     // the left and the pilot on the right; two triangle windows in the front wall look forward and
@@ -539,17 +543,32 @@ export function cabin(kind, opts = {}) {
   // the floor of the cabin (the couch's base and the bulkhead behind your feet) — a dark disc
   if (kind !== 'lm' && !built) { const back = new THREE.Mesh(new THREE.CircleGeometry(profile[0][0] * 0.99, 40), new THREE.MeshStandardMaterial({ map: bulkheadTex(), roughness: 0.9, side: THREE.DoubleSide }));
     back.position.set(0, axisY, profile[0][1] - 0.01); inner.add(back); }
-  // your couch (seen at your sides and knees): a padded frame, and your legs and hands in the suit
+  // The seats (tools/blender/couches.py): one for you and one for each of the crew, every one a real couch with its
+  // frame, pads, armrests and straps. A seat is built round its sitter's eyes, so it goes where the eyes are.
   const suit = opts.suit ?? (kind === 'vostok' ? 0xd86a2a : 0xe8e6e0);
   const couch = new THREE.Group(); inner.add(couch);
-  const pad = new THREE.MeshStandardMaterial({ color: kind === 'vostok' ? 0x4a5a5a : 0x707070, roughness: 0.9 });
-  const sm = new THREE.MeshStandardMaterial({ color: suit, roughness: 0.85 });
-  if (kind !== 'lm') for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.5), pad); arm.position.set(sx * 0.3 - inner.position.x * 0, EYE - 0.62, -0.15); couch.add(arm); }
-  // knees up in front (you lie back in the couch): two suited legs reaching toward the panel
-  if (kind !== 'lm' && kind !== 'soyuz') for (const sx of [-1, 1]) {
-    const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 8), sm); th.rotation.x = Math.PI / 2 - 0.5; th.position.set(sx * 0.11, EYE - 0.58 - legDrop, -0.32); couch.add(th);
+  const seatName = { apollo: 'apollo_couch', gemini: 'gemini_seat', mercury: 'mercury_couch', vostok: 'vostok_seat' }[kind];
+  if (seatName && !seats) seats = [0];
+  const mine = -inner.position.x, rests = [];
+  let body = null;
+  if (seatName && couchPiece(seatName)) {
+    for (const x of seats) {
+      const m = couchPiece(seatName); m.position.set(x, EYE, 0); couch.add(m);
+      // where a sitter's wrists rest (the armrests' front ends), for the hands' IK
+      const R = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(x + sx * (kind === 'apollo' ? 0.335 : 0.3), EYE - (kind === 'apollo' ? 0.445 : 0.43), -0.2); couch.add(o); return o; });
+      rests.push(R);
+      if (Math.abs(x - mine) > 0.1) crew.push({ pos: new THREE.Vector3(x + inner.position.x, SIT_Y, SIT_Z), yaw: Math.PI, rests: R });
+      if (kind === 'apollo') { const c = couchPiece(x > 0.1 ? 'apollo_rhc' : x < -0.1 ? 'apollo_thc' : 'apollo_rhc'); c.position.set(x + (x < -0.1 ? -0.335 : 0.335), EYE - 0.478, -0.25); couch.add(c); }
+    }
+    if (kind === 'apollo') { const f = couchPiece('apollo_frame'); f.position.set(0, EYE, 0); couch.add(f); }
+    // you: a suited body in your own couch (no head: you are looking out of it), hands on the armrests
+    const who = opts.body ?? { apollo: 'borman', gemini: 'stafford', mercury: 'glenn', vostok: 'gagarin' }[kind];
+    if (who && opts.body !== false) {
+      body = makePerson({ model: who, seed: 5, pick: null }); body.g.position.set(mine, SIT_Y - 0.05, SIT_Z + 0.05); body.g.rotation.y = Math.PI; couch.add(body.g); sit(body);
+      const R = rests[seats.findIndex((x) => Math.abs(x - mine) < 0.1)]; if (R) body.ik = { LeftHand: { to: R[0] }, RightHand: { to: R[1] } };
+      body.own = true;
+    }
   }
-  couch.position.x = -inner.position.x;   // the couch follows you, not the cabin's middle
   // ceiling light, warm-white
   const light = new THREE.PointLight(0xfff0dc, 0.0, 3.5, 1.6); light.position.set(-inner.position.x, axisY + 0.5, -0.2); group.add(light);
   // a little red/amber glow from the lit lights on the panel
@@ -559,8 +578,23 @@ export function cabin(kind, opts = {}) {
   // buttons you can really press (Adults): Vostok's keypad, or a row of lit push buttons on the panel
   const row = { mercury: [5, 0.307, 0.684, 0.109], gemini: [5, 0.08, 0.42, 0.06], apollo: [6, 0.5 - (inner.position.x / 2.3) - 0.12, 0.5 - (inner.position.x / 2.3) + 0.12, 0.06], lm: [5, 0.26, 0.74, 0.07] }[kind];
   const buttons = kind === 'vostok' ? fit.keys.map((K) => ({ mesh: K.mesh, press: () => K.press() })) : row ? pushButtons(P, ...row) : [];
+  let bodyT = 0;
   const C = {
-    ...fit, buttons, tick(dt) { fit.update?.(dt); if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
+    body, rests,
+    // Float up out of your couch to a window (weightless): the whole cabin turns and slides round you until that window
+    // is `dist` in front of your eyes, a little above level. floatTo(null) puts you back in the couch. Returns the
+    // direction you now look through it (in the frame the cabin's group sits in).
+    floatTo(name, dist = 0.42, lift = 0.1) {
+      group.position.set(0, 0, 0); group.quaternion.identity(); if (body) body.g.visible = !name;
+      if (!name) return null;
+      const w = (C.windows.find((x) => x.name === name) || C.windows[0]).local.clone().add(inner.position), E = new THREE.Vector3(0, EYE, 0);
+      const t = new THREE.Vector3(0, lift, -1).normalize(), q = new THREE.Quaternion().setFromUnitVectors(w.clone().normalize(), t);
+      group.quaternion.copy(q); group.position.copy(E).addScaledVector(t, dist).sub(E.clone().add(w).applyQuaternion(q));
+      return t;
+    },
+    // settle one of the crew into seat i (see C.crew): sat down, facing the panel, hands on the armrests
+    seat(P, i = 0) { const sp = crew[i]; if (!sp) return P; P.g.position.copy(sp.pos); P.g.rotation.y = sp.yaw; sit(P); if (sp.rests) P.ik = { LeftHand: { to: sp.rests[0] }, RightHand: { to: sp.rests[1] } }; return P; },
+    ...fit, buttons, tick(dt) { fit.update?.(dt); if (body) { bodyT += dt; animate(body, bodyT, dt); const B = body.rig?.bones; if (B && !body._cut) { const n = B.Neck || B.Head; if (n) { n.scale.setScalar(0.001); body._cut = true; } } } if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
     windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY, 0)).applyQuaternion(wall.quaternion).add(wall.position).sub(new THREE.Vector3(0, EYE, 0)) })),
     // look direction through a window, in world space (after the group's been placed)
     dirOf(name) { const w = C.windows.find((x) => x.name === name) || C.windows[0]; group.updateMatrixWorld(true); const p = w.local.clone().add(inner.position).add(new THREE.Vector3(0, EYE, 0)).applyMatrix4(group.matrixWorld); const e = new THREE.Vector3(0, EYE, 0).applyMatrix4(group.matrixWorld); return p.sub(e).normalize(); },

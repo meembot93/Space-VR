@@ -92,19 +92,19 @@ def apollo_couch():
     W = 0.54
     # back pan (leaning back a little), seat pan, calf rest, foot pan
     p.slab((0, -0.20, -0.14), (0, -0.14, -0.78), W, 0.03, 'alu', ribs=5, rib_mat='pad')
-    p.slab((0, -0.14, -0.80), (0, 0.36, -0.77), W, 0.03, 'alu', ribs=4, rib_mat='pad2', n=(0, 0, 1))
-    p.slab((0, 0.38, -0.80), (0, 0.44, -1.20), W * 0.92, 0.025, 'alu', ribs=3, rib_mat='pad', n=(0, -1, 0.1))
-    p.slab((0, 0.40, -1.22), (0, 0.66, -1.20), W * 0.92, 0.025, 'alu', n=(0, 0, 1))
+    p.slab((0, -0.14, -0.80), (0, 0.30, -0.77), W, 0.03, 'alu', ribs=4, rib_mat='pad2', n=(0, 0, 1))
+    p.slab((0, 0.315, -0.81), (0, 0.335, -1.20), W * 0.92, 0.025, 'alu', ribs=3, rib_mat='pad', n=(0, 1, 0.05))
+    p.slab((0, 0.32, -1.25), (0, 0.66, -1.25), W * 0.92, 0.025, 'alu', n=(0, 0, 1))
     for sx in (-1, 1):   # foot restraints: a heel bar and a strap over each boot
-        p.block((sx * 0.13, 0.46, -1.19), (0.16, 0.02, 0.05), 'dark'); p.tube([(sx * 0.05, 0.56, -1.2), (sx * 0.05, 0.56, -1.10), (sx * 0.21, 0.56, -1.10), (sx * 0.21, 0.56, -1.2)], 0.008, 'strap', 6, False)
+        p.block((sx * 0.13, 0.36, -1.22), (0.16, 0.02, 0.05), 'dark'); p.tube([(sx * 0.05, 0.52, -1.25), (sx * 0.05, 0.52, -1.13), (sx * 0.21, 0.52, -1.13), (sx * 0.21, 0.52, -1.25)], 0.008, 'strap', 6, False)
     # headrest: a padded block with two wings, on a plate
     p.block((0, -0.215, 0.02), (0.30, 0.03, 0.26), 'alu'); p.block((0, -0.185, 0.02), (0.24, 0.04, 0.2), 'pad2', batter=0.012)
     for sx in (-1, 1): p.box((sx * 0.15, -0.15, -0.08), (0.03, 0.1, 0.2), 'pad2', batter=0.006, rot=sx * 0.25)
     # tubular side beams all the way round, with joints at hip and knee
     for sx in (-1, 1):
         x = sx * (W / 2 + 0.02)
-        p.tube([(x, -0.235, 0.14), (x, -0.165, -0.80), (x, 0.37, -0.805), (x * 0.94, 0.44, -1.22), (x * 0.94, 0.66, -1.225)], 0.019, 'tube', 8)
-        for c in ((x, -0.165, -0.80), (x, 0.37, -0.805)): p.cyl((c[0] - sx * 0.03, c[1], c[2]), 0.034, 0.06 * 1, 'dark', segs=10, axis='X') if sx > 0 else p.cyl((c[0] - 0.03, c[1], c[2]), 0.034, 0.06, 'dark', segs=10, axis='X')
+        p.tube([(x, -0.235, 0.14), (x, -0.165, -0.80), (x, 0.31, -0.805), (x * 0.94, 0.33, -1.25), (x * 0.94, 0.66, -1.255)], 0.019, 'tube', 8)
+        for c in ((x, -0.165, -0.80), (x, 0.31, -0.805)): p.cyl((c[0] - 0.03, c[1], c[2]), 0.034, 0.06, 'dark', segs=10, axis='X')
         # armrest: a padded bar on two posts from the side beam
         p.block((sx * 0.335, 0.08, -0.515), (0.075, 0.42, 0.028), 'alu'); p.block((sx * 0.335, 0.08, -0.492), (0.065, 0.38, 0.024), 'pad2', batter=0.008)
         for y in (-0.08, 0.24): p.bar((sx * 0.335, y, -0.53), (x, y - 0.02, -0.79), 0.012, 'tube', 6)
@@ -118,10 +118,10 @@ def apollo_couch():
 def apollo_frame():
     p = Seat('apollo_frame', 'couch')
     # the couches hang in a frame: beams across under the seats and behind the shoulders, and eight shock struts
-    for y, z, r in ((-0.21, -0.84, 0.03), (0.34, -0.845, 0.03), (-0.27, -0.2, 0.026), (0.5, -1.25, 0.022)): p.bar((-1.02, y, z), (1.02, y, z), r, 'alu', 10)
+    for y, z, r in ((-0.21, -0.84, 0.03), (0.29, -0.845, 0.03), (-0.27, -0.2, 0.026), (0.5, -1.29, 0.022)): p.bar((-1.02, y, z), (1.02, y, z), r, 'alu', 10)
     for sx in (-1, 1):
-        p.bar((sx * 1.02, -0.27, -0.2), (sx * 1.02, -0.21, -0.84), 0.026, 'alu', 10); p.bar((sx * 1.02, -0.21, -0.84), (sx * 1.02, 0.34, -0.845), 0.026, 'alu', 10)
-        p.strut((sx * 1.02, -0.27, -0.2), (sx * 1.5, -0.55, 0.12), 0.03); p.strut((sx * 1.02, 0.34, -0.845), (sx * 1.3, 0.75, -1.1), 0.03)
+        p.bar((sx * 1.02, -0.27, -0.2), (sx * 1.02, -0.21, -0.84), 0.026, 'alu', 10); p.bar((sx * 1.02, -0.21, -0.84), (sx * 1.02, 0.29, -0.845), 0.026, 'alu', 10)
+        p.strut((sx * 1.02, -0.27, -0.2), (sx * 1.5, -0.55, 0.12), 0.03); p.strut((sx * 1.02, 0.29, -0.845), (sx * 1.3, 0.75, -1.1), 0.03)
         p.strut((sx * 0.7, -0.27, -0.2), (sx * 0.72, -0.72, -0.25), 0.028); p.strut((sx * 0.5, -0.21, -0.84), (sx * 0.5, -0.7, -0.95), 0.028)
     return p
 
@@ -143,13 +143,13 @@ def gemini_seat():
     p = Seat('gemini_seat', 'couch')
     W = 0.48
     p.slab((0, -0.19, -0.02), (0, -0.14, -0.78), W, 0.035, 'dark', ribs=6, rib_mat='pad')
-    p.slab((0, -0.14, -0.80), (0, 0.33, -0.77), W, 0.035, 'dark', ribs=3, rib_mat='pad2', n=(0, 0, 1))
+    p.slab((0, -0.14, -0.80), (0, 0.30, -0.77), W, 0.035, 'dark', ribs=3, rib_mat='pad2', n=(0, 0, 1))
     # the seat's bucket sides and the leg guards with their stirrups
     for sx in (-1, 1):
         x = sx * (W / 2 + 0.012)
         p.block((x, 0.09, -0.72), (0.022, 0.5, 0.16), 'alu'); p.block((x, -0.165, -0.42), (0.022, 0.07, 0.74), 'alu')
-        p.block((sx * 0.15, 0.36, -0.95), (0.16, 0.03, 0.34), 'dark'); p.block((sx * 0.15, 0.43, -1.13), (0.15, 0.16, 0.02), 'alu')
-        p.tube([(sx * 0.07, 0.46, -1.12), (sx * 0.07, 0.46, -1.03), (sx * 0.23, 0.46, -1.03), (sx * 0.23, 0.46, -1.12)], 0.008, 'strap', 6, False)
+        p.block((sx * 0.15, 0.32, -0.99), (0.16, 0.03, 0.4), 'dark'); p.block((sx * 0.15, 0.46, -1.25), (0.15, 0.3, 0.02), 'alu')
+        p.tube([(sx * 0.07, 0.5, -1.24), (sx * 0.07, 0.5, -1.13), (sx * 0.23, 0.5, -1.13), (sx * 0.23, 0.5, -1.24)], 0.008, 'strap', 6, False)
         # ejection rails rising behind the seat, and the arm restraint paddles
         p.block((sx * 0.2, -0.26, -0.25), (0.04, 0.05, 1.5), 'tube'); p.block((sx * 0.2, -0.235, -0.25), (0.02, 0.012, 1.5), 'dark')
         p.block((sx * 0.3, 0.02, -0.56), (0.02, 0.3, 0.14), 'alu'); p.block((sx * 0.3, 0.02, -0.48), (0.05, 0.3, 0.025), 'pad2', batter=0.006)
@@ -159,7 +159,7 @@ def gemini_seat():
     for sx in (-1, 1): p.box((sx * 0.13, -0.15, -0.06), (0.028, 0.09, 0.2), 'pad2', batter=0.006, rot=sx * 0.25)
     p.cyl((0.1, -0.3, 0.3), 0.045, 0.2, 'alu', segs=10); p.block((0, -0.3, -0.18), (0.36, 0.14, 0.22), 'dark')
     # the ejection D-ring's housing between the knees
-    p.block((0, 0.3, -0.75), (0.1, 0.05, 0.05), 'yellow'); p.block((0, 0.04, -0.752), (0.07, 0.07, 0.016), 'dark')
+    p.block((0, 0.28, -0.75), (0.1, 0.05, 0.05), 'yellow'); p.block((0, 0.04, -0.752), (0.07, 0.07, 0.016), 'dark')
     return p
 
 
@@ -176,7 +176,7 @@ def mercury_couch():
         p.box((x, 0.07, -0.78), (0.03, 0.44, 0.17), 'glass', batter=0.004)
         p.box((sx * 0.14, -0.14, -0.1), (0.03, 0.14, 0.24), 'glass', batter=0.004, rot=-sx * 0.3)
         # the leg troughs: thigh and calf supports, and the heel cups
-        p.slab((sx * 0.12, 0.30, -0.745), (sx * 0.13, 0.42, -1.12), 0.17, 0.02, 'glass', n=(0, -1, 0.2)); p.block((sx * 0.13, 0.47, -1.14), (0.15, 0.14, 0.03), 'glass')
+        p.slab((sx * 0.12, 0.31, -0.76), (sx * 0.13, 0.335, -1.2), 0.17, 0.02, 'glass', n=(0, 1, 0.05)); p.block((sx * 0.13, 0.44, -1.25), (0.15, 0.26, 0.03), 'glass')
         p.block((sx * 0.31, 0.02, -0.5), (0.05, 0.3, 0.022), 'beta', batter=0.006); p.bar((sx * 0.31, 0.02, -0.52), (sx * 0.26, -0.05, -0.76), 0.012, 'tube', 6)
         p.slab((sx * 0.09, -0.196, 0.0), (sx * 0.11, -0.142, -0.70), 0.045, 0.004, 'strap', n=(0, 1, 0.1))
     p.block((0, -0.17, 0.02), (0.2, 0.04, 0.2), 'beta', batter=0.012)
@@ -190,16 +190,16 @@ def vostok_seat():
     p = Seat('vostok_seat', 'couch')
     W = 0.5
     p.slab((0, -0.20, -0.02), (0, -0.14, -0.78), W, 0.04, 'dark', ribs=5, rib_mat='green')
-    p.slab((0, -0.14, -0.80), (0, 0.34, -0.77), W, 0.04, 'dark', ribs=3, rib_mat='green', n=(0, 0, 1))
+    p.slab((0, -0.14, -0.80), (0, 0.30, -0.77), W, 0.04, 'dark', ribs=3, rib_mat='green', n=(0, 0, 1))
     for sx in (-1, 1):
         x = sx * (W / 2 + 0.02)
-        p.tube([(x, -0.24, 0.3), (x, -0.165, -0.82), (x, 0.36, -0.82), (x * 0.9, 0.42, -1.18)], 0.02, 'tube', 8)
+        p.tube([(x, -0.24, 0.3), (x, -0.165, -0.82), (x, 0.31, -0.82), (x * 0.9, 0.33, -1.24)], 0.02, 'tube', 8)
         # the survival kit and oxygen boxes on the seat's sides, the armrests on top of them
         p.block((sx * 0.34, 0.06, -0.66), (0.12, 0.42, 0.24), 'green', batter=0.006); p.block((sx * 0.34, 0.06, -0.525), (0.1, 0.4, 0.03), 'pad2', batter=0.008)
         for y in (-0.08, 0.2): p.block((sx * 0.405, y, -0.66), (0.012, 0.03, 0.2), 'strap')
         p.slab((sx * 0.1, -0.196, -0.06), (sx * 0.12, -0.132, -0.70), 0.05, 0.004, 'strap', n=(0, 1, 0.1))
-        p.block((sx * 0.13, 0.44, -1.17), (0.16, 0.2, 0.025), 'dark'); p.tube([(sx * 0.05, 0.5, -1.16), (sx * 0.05, 0.5, -1.07), (sx * 0.21, 0.5, -1.07), (sx * 0.21, 0.5, -1.16)], 0.008, 'strap', 6, False)
-    p.slab((0, 0.36, -0.80), (0, 0.42, -1.16), W * 0.9, 0.03, 'dark', ribs=2, rib_mat='green', n=(0, -1, 0.1))
+        p.block((sx * 0.13, 0.45, -1.25), (0.16, 0.28, 0.025), 'dark'); p.tube([(sx * 0.05, 0.5, -1.24), (sx * 0.05, 0.5, -1.13), (sx * 0.21, 0.5, -1.13), (sx * 0.21, 0.5, -1.24)], 0.008, 'strap', 6, False)
+    p.slab((0, 0.315, -0.81), (0, 0.335, -1.2), W * 0.9, 0.03, 'dark', ribs=2, rib_mat='green', n=(0, 1, 0.05))
     # headrest, and the parachute container behind the shoulders
     p.block((0, -0.19, 0.06), (0.24, 0.05, 0.22), 'green', batter=0.012); p.block((0, -0.33, -0.1), (0.46, 0.2, 0.5), 'orange', batter=0.02)
     p.bar((-W / 2 - 0.02, -0.24, 0.3), (W / 2 + 0.02, -0.24, 0.3), 0.02, 'tube', 8)

@@ -179,8 +179,8 @@ export default class Gemini extends Chapter3 {
     this.clock = panelLamp(0.09, 0.03, { text: '000:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // your crewmate in the right seat (Schirra, then Armstrong), sitting so his head is level with yours
     const sp = C.crew[0];
-    this.schirra = person(C.group, 'schirra', sp.pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.schirra); wear(this.schirra, copy(M.helmet_gemini), { lift: -0.05, size: 1 });
-    this.armstrong = person(C.group, 'armstrong', sp.pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.armstrong); wear(this.armstrong, copy(M.helmet_gemini), { lift: -0.05, size: 1 }); this.armstrong.g.visible = false;
+    this.schirra = C.seat(person(C.group, 'schirra', sp.pos.clone(), Math.PI), 0); wear(this.schirra, copy(M.helmet_gemini), { lift: -0.05, size: 1 });
+    this.armstrong = C.seat(person(C.group, 'armstrong', sp.pos.clone(), Math.PI), 0); wear(this.armstrong, copy(M.helmet_gemini), { lift: -0.05, size: 1 }); this.armstrong.g.visible = false;
     this.people.push(this.schirra, this.armstrong);
     // the ejection D-ring between your knees: yellow and black
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), new THREE.MeshLambertMaterial({ map: canvasTex(64, 8, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#1a1a1a' : '#e8c020'; c.fillRect(i * 8, 0, 8, h); } }) })); ring.position.set(0, 1.0, -0.42); ring.rotation.x = 0.6; C.group.add(ring);

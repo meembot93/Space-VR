@@ -95,8 +95,8 @@ export default class A11Home extends Chapter3 {
     const g = new THREE.Group();
     const C = this.Cr = cabin('apollo', { seat: 'center' }); g.add(C.group);
     dressCabin(C);
-    this.neilR = person(C.group, 'armstrong', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.neilR);
-    this.mikeR = person(C.group, 'collins', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.mikeR);
+    this.neilR = C.seat(person(C.group, 'armstrong', C.crew[0].pos.clone(), Math.PI), 0);
+    this.mikeR = C.seat(person(C.group, 'collins', C.crew[1].pos.clone(), Math.PI), 1);
     for (const P of [this.neilR, this.mikeR]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.neilR, this.mikeR);
     // the fire outside every window: a glow filling the glass

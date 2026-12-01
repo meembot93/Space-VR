@@ -128,8 +128,8 @@ export default class A11TLC extends Chapter3 {
     dressCabin(C);
     this.mikeD = null;
     // Neil and Buzz in the other couches, watching
-    this.neilD = person(C.group, 'armstrong', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.neilD);
-    this.buzzD = person(C.group, 'aldrin', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.buzzD);
+    this.neilD = C.seat(person(C.group, 'armstrong', C.crew[0].pos.clone(), Math.PI), 0);
+    this.buzzD = C.seat(person(C.group, 'aldrin', C.crew[1].pos.clone(), Math.PI), 1);
     this.people.push(this.neilD, this.buzzD);
     this.winD = C.dirOf('rdvL');
     // Eagle, still in the rocket's adapter ring, with the docking target on its top, coming closer

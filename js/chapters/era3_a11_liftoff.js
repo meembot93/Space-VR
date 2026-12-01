@@ -167,8 +167,8 @@ export default class A11Liftoff extends Chapter3 {
     dressCabin(C);
     this.clock = panelLamp(0.08, 0.026, { text: '000:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // Neil on the left, Mike on the right (Buzz's middle couch is where you are)
-    this.neil = person(C.group, 'armstrong', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.neil);
-    this.mike = person(C.group, 'collins', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.mike);
+    this.neil = C.seat(person(C.group, 'armstrong', C.crew[0].pos.clone(), Math.PI), 0);
+    this.mike = C.seat(person(C.group, 'collins', C.crew[1].pos.clone(), Math.PI), 1);
     for (const P of [this.neil, this.mike]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.neil, this.mike);
     // the boost cover over the windows until the escape tower pulls it away

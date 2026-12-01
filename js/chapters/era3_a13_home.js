@@ -152,8 +152,8 @@ export default class A13Home extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Cr = cabin('apollo', { seat: 'center' }); g.add(C.group);
     dressCabin(C);
-    this.lovR = person(C.group, 'lovell', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.lovR);
-    this.haiR = person(C.group, 'haise', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.haiR);
+    this.lovR = C.seat(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0);
+    this.haiR = C.seat(person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI), 1);
     this.people.push(this.lovR, this.haiR);
     this.fire = C.windows.map((w) => { const s = glowSprite(0xff8030, 0.9, 0); s.position.copy(w.local).multiplyScalar(1.05).add(EYE); C.group.add(s); return s; });
     this.addScene('reentry', { group: g, bounds: 0.2, indoors: true, airless: true, amb: 0, fogFar: 9000,
