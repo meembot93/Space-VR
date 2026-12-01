@@ -73,7 +73,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   const W = { group: g, st: { board: 0, hatch: 0 }, YOU: { x: -1.25, z: -1.1 }, YAW: 120, hinges, cabin: C };
   W.wendt = person(g, 'wendt', V(1.0, 0, 0.35), -Math.PI / 2 - 0.3); W.wendt.look = V(-0.3, 1.7, 0.4);
   const techHome = V(-1.15, 0, 0.9);
-  W.tech = person(g, 'tech_white', techHome.clone(), 1.0); W.tech.look = V(0, 1.4, 1.5);
+  W.tech = person(g, 'pad_worker', techHome.clone(), 1.0); W.tech.look = V(0, 1.4, 1.5);
   const helmet = gem ? M.helmet_gemini : M.helmet_apollo;
   W.crew = crew.map((m, i) => { const [x, z] = HOMES[i]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
     P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[c.seats[i] ?? i]; P.k = 0; return P; });
@@ -101,11 +101,12 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
       // tucked), slide down the couch on their back, and (Apollo) across into their own couch
       P.pose = 'idle'; P.sitting = true;
       const swing = ease(seg(k, 0.3, 0.52)), slide = ease(seg(k, 0.52, 0.8)), across = ease(seg(k, 0.8, 0.97));
-      const pitch = -Math.PI / 2 * swing; P.sitK = ease(seg(k, 0.3, 0.46));
+      // (sat back on the sill, leaning, legs inside; then lying right back as they slide in under the rim)
+      const pitch = -Math.PI / 2 * (0.55 * swing + 0.45 * ease(seg(slide, 0, 0.35))); P.sitK = ease(seg(k, 0.3, 0.46));
       const hl = lerp(hs, 0.57, P.sitK); P.seatH = hl;
       // the hips' path: over the step → level with the opening, just outside → down the middle couch → their own couch
       const fin = _b.copy(P.spot.pos).add(_hip.set(0, 0.57, 0)); C.group.localToWorld(fin); g.worldToLocal(fin);
-      const hipA = stand.clone().add(V(0, hs, 0)), hipB = V(rim.cen.x, Math.max(rim.sill.y + 0.3, rim.cen.y - 0.1), rim.sill.z - 0.32), hipC = V(rim.cen.x, fin.y + 0.04, fin.z);
+      const hipA = stand.clone().add(V(0, hs, 0)), hipB = V(rim.cen.x, rim.sill.y + 0.2, rim.sill.z - 0.2), hipC = V(rim.cen.x, fin.y + 0.04, fin.z);
       const hip = hipA.lerp(hipB, swing).lerp(hipC, slide); hip.y += Math.sin(slide * Math.PI) * 0.04;
       hip.lerp(fin, across); hip.y += Math.sin(across * Math.PI) * 0.22;
       P.g.rotation.order = 'YXZ'; P.g.rotation.set(pitch, 0, 0);

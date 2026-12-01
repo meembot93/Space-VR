@@ -252,18 +252,18 @@ export function panelMesh(w, h, opts = {}) {
 // pressed (again: off). Returns [{ mesh, on, press() }]; call pushUpdate(buttons, dt) each frame.
 const CAPS = [0xffb030, 0x40d060, 0xf0f0e8, 0xff4030, 0x50a0ff, 0xffb030, 0x40d060];
 function pushButtons(P, n, u0, u1, v) {
-  const out = [], geo = new THREE.BoxGeometry(0.034, 0.034, 0.018), bezel = new THREE.BoxGeometry(P.at(u0, v).pos.distanceTo(P.at(u0 + (u1 - u0) / (n - 1), v).pos) + 0.004, 0.052, 0.008),   // (the bezels join into one dark strip)
+  const out = [], geo = new THREE.BoxGeometry(0.026, 0.026, 0.009), bezel = new THREE.BoxGeometry(P.at(u0, v).pos.distanceTo(P.at(u0 + (u1 - u0) / (n - 1), v).pos) + 0.004, 0.04, 0.008),   // (the bezels join into one dark strip)
     bm = new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 0.6, metalness: 0.4 });
   for (let i = 0; i < n; i++) {
     const { pos, ry } = P.at(u0 + (u1 - u0) * i / (n - 1), v, 0.004), col = CAPS[i % CAPS.length];
     const holder = new THREE.Group(); holder.position.copy(pos); holder.rotation.y = ry; P.group.add(holder);
     holder.add(new THREE.Mesh(bezel, bm));
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.45), roughness: 0.45, emissive: col, emissiveIntensity: 0.05 })); m.position.z = 0.012; holder.add(m);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.22).lerp(new THREE.Color(0x3a3a38), 0.5), roughness: 0.5, emissive: col, emissiveIntensity: 0.03 })); m.position.z = 0.008; holder.add(m);
     const B = { mesh: m, on: false, down: 0, press() { B.down = 1; B.on = !B.on; } }; out.push(B);
   }
   return out;
 }
-function pushUpdate(buttons, dt) { for (const B of buttons) { B.down = Math.max(0, B.down - dt * 3); B.mesh.position.z = 0.012 - Math.min(1, B.down * 2) * 0.008 - (B.on ? 0.003 : 0); B.mesh.material.emissiveIntensity = B.on ? 0.9 : 0.05; } }
+function pushUpdate(buttons, dt) { for (const B of buttons) { B.down = Math.max(0, B.down - dt * 3); B.mesh.position.z = 0.008 - Math.min(1, B.down * 2) * 0.005 - (B.on ? 0.002 : 0); B.mesh.material.emissiveIntensity = B.on ? 0.9 : 0.03; } }
 
 // ---------- Shells ----------
 // A lathed wall round the z axis (profile [radius, z] from back to front), painted: padding,
@@ -495,7 +495,7 @@ export function cabin(kind, opts = {}) {
     wins = [{ ang: -27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'left' }, { ang: 27, z: -0.98, w: 0.42, h: 0.5, round: false, name: 'right' }];
     group.position.x = 0; inner.position.x = opts.all ? 0 : 0.36;   // you're in the left seat: the cabin's middle is 36 cm to your right
     if (opts.open) wins = [{ ang: -27, z: -0.5, w: 0.62, h: 1.2, round: false, name: 'left', open: true }, { ang: 27, z: -0.5, w: 0.62, h: 1.2, round: false, name: 'right', open: true }];
-    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', relief: 'gemini', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 0.822, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
+    P = panelMesh(1.15, 0.42, { seed: 33, base: panelCol, dense: 1, gauges: 6, curve: 1.0, photo: 'gemini2.webp', relief: 'gemini', frame: false, repaint: ['fdai'], skirtCol: '#6c716d', skirt: { side: [0.5, 0.3], bottom: [0.5, 0.3], top: [0.07, 0.4] }, special: [{ name: 'fdai', u: 0.264, v: 0.5, s: 0.105, kind: 'fdai' }, { name: 'timer', u: 0.57, v: 1.05, s: 0.08, kind: 'timer', text: '000:00:00' }, { name: 'fdai2', u: 0.836, v: 0.504, s: 0.105, kind: 'fdai' }] });
     P.group.position.set(0, EYE - 0.14, -0.58); P.group.rotation.x = -0.3;
     seats = [-0.36, 0.36];
   } else if (kind === 'apollo') {
@@ -582,7 +582,7 @@ export function cabin(kind, opts = {}) {
   const buttons = kind === 'vostok' ? fit.keys.map((K) => ({ mesh: K.mesh, press: () => K.press() })) : row ? pushButtons(P, ...row) : [];
   let bodyT = 0;
   const C = {
-    body, rests,
+    body, rests, open: !!opts.open,
     // Float up out of your couch to a window (weightless): the whole cabin turns and slides round you until that window
     // is `dist` in front of your eyes, a little above level. floatTo(null) puts you back in the couch. Returns the
     // direction you now look through it (in the frame the cabin's group sits in).
@@ -696,10 +696,20 @@ export function panelLamp(w = 0.12, h = 0.04, { text = '', col = '#ff3020', font
 // The real props in the cabin (Meem's models): a DSKY, a hand controller, helmets. Loads them
 // and places them by the named spots if the cabin has them.
 export async function dressCabin(C) {
+  if (C.kind === 'gemini' && !C.open && couchPiece('apollo_rhc')) {
+    // Gemini's attitude hand controller: on its bracket on the centre console between the seats, leaning toward the
+    // pilots, its base let into the console's top; your right hand rests on its grip
+    C.group.updateMatrixWorld(true); const x = C.inner.position.x + 0.0, z = -0.2;
+    const from = C.group.localToWorld(new THREE.Vector3(x, EYE - 0.12, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
+    const y = hit ? C.group.worldToLocal(hit.point.clone()).y : EYE - 0.52;
+    const h = couchPiece('apollo_rhc'); h.scale.setScalar(1.45); h.position.set(x, y - 0.012, z); h.rotation.set(0.2, 0, 0); C.group.add(h); C.handController = h;
+    const grip = new THREE.Object3D(); grip.position.set(0.0, 0.09, 0.09); h.add(grip);
+    if (C.body && C.body.ik) C.body.ik.RightHand = { to: grip };
+  }
   if (C.kind === 'apollo' || C.kind === 'lm' || C.kind === 'gemini') {
     const [dsky, hc] = await Promise.all([loadE3('props/dsky'), loadE3('props/hand_controller')]);
     if (dsky && C.spots.dsky) { const d = copy(dsky); fit(d, dsky, 0.2); d.position.copy(C.spots.dsky); d.rotation.x = -Math.PI / 2 * 0; C.panel.add(d); }
-    if (hc) { const h = copy(hc); fit(h, hc, 0.2); const z = -0.46;
+    if (hc && C.kind === 'lm') { const h = copy(hc); fit(h, hc, 0.2); const z = -0.46;   // (Apollo's are on the couches' armrests, Gemini's on its centre console: below)
       // it stands on whatever is under it there (the centre console's top), found by looking straight down
       C.group.updateMatrixWorld(true); const from = C.group.localToWorld(new THREE.Vector3(0.32, EYE - 0.15, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
       h.position.set(0.32, hit ? C.group.worldToLocal(hit.point.clone()).y : EYE - 0.62, z); h.rotation.y = Math.PI * 1.25; /* the model's trigger side sits 45 degrees off its own axes: this turn points it straight ahead */ C.group.add(h); C.handController = h; }
