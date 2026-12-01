@@ -25,7 +25,10 @@ import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
-import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar } from '../era3/fx.js';
+import { commandModule, descentRig } from '../era3/cm.js';
+import { saturnStaging } from '../era3/staging.js';
+import { crewArm } from '../era3/crewarm.js';
+import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar, wave } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea, spaceSun, moonGlobe } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, sofa, armchair, rug, lampStand, picture, curtains, floodTower } from '../era3/sets.js';
 import { riceStadium, kscDressing } from '../era3/places.js';
@@ -45,7 +48,7 @@ const EYE = V(0, 1.6, 0);
 
 const ARM_Y = PAD_Y + CREW_ARM_Y;        // the access arm's floor, with the rocket standing at the origin
 const MOON_R = 1000, MOON_D = 1075;      // the Moon below you in orbit (scaled: the horizon dips ~19 degrees)
-const EARTH_D = 1400, EARTH_R = 32;      // the Earth seen from the Moon: about 2 degrees across
+const EARTH_D = 1400, EARTH_R = 96;      // the Earth seen from the Moon (really 2 degrees across: here about four times that, as the famous long-lens picture shows it)
 
 // A direction rotated down (toward the ground) by deg, about the horizontal axis across it
 function tilt(dir, deg) { const ax = V(0, 1, 0).cross(dir).normalize(); return dir.clone().applyAxisAngle(ax, deg * D2R); }
@@ -63,7 +66,8 @@ export default class Apollo8 extends Chapter3 {
     super(G, 21);
     G.renderer.localClippingEnabled = true;
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { traj: 0, walk: 0, space: 0, lunar: 0, launch: 0, jolt: 0, burn: 0, out: 0, turn: 0, rise: 0, card: 0, tv: 0, tei: 0, cheer: 0, heat: 0, telegram: 0, wait: 0 });
+    Object.assign(this.s, { traj: 0, walk: 0, space: 0, lunar: 0, launch: 0, jolt: 0, burn: 0, out: 0, turn: 0, rise: 0, card: 0, tv: 0, tei: 0, cheer: 0, heat: 0, telegram: 0, wait: 0, chute: 0 });
+    this.A = saturnStaging(this);
     this.buildPlan(); this.buildArm(); this.W = whiteRoom(this, { name: 'white', crew: ['borman', 'lovell', 'anders'], place: { lat: 28.6, year: 1968, sunLon: 270 }, sunAz: 112 }); this.buildCabin(); this.buildOutbound(); this.buildMCC(); this.buildOrbit(); this.buildHome();
     riceStadium(this, 'stadium'); this.buildReentry(); this.buildSplash();
     Object.assign(G.narration.radio, { ch21_05: 'nasa', ch21_09: 'nasa', ch21_11: 'nasa', ch21_12: 'nasa', ch21_16: 'tv', ch21_17: 'tv', ch21_19: 'nasa' });
@@ -126,6 +130,7 @@ export default class Apollo8 extends Chapter3 {
     g.add(kscDressing({ pad: { x: 0, z: 0 }, you: { x: 0, z: -14 }, seed: 21, site: false, basin: false, vab: { x: -2300, z: 700 }, crawler: [{ x: -60, z: 6 }, { x: -700, z: 40 }, { x: -1500, z: 420 }, { x: -2060, z: 640 }] }).group);
     g.add(k.mesh(FLAT));
     const T = copy(M.launch_tower, envMap('dawn'), 0.8); g.add(T);
+    this.armCut = crewArm(g, T, ARM_Y);   // the real arm and the white room's outside (Blender), in place of the model's plain beams
     const SV = saturnStack(M, envMap('dawn'), 1.0); SV.position.y = PAD_Y; g.add(SV);
     // the crew, suited, walking out along the arm to the white room
     this.crewA = ['borman', 'lovell', 'anders'].map((m, i) => { const P = person(g, m, V(0.1 * (i - 1), ARM_Y, -13.5 - i * 1.5), 0); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); P.look = V(0, ARM_Y + 1.6, 0); return P; });
@@ -134,7 +139,7 @@ export default class Apollo8 extends Chapter3 {
       sky: () => { this.G.sky.set(112, 9); this.key.position.set(300, ARM_Y + 60, 40); this.key.target.position.set(0, ARM_Y, 0); this.key.intensity = 1.0; this.key.color.setHex(0xffd8b0); },
       exit: () => { this.key.color.setHex(0xffffff); },
       update: (dt, t) => {
-        this.armSea.userData.update?.(t);
+        this.armSea.userData.update?.(t); this.armCut(this.G);
         this.crewA.forEach((P, i) => { const to = -3.2 - i * 0.9; if (this.s.walk && P.g.position.z < to) { P.pose = 'walk'; P.g.position.z = Math.min(to, P.g.position.z + dt * 0.7 * this.F); P.g.rotation.y = 0; } else P.pose = 'idle'; });
       } });
   }
@@ -146,8 +151,8 @@ export default class Apollo8 extends Chapter3 {
     dressCabin(C);
     this.clock = panelLamp(0.08, 0.026, { text: '000:00:00', col: '#200800', mono: true }); C.overlay('timer', this.clock);
     // Lovell in the middle couch, Anders on the right (helmets on for the launch)
-    this.lovell = person(C.group, 'lovell', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.lovell);
-    this.anders = person(C.group, 'anders', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), 0); sit(this.anders);
+    this.lovell = C.seat(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0);
+    this.anders = C.seat(person(C.group, 'anders', C.crew[1].pos.clone(), Math.PI), 1);
     this.helmets = [wear(this.lovell, copy(M.helmet_apollo), { lift: -0.05, size: 1 }), wear(this.anders, copy(M.helmet_apollo), { lift: -0.05, size: 1 })];
     this.people.push(this.lovell, this.anders);
     // the Hasselblad (Adults take the picture with it)
@@ -167,6 +172,8 @@ export default class Apollo8 extends Chapter3 {
         const s = this.s;
         this.cabT = s.launch ? (this.cabT || 0) + dt * this.F : 0;
         if (s.space && !SP.on) SP.enter(null); if (!s.space && SP.on) SP.exit();
+        // round the Moon you have floated up out of the couch to your window: it fills your view
+        if (!!s.lunar !== !!this.atWin) { this.atWin = !!s.lunar; const d = C.floatTo(s.lunar ? 'rdvL' : null, 0.4, 0.06); this.winDir = d || C.dirOf('rdvL'); }
         if (SP.on) {
           SP.update(dt);
           if (s.lunar) {   // around the Moon: the grey horizon in the window, the little Earth rising over it
@@ -190,9 +197,9 @@ export default class Apollo8 extends Chapter3 {
         this.flash.material.opacity = damp(this.flash.material.opacity, 0, 3, dt);
         for (const H of this.helmets) H.visible = !s.lunar;
         this.camG.visible = !!s.lunar && !s.card;
-        if (this.camG.visible) { this.camG.position.copy(this.winDir).multiplyScalar(0.55).add(EYE).add(V(0.18, -0.2 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
+        if (this.camG.visible) { this.camG.position.copy(this.winDir).multiplyScalar(0.3).add(EYE).add(V(0.2, -0.17 + Math.sin(t * 0.8) * 0.01, 0)); this.camG.lookAt(this.camG.position.clone().add(this.winDir)); this.camG.rotateY(Math.PI); }
         this.anders.look = s.lunar ? this.camG.position : this.G.camera.getWorldPosition(_b);
-        this.lovell.look = s.lunar ? EYE.clone().addScaledVector(this.winDir, 3) : V(0, 1.6, -2);
+        this.lovell.look = s.lunar ? this.SPc.earth.position : V(0, 1.6, -2); if (s.lunar) this.anders.look = this.SPc.earth.position;
       } });
   }
   // a jolt: the stage falls away (a flash at the window, a bump)
@@ -325,11 +332,14 @@ export default class Apollo8 extends Chapter3 {
   // ---------- 9. Coming home: the fireball ----------
   buildReentry() {
     const g = new THREE.Group();
-    const cm = new THREE.Group(); const o = copy(M.apollo_csm, envMap('space'), 0.6); cm.add(o); cm.position.set(0.4, 1.2, -6); cm.rotation.set(0.25, 0.5, -Math.PI / 2 + 0.35); g.add(cm); this.cmR = cm;
-    this.cmRclip = cmOnly(o);
+    // (the real capsule, heat shield first: js/era3/cm.js)
+    const cm = commandModule(); cm.position.set(0.4, 1.2, -6); cm.rotation.set(0.25, 0.5, -Math.PI / 2 + 0.35); g.add(cm); this.cmR = cm;
+    this.cmRclip = () => {};
+    // the sheath of fire wrapped round it and streaming back
+    this.wake = [0, 1, 2, 3, 4].map((i) => { const p = glowSprite([0xfff0c0, 0xffb050, 0xff7a20, 0xe04a10, 0xa02a08][i], 1, 0); p.scale.set((5 + i * 2.2) * 2.6, 4.2 + i * 1.3, 1); p.material.rotation = 0.19; p.position.set(1.2 + i * 4.4, 1.4 + i * 0.85, -6.3 + i * 0.25); g.add(p); return p; });
     // the glow round the heat shield, the trail of fire, the sparks streaming back past you
     this.plasma = [glowSprite(0xff7a20, 9, 0), glowSprite(0xffd090, 4, 0)]; for (const p of this.plasma) { p.position.set(-1.6, 0.5, -6.3); g.add(p); }
-    this.trail = glowPoints(160, { sizeScale: 140 }); g.add(this.trail);
+    this.trail = glowPoints(160, { sizeScale: 60 }); g.add(this.trail);
     this.trailP = Array.from({ length: 160 }, () => ({ p: V(0, -99, 0), v: V(), life: 0 }));
     const SP = this.SPr = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -460, -120); SP.earth.rotation.set(0.3, 4.2, 0.1); SP.sunDir.set(0.2, -0.4, -1).normalize();
     this.addScene('reentry', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
@@ -339,13 +349,15 @@ export default class Apollo8 extends Chapter3 {
         this.key.position.set(0.6, -3, -8); this.key.target.position.copy(cm.position); this.key.intensity = 1.5;
         this.flameLight.position.set(-1.2, 1.2, -5.2); this.flameLight.intensity = 30 * (0.8 + 0.2 * Math.sin(t * 25)); this.flameLight.distance = 14;
         this.plasma[0].material.opacity = 0.75 + 0.25 * Math.sin(t * 19); this.plasma[1].material.opacity = 0.9;
+        this.wake.forEach((p, i) => { p.material.opacity = (0.95 - i * 0.13) * (0.8 + 0.2 * Math.sin(t * (23 - i * 3) + i)); });
+        cm.rotation.y = 0.5 + Math.sin(t * 0.8) * 0.06; cm.rotation.x = 0.25 + Math.sin(t * 1.1) * 0.04;
         cm.position.x = 0.4 + Math.sin(t * 13) * 0.01;
         const U = this.trail.userData;
         this.trailP.forEach((p, i) => {
           p.life -= dt;
           if (p.life <= 0) { p.life = 0.5 + Math.random() * 1.2; const a = Math.random() * 6.28, rr = 1.6 + Math.random() * 0.6; p.p.set(-1.5, 0.6 + Math.sin(a) * rr, -6.2 + Math.cos(a) * rr); p.v.set(8 + Math.random() * 12, 1 + Math.random() * 2, (Math.random() - 0.5) * 2); }
           p.p.addScaledVector(p.v, dt); const k = clamp01(p.life);
-          U.pos.set([p.p.x, p.p.y, p.p.z], i * 3); U.col.set([k, k * 0.5, k * 0.12], i * 3); U.size[i] = 1.2 + k * 2.5;
+          U.pos.set([p.p.x, p.p.y, p.p.z], i * 3); U.col.set([k, k * 0.5, k * 0.12], i * 3); U.size[i] = 0.5 + k * 1.1;
         });
         U.commit();
       } });
@@ -355,9 +367,9 @@ export default class Apollo8 extends Chapter3 {
   buildSplash() {
     const g = new THREE.Group();
     const S = sea({ size: 6000, col: 0x1e3450, sky: 0x4a5a7a, sun: V(-0.5, 0.5, -0.3) }); S.position.y = -0.3; g.add(S); this.spSea = S;
-    const cm = new THREE.Group(); const o = copy(M.apollo_csm, envMap('dawn'), 0.6); cm.add(o); cm.position.set(-1.4, -0.9, -8); g.add(cm); this.cmS = cm;
-    this.cmSclip = cmOnly(o);
-    const k = new Kit(); for (const x of [-0.42, 0.42]) k.ball(0.32, 1, 0xe86a20, [x, 3.25, 0.15], 0, [1, 0.8, 1]); cm.add(Object.assign(k.mesh(FLAT), {}));   // the orange flotation balls
+    // the capsule under its parachutes (js/era3/cm.js): two drogues, then the three mains, down into the sea
+    const rig = this.rig8 = descentRig(), cm = rig.group; cm.position.set(-2, 120, -14); g.add(cm); this.cmS = cm;
+    this.spray = glowSprite(0xdfe8ff, 12, 0); g.add(this.spray);
     this.beacon = glowSprite(0xffffff, 1.2, 0); this.beacon.position.set(-1.4, 3.6, -8); g.add(this.beacon);
     // the recovery helicopter's searchlight sweeping toward you, high up
     this.heli = glowSprite(0xfff4d0, 3, 0.9); this.heli.position.set(40, 30, -90); g.add(this.heli);
@@ -367,15 +379,22 @@ export default class Apollo8 extends Chapter3 {
     this.telegram.visible = false; this.root.add(this.telegram);
     this.addScene('splash', { group: g, bounds: 0.6, place: { lat: 8.1, year: 1968, sunLon: 274 }, amb: 0.4, fogFar: 3000, mist: 0.1,
       height: () => 0.3,
-      sky: () => { this.G.sky.set(100, -6); this.G.sky.setMoon(250, 35, 1.0, 0.45); this.key.position.set(-40, 50, -20); this.key.target.position.set(-1.4, 0, -8); this.key.color.setHex(0xa8b8e0); this.key.intensity = 0.9; },
+      sky: () => { this.G.sky.set(100, -6); this.G.sky.setMoon(250, 35, 1.0, 0.45); this.key.position.set(-40, 50, -20); this.key.target.position.set(-2, 0, -14); this.key.color.setHex(0xa8b8e0); this.key.intensity = 0.9; },
       exit: () => { this.key.color.setHex(0xffffff); this.lamp2.color.setHex(0xfff0dc); },
       update: (dt, t) => {
         this.spSea.userData.update?.(t);
-        cm.position.y = -0.9 + Math.sin(t * 0.9) * 0.25; cm.rotation.set(Math.sin(t * 0.7) * 0.08, 0.4, Math.cos(t * 0.8) * 0.08); this.cmSclip();
-        this.beacon.position.set(-1.4, cm.position.y + 4.0, -8); this.beacon.material.opacity = (t % 1.2) < 0.12 ? 1 : 0;
+        // the descent: 4 s under the drogues, 11 s under the mains, then the splash; afterwards it bobs, rights itself
+        const T = this.dT8 = this.s.chute ? (this.dT8 || 0) + dt * this.F : 0, down = Math.max(0, T - 15);
+        // (it comes down out of the sky ahead of you, drifting nearer, so the whole fall is in view)
+        if (!down) { const k = T / 15; cm.position.set(lerp(-16, -2, k), T < 4 ? lerp(64, 42, T / 4) : lerp(42, -0.7, (T - 4) / 11), lerp(-78, -20, k)); cm.rotation.set(0, 0.4, 0); }
+        else { cm.position.set(-2, -0.75 + Math.sin(t * 0.9) * 0.22, -20); cm.rotation.set(Math.sin(t * 0.7) * 0.08, 0.4, Math.cos(t * 0.8) * 0.08 + 0.5 * (1 - ease(clamp01(down / 6)))); }
+        rig.set(t, dt, { drogue: clamp01(T / 1.5), mains: clamp01((T - 4) / 9), down });
+        if (down && !this.splashed8) { this.splashed8 = true; wave(this.G, cm.position, 0.6); } if (!this.s.chute) this.splashed8 = false;
+        this.spray.position.set(-2, 1.2, -20); this.spray.material.opacity = down ? Math.max(0, 0.85 - down * 0.45) : 0; this.spray.scale.setScalar(9 + down * 7);
+        this.beacon.position.set(-2, cm.position.y + 3.6, -20); this.beacon.visible = down > 4; this.beacon.material.opacity = (t % 1.2) < 0.12 ? 1 : 0;
         this.heli.position.set(40 - (t % 60) * 0.4, 30, -90 + (t % 60) * 0.6); this.heliBlink.position.copy(this.heli.position).add(V(0, 1, 0)); this.heliBlink.material.opacity = Math.sin(t * 5) > 0.6 ? 1 : 0;
-        this.lamp.position.set(-1.4, cm.position.y + 4.0, -7.5); this.lamp.intensity = this.beacon.material.opacity * 3; this.lamp.distance = 8;
-        this.lamp2.position.set(3, 7, -3); this.lamp2.color.setHex(0xd8e0ff); this.lamp2.intensity = 7; this.lamp2.distance = 18;
+        this.lamp.position.set(-2, cm.position.y + 4.0, -19.5); this.lamp.intensity = this.beacon.material.opacity * 3; this.lamp.distance = 8;
+        this.lamp2.position.set(cm.position.x + 3, cm.position.y + 5, cm.position.z + 7); this.lamp2.color.setHex(0xd8e0ff); this.lamp2.intensity = 60; this.lamp2.distance = 60;
       } });
   }
 
@@ -419,16 +438,23 @@ export default class Apollo8 extends Chapter3 {
     await D.wait(fast ? 0.5 : 4);
     const l4 = D.sayAsync('ch21_04');
     await D.cue('jolt'); this.jolt();
-    await D.cue('flash'); this.jolt();
+    await D.wait(fast ? 0.1 : 0.7); s.rumble = 0;
+    // ...and from outside: the first stage burns out and falls away, the second lights, the tower goes; then the
+    // second falls away and the third takes them into orbit (js/era3/staging.js)
+    await this.A.play(D, 'first', 11);
+    await this.A.play(D, 'second', 8);
     await l4;
-    await D.wait(fast ? 0.3 : 3); this.jolt(); s.rumble = 0.003;
-    await D.wait(fast ? 0.3 : 3);
-    s.rumble = 0; s.space = 1; whoosh(G, 2, 0.1);
+    s.space = 1;
+    await this.go(D, 'cabin', 0, 0.8, { x: 0, z: 0 });
+    s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray(); whoosh(G, 2, 0.1);
     await D.wait(fast ? 0.3 : 2.5);
     quindar(G); await D.say('ch21_05'); quindar(G, false);
     const l6 = D.sayAsync('ch21_06');
-    await D.cue('engine fires'); cabinRumble(G, fast ? 3 : 8, 0.5); s.rumble = 0.004;
-    await l6; s.rumble = 0;
+    await D.cue('engine fires'); cabinRumble(G, fast ? 3 : 8, 0.5); s.rumble = 0.004; this.jolt();
+    await D.wait(fast ? 0.2 : 1.6); s.rumble = 0;
+    // the burn for the Moon, from outside: the third stage's engine alight, the Earth falling behind
+    await this.A.play(D, 'tli', 11);
+    await l6;
     // 4. Leaving Earth
     s.out = 0; this.outK = 0;
     await this.go(D, 'outbound', yawTo(180), 1.2, { x: 0, z: 0 });
@@ -453,7 +479,7 @@ export default class Apollo8 extends Chapter3 {
     await D.wait(fast ? 0.1 : 1.2);
     s.lunar = 1; s.space = 1; s.launch = 0; this.missionClock = 0; this.cabRise = 0; s.rise = 0;
     await this.go(D, 'cabin', 0, 0.5, { x: 0, z: 0 });
-    s.guide = this.C.group.localToWorld(V(-1.2, 1.9, -1.3)).toArray();
+    s.guide = [-3.4, 3.3, -5.2];   // (Astra up and to the left of the window: never in front of the Earth)
     s.rise = 1;
     await l10;
     await D.wait(fast ? 0.5 : 4);
@@ -502,8 +528,11 @@ export default class Apollo8 extends Chapter3 {
     s.guide = [-3, 2.2, -3]; whoosh(G, 6, 0.4); rumble(G, 6, 0.4); s.rumble = 0.006;
     await D.wait(fast ? 0.8 : 6);
     s.rumble = 0;
+    s.chute = 0; this.dT8 = 0;
     await this.go(D, 'splash', yawTo(345), 1.4, { x: 0, z: 0 });
-    s.guide = [2.6, 2.0, -5];
+    s.guide = [3.6, 2.4, -5];
+    // out of the dark sky: the drogues, then three great parachutes, and down into the Pacific
+    s.chute = 1; await D.until(() => (this.dT8 || 0) > 17, fast ? 2 : 22);
     const l21 = D.sayAsync('ch21_21');
     await D.cue('telegram'); this.showTelegram();
     await l21;

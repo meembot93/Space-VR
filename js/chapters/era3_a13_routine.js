@@ -22,6 +22,7 @@ import { earthSpace, spaceSun, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, picture, rug, sofa, armchair, lampStand, curtains } from '../era3/sets.js';
 import { tvSet } from '../era3/base.js';
 import { SATURN, saturnRocket, SAT_Y, PAD_Y } from '../era3/saturn.js';
+import { saturnStaging } from '../era3/staging.js';
 import { Apollo13, simHall, cueNth, docked } from '../era3/a13.js';
 import { holdProp } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
@@ -52,6 +53,7 @@ export default class A13Routine extends Apollo13 {
     super(G, 30);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { climb: 0, s2: 0, out: 0, tv: 0 });
+    this.A = saturnStaging(this);
     this.buildSim(); this.W = whiteRoom(this, { name: 'white', crew: ['lovell', 'swigert', 'haise'], place: { lat: 28.6, year: 1970, sunLon: 21 }, sunAz: 250 }); this.buildPress(); this.buildStage(); this.buildCabin(); this.buildHome(); this.buildCoast();
     Object.assign(G.narration.radio, { ch30_07: 'nasa' });
   }
@@ -266,6 +268,8 @@ export default class A13Routine extends Apollo13 {
     const l4 = D.sayAsync('ch30_04');
     await D.cue('Five minutes');
     await D.until(() => this.rocket.T > 8.9 + (fast ? 2 : 7));
+    // from outside: the first stage falls away, the second lights (js/era3/staging.js); then close in on its engines
+    await this.A.play(D, 'first', 9);
     await this.go(D, 'stage', 0, 0.6, { x: 0, z: 0 });
     s.guide = [-3, 2.4, -6];
     await D.cue('problem one'); B.card(0);
@@ -274,7 +278,10 @@ export default class A13Routine extends Apollo13 {
     const l5 = D.sayAsync('ch30_05');
     await cueNth(D, 'ch30_05', 'Tick'); B.tick(0);
     await l5;
-    await D.wait(fast ? 0.5 : 2.5);
+    await D.wait(fast ? 0.5 : 1.5);
+    // the second stage falls away; and, once round the Earth, the third stage fires for the Moon
+    await this.A.play(D, 'second', 7);
+    await this.A.play(D, 'tli', 9);
     // 3. The TV show (the music starts with this line)
     await this.go(D, 'cabin', 0, 0.8, { x: 0, z: 0 });
     s.guide = [0.3, 2.2, -1.0]; s.tv = 1;

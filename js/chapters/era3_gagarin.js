@@ -23,7 +23,7 @@ import { Chapter3, D2R, yawTo, bearing, label, Journal } from '../era3/base.js';
 import { person, makeFolk, animal, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
-import { vostokInside } from '../era3/hatchview.js';
+import { vostokInside, feetFirst } from '../era3/hatchview.js';
 import { Puffs, envMap, roar, cabinRumble, clank, bang, hiss, staticBurst, breath, beep, click } from '../era3/fx.js';
 import { earthSpace, groundPlane, spaceSun } from '../era3/worlds.js';
 import { room, surfMat, quad, desk, chair, table, shelf, rug, picture, wall, floodTower, lattice, bus, bed, curtains, shadeHex, rot } from '../era3/sets.js';
@@ -337,11 +337,11 @@ const HY = DECK + 1.05;
         if (s.wave === 2) { Y.pose = 'wave'; Y.g.rotation.y = damp(Y.g.rotation.y, 0.6, 3, dt); Y.look = V(12, 0, 22); }
         if (s.wave === 3) { Y.look = null; if (this.hatchOpen >= 1 && walkToward(Y, 2.2, 0, dt, { speed: 0.8, stop: 0.08 })) { s.wave = 4; this.climbT = 0; } else if (this.hatchOpen < 1) Y.pose = 'idle'; }
         if (s.wave === 4) {
-          // up the two steps, hands on the rim, then head and shoulders in through the round hatch and the legs after
+          // up the two steps, hands on the rim, then he leans back and swings his legs in through the round hatch, feet first
           const c = this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.4 : 4.2)), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.42 * e;
-          Y.pose = c < 0.25 ? 'walk' : 'hold'; Y.g.rotation.order = 'YXZ'; Y.g.rotation.y = -Math.PI / 2; Y.g.rotation.x = ph;
-          const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.02, e);
-          Y.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, 0);
+          Y.pose = c < 0.25 ? 'walk' : 'hold';
+          const hx = lerp(lerp(2.2, 1.85, up), 0.35, e2), hy = lerp(DECK + 0.3 * up + 0.95, HY - 0.16, e);
+          feetFirst(Y, e, hx, hy, 0);
           if (c >= 1) { s.wave = 4.5; this.climbT = 0; }
         }
         if (s.wave === 4.5) { this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.2 : 1.3)); this.hatchIn.settle(Y, this.climbT); if (this.climbT >= 1) s.wave = 5; }   // ...and round into the seat

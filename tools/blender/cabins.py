@@ -362,16 +362,18 @@ def aft_wall(H, z, r, bags):
         for dy in (-0.05, 0.05): H.plate(z, x, y + dy, (sz[0] + 0.02, 0.025), 'black', False, 0.085)
 
 
-def gemini():
+def gemini(open=False):
     prof = [(1.15, 0.75), (1.15, 0.5), (0.95, -0.2), (0.62, -0.95), (0.42, -1.3)]
     wins = [dict(ang=-27, z=-0.98, w=0.42, h=0.5, round=False), dict(ang=27, z=-0.98, w=0.42, h=0.5, round=False)]
-    H = Hull('gemini', prof, wins)
+    # (open: both hatches swung up on the pad, so the white room looks straight in at the seats)
+    if open: wins = [dict(ang=-27, z=-0.5, w=0.62, h=1.2, round=False), dict(ang=27, z=-0.5, w=0.62, h=1.2, round=False)]
+    H = Hull('gemini_open' if open else 'gemini', prof, wins)
     H.skin(0.75, -1.3)
     for z in (0.68, 0.5, 0.25, 0.0, -0.2, -0.45, -0.7, -0.95, -1.24): H.ring(z)
     for i in range(18): H.stringer(i * 20 + 10, 0.75, -1.3)
     for w in wins: H.window_frame(w)
     # each man's own hatch overhead (its window is at its front end), and the overhead console between them
-    for a in (-27, 27): hatch_frame(H, a, -0.5, 0.62, 1.2, 34); H.box(a + (9 if a < 0 else -9), -0.2, (0.05, 0.16, 0.06), 'dark'); H.box(a, 0.02, (0.2, 0.05, 0.012), 'tan')
+    for a in (() if open else (-27, 27)): hatch_frame(H, a, -0.5, 0.62, 1.2, 34); H.box(a + (9 if a < 0 else -9), -0.2, (0.05, 0.16, 0.06), 'dark'); H.box(a, 0.02, (0.2, 0.05, 0.012), 'tan')
     switch_box(H, 0, -0.45, (0.2, 0.8, 0.07), 9, 3)
     # the centre pedestal between the seats, side consoles by the outer elbows
     switch_box(H, 180, -0.25, (0.26, 0.9, 0.3), 8, 3); switch_box(H, 262, -0.3, (0.24, 0.6, 0.14), 7, 3); switch_box(H, 98, -0.3, (0.24, 0.6, 0.14), 7, 3)
@@ -385,17 +387,18 @@ def gemini():
     return H.finish()
 
 
-def apollo():
+def apollo(open=False):
     prof = [(1.95, 0.9), (1.95, 0.6), (1.6, -0.2), (1.0, -1.25), (0.55, -1.95), (0.42, -2.05)]
     wins = [dict(ang=-32, z=-1.3, w=0.54, h=0.58, round=False), dict(ang=32, z=-1.3, w=0.54, h=0.58, round=False), dict(ang=0, z=-0.25, w=0.46, h=0.46, round=True),
             dict(ang=-88, z=-0.05, w=0.46, h=0.46, round=True), dict(ang=88, z=-0.05, w=0.46, h=0.46, round=True)]
-    H = Hull('apollo', prof, wins)
+    if open: wins[2] = dict(ang=0, z=-0.2, w=0.8, h=0.9, round=False)   # (the side hatch open on the pad)
+    H = Hull('apollo_open' if open else 'apollo', prof, wins)
     H.skin(0.9, -2.05, na=120, dz=0.08)
     for z in (0.82, 0.6, 0.3, 0.0, -0.2, -0.55, -0.9, -1.25, -1.6, -1.95): H.ring(z, w=0.05, h=0.04, na=120)
     for i in range(24): H.stringer(i * 15 + 7.5, 0.9, -2.05, w=0.03, h=0.025, step=0.1)
     for w in wins: H.window_frame(w, n=52)
     # the side hatch overhead (its round window in the middle), with its gear box and pump handle
-    hatch_frame(H, 0, -0.25, 0.9, 0.8, 40); H.box(14, -0.25, (0.14, 0.3, 0.1), 'dark'); c, n, tt, s = H.frame(14, -0.1); H.p.cyl(tuple(c + n * 0.1), 0.012, 0.22, 'frame', segs=6, axis=tuple(s * -1 + n * 0.4))
+    if not open: hatch_frame(H, 0, -0.25, 0.9, 0.8, 40); H.box(14, -0.25, (0.14, 0.3, 0.1), 'dark'); c, n, tt, s = H.frame(14, -0.1); H.p.cyl(tuple(c + n * 0.1), 0.012, 0.22, 'frame', segs=6, axis=tuple(s * -1 + n * 0.4))
     # girth shelves and equipment bays: lockers all round the lower walls and aft, consoles by the side windows
     lockers(H, tuple((a, z, (0.42, 0.36, 0.16), ('tan', 'dark', 'green', 'white')[k % 4]) for k, (a, z) in enumerate(
         ((150, 0.35), (170, 0.35), (190, 0.35), (210, 0.35), (132, 0.3), (228, 0.3), (160, -0.15), (200, -0.15), (140, -0.5), (220, -0.5), (180, -0.6),
@@ -462,5 +465,8 @@ def vostok():
 
 
 if __name__ == '__main__':
+    if 'open' in sys.argv:   # the cabins as the white room sees them, hatches open (models/sets/cabins_open.glb)
+        K.bake_export([gemini(True), apollo(True)], OUT.replace('cabins.glb', 'cabins_open.glb'), {'gemini_open': 1024, 'apollo_open': 2048}, samples=24, ao_strength=0.85, saturation=1.0, gain=1.0, ao_distance=0.35, keep_uv=True)
+        sys.exit()
     pieces = [mercury(), gemini(), apollo(), vostok()]
     K.bake_export(pieces, OUT, {'mercury': 2048, 'gemini': 2048, 'apollo': 2048, 'vostok': 2048}, samples=24, ao_strength=0.85, saturation=1.0, gain=1.0, ao_distance=0.35, keep_uv=True)

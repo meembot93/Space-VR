@@ -4,7 +4,7 @@
 // two in a scene look alike. Big crowds (Red Square, the beaches, Rice Stadium) are one instanced
 // crowd: four draw calls for hundreds of people, who cheer, wave and turn to look.
 import * as THREE from 'three';
-import { makePerson, animatePerson, findRig, seatLegs } from '../people.js';
+import { makePerson, animatePerson, findRig, seatLegs, solveIK } from '../people.js';
 import { loadModel, modelList } from '../models.js';
 import { rng } from '../shapes.js';
 import { clamp, damp } from '../util.js';
@@ -98,6 +98,7 @@ export function animate(P, t, dt) {
       if (P._hip == null && P.rig.bones.Hips) { P.inner.position.y = 0; P.g.updateWorldMatrix(true, true); P._hip = P.rig.bones.Hips.getWorldPosition(_hl).y - P.g.getWorldPosition(_hw).y; }
     }
     P.inner.position.y = P.sitDrop != null ? -P.sitDrop * (P.H || 1) : P._hip != null ? -(P._hip - (P.seatH ?? 0.57)) : -0.4 * (P.H || 1);   // seatH: the hips' height when sat (a chair: 0.57)
+    if (P.ik && P.rig) { P.inner.updateWorldMatrix(true, false); solveIK(P, dt); }   // hands on the controls, feet on the rests
   }
   if (!P.head) return;
   let yaw = Math.sin(t * 0.3 + P.phase) * 0.15, pitch = 0;

@@ -16,6 +16,10 @@
 // 8. Baikonur, the assembly hall: the N1 lying on its cradle, its thirty engines facing you. The
 //    hall's lights go out row by row.
 import { prop3 } from '../era3/props3.js';
+import { setPieces } from '../era3/cabinset.js';
+import { cmPiece } from '../era3/cm.js';
+import { cabin, dressCabin } from '../era3/cabin.js';
+const lc34 = await setPieces('lc34');
 import * as THREE from 'three';
 import { redSquare } from '../era3/redsquare.js';
 import { grove } from '../trees.js';
@@ -189,13 +193,11 @@ export default class Saturn extends Chapter3 {
     // the concrete apron and the launch stand: four thick legs, the deck with the round hole where
     // the rocket stood, the flame deflector beneath; rusted stubs where the tower was
     g.add(capeDressing({ at: { x: 0, z: -24 }, r: 56, seaX: 420, road: null, gear: false, seed: 34, keep: [{ x: 0, z: 0, r: 16 }] }));
-    k.box(70, 0.25, 64, 0x9a968c, [0, 0.12, -24]);
-    const C = -22, conc = 0xa09a8e;
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(3.4, 7.2, 3.4, conc, [sx * 4.6, 3.6, C + sz * 4.6]);
-    k.box(13.2, 2.4, 13.2, conc, [0, 8.4, C]); k.cyl(2.9, 2.9, 0.06, 24, 0x1a1a1a, [0, 9.62, C]); k.box(13.4, 0.2, 0.3, 0x8a6a4a, [0, 7.3, C + 6.6]);
-    k.box(6, 3.4, 9, 0x6a5a4a, [0, 1.7, C], [0, 0, 0]); k.box(6.1, 0.4, 9.6, 0x5a4a3a, [0, 3.5, C], [0.5, 0, 0]);
-    for (const [x, z, h] of [[-18, -32, 4.5], [-18, -40, 3], [-24, -32, 5.5], [-24, -40, 2.5], [14, -36, 2]]) { k.box(0.5, h, 0.5, 0x6a3a22, [x, h / 2, z]); k.box(0.9, 0.12, 0.9, 0x5a3220, [x, h, z]); }
-    k.box(4, 1.2, 0.4, 0x8a8478, [-20, 0.6, -36]);
+    // (the launch stand, its flame deflector, the apron and the old tower's stubs: Blender models, tools/blender/lc34.py)
+    for (const n of ['stand', 'deflector', 'apron']) { const m = lc34(n); if (m) g.add(m); }
+    // the words stencilled on the stand's leg, as they are today
+    { const st = quad(2.9, 0.9, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: canvasTex(512, 160, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(30,26,22,0.78)'; c.textAlign = 'center'; c.font = 'bold 64px Arial Narrow, Arial, sans-serif'; c.fillText('ABANDON', w / 2, 66); c.fillText('IN PLACE', w / 2, 138); }) }));
+      st.position.set(-4.6, 2.6, -22 + 4.6 + 1.705); g.add(st); }
     // the memorial: a granite block with the plaque, three little lights, a wreath, the flag
     // (modelled in Blender: tools/blender/props3.py; the code-shape block stays only if the model can't load)
     const mem = prop3('memorial34', { z: -7.05 });
@@ -256,18 +258,22 @@ export default class Saturn extends Chapter3 {
       k.box(0.25, 0.35, 0.1, 0x2a2a2a, [-6.9, 1.5, 1.5]); extinguisher(k, -6.9, 1.2, -1.5); extinguisher(k, 6.9, 1.2, 4.6); }
     g.add(k.mesh(FLAT));
     const banner = quad(5, 0.7, new THREE.MeshLambertMaterial({ map: canvasTex(640, 90, (c, w, h) => { c.fillStyle = '#1a3a6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f0f0e8'; c.font = 'bold 46px sans-serif'; c.textAlign = 'center'; c.fillText('APOLLO  ·  BLOCK II', w / 2, 62); }) })); banner.position.set(0, 6.6, -5.98); g.add(banner);
-    // the capsule (its service module down in the well) and the new hatch, facing you
-    const csm = copy(M.apollo_csm, envMap('room'), 0.9); csm.position.set(0, 0.02, cz); g.add(csm);
-    const tilt = 32.5 * Math.PI / 180, hy = 1.15, hr = 1.96 - Math.tan(tilt) * hy;
-    const Hg = new THREE.Group(); Hg.position.set(0, 0.02 + hy, cz + hr + 0.02); Hg.rotation.x = -tilt; g.add(Hg);
-    const inside = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.8), new THREE.MeshBasicMaterial({ map: canvasTex(144, 160, (c, w, h) => { c.fillStyle = '#1a1c1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a5e5a'; c.fillRect(10, h * 0.55, w - 20, 14); c.fillRect(20, h * 0.68, w - 40, 30); c.fillStyle = '#3a3e42'; c.fillRect(0, 0, w, h * 0.3); for (let i = 0; i < 18; i++) { c.fillStyle = ['#e8e0c0', '#80ff80', '#ffb040'][i % 3]; c.fillRect(8 + (i % 9) * 15, 10 + Math.floor(i / 9) * 14, 5, 4); } }) }));
-    inside.position.z = 0.005; Hg.add(inside);
-    const fk = new Kit(); fk.box(0.82, 0.05, 0.05, 0x8a8e92, [0, 0.42, 0.02]); fk.box(0.82, 0.05, 0.05, 0x8a8e92, [0, -0.42, 0.02]); for (const s of [-1, 1]) fk.box(0.05, 0.88, 0.05, 0x8a8e92, [s * 0.39, 0, 0.02]); Hg.add(fk.mesh(FLAT));
-    this.hinge = new THREE.Group(); this.hinge.position.set(-0.37, 0, 0.05); Hg.add(this.hinge);
-    const pk = new Kit(); pk.box(0.74, 0.82, 0.06, 0xc8ccd0, [0.37, 0, 0]); pk.box(0.1, 0.05, 0.05, 0x2a2a2a, [0.62, 0, 0.05]); pk.box(0.04, 0.04, 0.12, 0x3a3a3a, [0.62, 0, 0.03]); pk.cyl(0.07, 0.07, 0.02, 12, 0x1a2a3a, [0.37, 0.18, 0.035], [Math.PI / 2, 0, 0]);
-    for (const y of [-0.3, 0.3]) pk.box(0.08, 0.1, 0.06, 0x8a8a8a, [0.02, y, 0.02]);
-    const panel = pk.mesh(FLAT); this.hinge.add(panel);
-    this.handle = new THREE.Object3D(); this.handle.position.set(0.62, 0, 0.08); this.hinge.add(this.handle);
+    // the capsule (its Service Module down in the well), brand new: modelled in Blender with the hatch's opening cut
+    // through the hull (tools/blender/apollo_cm.py), and the real cabin inside it: couches, panel, lockers
+    // (js/era3/cabin.js, a little under life size so it sits inside the true outer shape)
+    const y0 = 0.57, KS = 0.63, QS = Math.hypot(1, KS), HZ = 0.75, hr = 1.93 - KS * (HZ - 0.12);
+    const sm = copy(M.apollo_csm, envMap('room'), 0.9); sm.position.set(0, y0, cz); g.add(sm);
+    const cut = this.cleanCut = new THREE.Plane(V(0, -1, 0), 0); this.cleanSM = sm;
+    sm.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.clippingPlanes = [cut]; } }); this.G.renderer.localClippingEnabled = true;
+    const cmg = new THREE.Group(); cmg.position.set(0, y0, cz); cmg.rotation.y = Math.PI; g.add(cmg);
+    const hull = cmPiece('cm_new'); if (hull) cmg.add(hull);
+    const Cc = this.cleanCabin = cabin('apollo', { open: true, all: true, body: false });
+    Cc.group.rotation.x = Math.PI / 2; Cc.group.scale.setScalar(0.8); Cc.group.position.set(0, y0 + 0.47, cz - 1.28); g.add(Cc.group); dressCabin(Cc).catch(() => {}); Cc.lights(true, 1.3);
+    const Hg = new THREE.Group(); Hg.position.set(0, HZ, -hr); cmg.add(Hg);
+    Hg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 1 / QS, KS / QS), V(0, KS / QS, -1 / QS)));
+    this.hinge = new THREE.Group(); this.hinge.position.set(-0.44, 0, 0); Hg.add(this.hinge);
+    const door = cmPiece('cm_door'); if (door) { door.position.set(0.44, 0, -0.05); this.hinge.add(door); }
+    this.handle = new THREE.Object3D(); this.handle.position.set(0.61, -0.2, 0.06); this.hinge.add(this.handle);
     this.hatchIt = this.touchable('hatch', () => this.handle.getWorldPosition(new THREE.Vector3()), { hint: 'Open the new hatch: point at its black handle and pull the TRIGGER', deskHint: 'Click the black handle on the capsule\'s hatch', r: 0.5 });
     // two technicians in white
     this.techs = [makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', seed: 721 }), makeFolk({ kind: 'coverall', coat: 0xf2f2f0, hat: 'cap', glasses: true, seed: 722 })];
@@ -277,7 +283,10 @@ export default class Saturn extends Chapter3 {
     this.people.push(...this.techs);
     this.addScene('clean', { group: g, bounds: 0.8, place: { lat: 28.5, year: 1968, sunLon: 0 }, amb: 0.05, fogFar: 300,
       sky: () => { this.G.sky.set(180, 40); this.dim(0.1, 1.2); this.lamp.position.set(0, 7.5, 2); this.lamp.intensity = 4; this.lamp.distance = 20; this.lamp2.position.set(0, 4, 4); this.lamp2.intensity = 1.5; this.lamp2.distance = 10; },
-      update: (dt) => { this.hinge.rotation.y = damp(this.hinge.rotation.y, this.s.hatch ? -1.65 : 0, this.s.hatch ? 1.3 : 6, dt); } });
+      update: (dt) => {
+        this.hinge.rotation.y = damp(this.hinge.rotation.y, this.s.hatch ? -1.95 : 0, this.s.hatch ? 1.3 : 6, dt);
+        this.cleanSM.updateWorldMatrix(true, false); this.cleanCut.setFromNormalAndCoplanarPoint(V(0, -1, 0), this.cleanSM.getWorldPosition(new THREE.Vector3()).add(V(0, 0.02, 0)));
+      } });
   }
 
   // ---------- 5. The Kremlin wall, April 1967: Komarov ----------

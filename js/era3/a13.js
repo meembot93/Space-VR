@@ -8,6 +8,7 @@
 //  - Mission Control in April 1970 (mcc13), the cold, dark lifeboat (coldCabin), the far side of the
 //    Moon from close by (orbitGround), the Command Module alone (cmOnly), parachutes (chute).
 import * as THREE from 'three';
+import { ringsail } from './cm.js';
 import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRack, waterCooler } from './dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
@@ -247,14 +248,10 @@ export function smOnly(o) {
 }
 // a parachute: a shallow dome of red and white panels, with its lines down to a point
 export function chute(R = 4) {
-  const g = new THREE.Group();
-  const tex = canvasTex(512, 128, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f4f0e8' : '#d83020'; c.fillRect(i * w / 16, 0, w / 16 + 1, h); } c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, h * 0.85, w, h * 0.15); });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.45 }));
-  dome.scale.y = 0.6; g.add(dome);
-  const lines = []; const rim = R * Math.sin(Math.PI * 0.42), ry = R * Math.cos(Math.PI * 0.42) * 0.6;
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; lines.push(Math.cos(a) * rim, ry, Math.sin(a) * rim, 0, -R * 2.6, 0); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-  g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xd8d4c8, transparent: true, opacity: 0.6 })));
+  // (the Blender ringsail, js/era3/cm.js: gores, ring slots and lines; hung as the old one was, with the dome's
+  // rim about the group's origin and the load 2.6 R below)
+  const g = new THREE.Group(), c = ringsail(R * 0.95); c.position.y = -1.6 * R; g.add(c);
+  const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, R, 5), new THREE.MeshBasicMaterial({ color: 0xd9d4c4 })); riser.position.y = -2.1 * R; g.add(riser);
   return g;
 }
 

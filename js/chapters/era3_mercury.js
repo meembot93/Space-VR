@@ -23,7 +23,7 @@ import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear, Crowd, rows } from '../era3/folk.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { cabin, panelLamp } from '../era3/cabin.js';
-import { mercuryInside } from '../era3/hatchview.js';
+import { mercuryInside, feetFirst } from '../era3/hatchview.js';
 import { Puffs, envMap, cabinRumble, bang, staticBurst, flashPop, applause, beep, clank, wave } from '../era3/fx.js';
 import { chute } from '../era3/a13.js';
 import { cut } from '../era3/travellers.js';
@@ -210,9 +210,9 @@ export default class Mercury extends Chapter3 {
     if (b === 2) { if (walkToward(A, 2.3, 0.15, dt, { speed: 0.85, stop: 0.1 }) && this.plateK >= 1) { s.board = 3; this.climbT = 0; } }
     if (b === 3) {
       const c = this.climbT = Math.min(1, this.climbT + dt / (this.fast ? 0.4 : 4.4)), up = ease(c / 0.3), e = ease((c - 0.3) / 0.45), e2 = ease((c - 0.42) / 0.58), ph = 1.3 * e, HY = this.HATCH.y;
-      A.aircon.visible = c < 0.2; A.pose = c < 0.25 ? 'walk' : 'hold'; A.g.rotation.order = 'YXZ'; A.g.rotation.y = -Math.PI / 2; A.g.rotation.x = ph;
-      const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY + 0.05, e);
-      A.g.position.set(hx + Math.sin(ph) * 0.95, hy - Math.cos(ph) * 0.95, lerp(0.15, 0, up));
+      A.aircon.visible = c < 0.2; A.pose = c < 0.25 ? 'walk' : 'hold';
+      const hx = lerp(lerp(2.3, 1.75, up), 0.05, e2), hy = lerp(0.16 * up + 0.95, HY - 0.1, e);
+      feetFirst(A, e, hx, hy, lerp(0.15, 0, up));   // (he leans back and swings his legs in: feet first, never head first)
       if (c >= 1) { s.board = 3.5; this.climbT = 0; }
     }
     // ...and round onto his back in the couch, knees up, before the hatch goes back on

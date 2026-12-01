@@ -371,11 +371,12 @@ export class Player {
     canvas.addEventListener('mousedown', (e) => {
       if (this.G.mode !== 'desktop') return;
       if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
+      this.mouseHeld = true;
       const it = this.deskTarget(); if (!it) return;
       if (it.onTouch && !it.onGrab) { it.onTouch(this.deskHand); return; }
       this.deskHand.held = it; it.onGrab?.(this.deskHand);
     });
-    document.addEventListener('mouseup', () => this.release(this.deskHand));
+    document.addEventListener('mouseup', () => { this.mouseHeld = false; this.release(this.deskHand); });
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== canvas) return;
       if (this.deskHand.held?.onMouse) { this.deskHand.held.onMouse(this.deskHand, e.movementX, e.movementY); return; }

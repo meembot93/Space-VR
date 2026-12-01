@@ -15,6 +15,7 @@ import { yawTo } from '../era3/base.js';
 import { person, sit } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
+import { descentRig } from '../era3/cm.js';
 import { envMap, cabinRumble, click, clank, hiss, wave } from '../era3/fx.js';
 import { earthSpace, spaceSun, sea } from '../era3/worlds.js';
 import { Apollo13, mcc13, MCC_SPOT, simHall, backRoom, cueNth, docked, splitSM, coldCabin, cmOnly, chute } from '../era3/a13.js';
@@ -152,8 +153,8 @@ export default class A13Home extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Cr = cabin('apollo', { seat: 'center' }); g.add(C.group);
     dressCabin(C);
-    this.lovR = person(C.group, 'lovell', C.crew[0].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.lovR);
-    this.haiR = person(C.group, 'haise', C.crew[1].pos.clone().add(V(0, 0.45, 0.1)), Math.PI); sit(this.haiR);
+    this.lovR = C.seat(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0);
+    this.haiR = C.seat(person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI), 1);
     this.people.push(this.lovR, this.haiR);
     this.fire = C.windows.map((w) => { const s = glowSprite(0xff8030, 0.9, 0); s.position.copy(w.local).multiplyScalar(1.05).add(EYE); C.group.add(s); return s; });
     this.addScene('reentry', { group: g, bounds: 0.2, indoors: true, airless: true, amb: 0, fogFar: 9000,
@@ -196,8 +197,8 @@ export default class A13Home extends Apollo13 {
   buildSea() {
     const g = new THREE.Group();
     const S = this.seaM = sea({ size: 6000, col: 0x1a4a7a, sky: 0x8ab8e8, sun: V(0.4, 0.7, -0.4) }); S.position.y = -0.3; g.add(S);
-    const cm = this.cmS = new THREE.Group(); const o = copy(M.apollo_csm, envMap('day'), 0.9); cm.add(o); g.add(cm); this.cmClip = cmOnly(o);
-    this.chutes = [0, 1, 2].map((i) => { const c = chute(4.2); const a = i / 3 * Math.PI * 2; c.userData.off = V(Math.cos(a) * 3.6, 12.5, Math.sin(a) * 3.6); g.add(c); return c; });
+    // the capsule under its three parachutes (js/era3/cm.js)
+    const rig = this.rig = descentRig(), cm = this.cmS = rig.group; g.add(cm); this.cmClip = () => {}; this.chutes = [];
     this.splash = glowSprite(0xffffff, 14, 0); g.add(this.splash);
     // USS Iwo Jima on the horizon, a helicopter overhead
     const sk = new Kit(); sk.box(30, 8, 200, 0x6a7074, [0, 2, 0]); sk.box(8, 14, 30, 0x7a8084, [10, 14, -20]);
@@ -211,10 +212,10 @@ export default class A13Home extends Apollo13 {
         const s = this.s;
         this.seaM.userData.update?.(t);
         this.dK = s.chutes ? clamp01((this.dK || 0) + dt * this.F / (s.down ? 3 : 24)) : 0;
-        const y = lerp(55, 0.2, this.dK), base = V(-3, y, -16);
+        const y = lerp(58, 0.2, this.dK), base = V(lerp(-13, -3, this.dK), y, lerp(-64, -16, this.dK));   // (down a long slant from far ahead, so the whole fall is in view)
         if (this.dK < 1) { cm.position.copy(base); cm.rotation.set(0, 0, 0); }
         else { cm.position.set(base.x, -0.6 + Math.sin(t * 0.9) * 0.2, base.z); cm.rotation.set(Math.sin(t * 0.7) * 0.06, 0.4, Math.cos(t * 0.8) * 0.06); }
-        this.cmClip();
+        rig.set(t, dt, { drogue: s.chutes ? 1 : 0, mains: s.chutes ? clamp01((this.dK - 0.08) * 3) : 0, down: this.dK >= 1 ? (this.spT || 0.01) : 0 });
         this.chutes.forEach((c, i) => {
           const open = s.chutes ? clamp01((this.dK - i * 0.02) * 12) : 0;
           c.visible = open > 0 && this.dK < 1.0;

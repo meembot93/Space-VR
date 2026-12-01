@@ -16,13 +16,31 @@ const D2R = Math.PI / 180;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
+// Level of detail: every heavy model has a light copy (tools/blender/lod.py → models/era3/lod/, listed in its
+// index.json). Each of its meshes becomes a THREE.LOD: the full mesh up close, the light one (same materials) once
+// it is further off than about eight times its own size. Nothing else changes for whoever uses the model.
+const LODS = fetch(DIR + 'lod/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+export const lodStats = { models: 0 };
+function addLOD(scene, low, size) {
+  const light = new Map(); low.traverse((o) => { if (o.isMesh) light.set(o.name, o); });
+  const far = Math.max(18, Math.max(size.x, size.y, size.z) * 8), todo = [];
+  scene.traverse((o) => { if (o.isMesh && light.has(o.name) && !o.isSkinnedMesh) todo.push(o); });
+  for (const m of todo) {
+    const lod = new THREE.LOD(), lm = new THREE.Mesh(light.get(m.name).geometry, m.material), par = m.parent;
+    lod.name = m.name; lod.position.copy(m.position); lod.quaternion.copy(m.quaternion); lod.scale.copy(m.scale);
+    par.add(lod); par.remove(m); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+    lm.name = m.name + '_far'; lod.addLevel(m, 0); lod.addLevel(lm, far);
+  }
+  if (todo.length) lodStats.models++;
+}
 // A GLB under models/era3/ (e.g. 'craft/saturn_s1c' or 'props/lm'). Resolves with a template:
 // { make() a fresh copy (shares meshes and materials), size, box } or null if it isn't there.
 export function loadE3(name) {
-  if (!cache.has(name)) cache.set(name, retry(() => loader.loadAsync(DIR + name + '.glb'), 7, name).then((gltf) => {
+  if (!cache.has(name)) cache.set(name, retry(() => loader.loadAsync(DIR + name + '.glb'), 7, name).then(async (gltf) => {
     const scene = gltf.scene; scene.updateMatrixWorld(true);
     scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const m = o.material; if (m && m.isMeshStandardMaterial) { m.transparent = false; m.alphaTest = m.alphaTest || 0; m.depthWrite = true; } } });
     const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3());
+    if (!new URLSearchParams(location.search).has('nolod') && (await LODS).includes(name)) { const low = await loader.loadAsync(DIR + 'lod/' + name + '.glb').catch(() => null); if (low) addLOD(scene, low.scene, size); }
     return { scene, box, size, make: () => scene.clone(true) };
   }).catch((e) => { console.error('Era 3 model failed', name, e); cache.delete(name); return null; }));
   return cache.get(name);
