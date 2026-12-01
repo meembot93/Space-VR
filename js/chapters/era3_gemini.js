@@ -112,7 +112,8 @@ export default class Gemini extends Chapter3 {
         P.lerp(_a.copy(this.eyeW).add(V(1.0, -1.7, -3.6)), ease(back) * 0.8);
         this.g4.rotation.set(this.g4Rot.x + Math.sin(t * 0.08) * 0.18, this.g4Rot.y + Math.sin(t * 0.05) * 0.35 + t * 0.012, this.g4Rot.z + Math.sin(t * 0.06) * 0.12);
         // the gas gun: in your right hand if you hold a controller, else floating by your right hand's place
-        { const hand = this.G.player?.hands?.find?.((h) => h.side === 'right' && h.src); const gun = this.gun;
+        const hand = this.G.player?.hands?.find?.((h) => h.side === 'right' && h.src);
+        { const gun = this.gun;
           if (hand && gun.parent !== hand.grip) { hand.grip.add(gun); gun.position.set(0, -0.02, -0.02); gun.rotation.set(-0.5, 0, 0); gun.scale.setScalar(1); }   // its grip in your palm, pointing where the controller points
           if (!hand) { if (gun.parent !== g) g.add(gun); g.worldToLocal(gun.position.copy(this.eyeW).add(V(0.24, -0.34, -0.42))); } }
         // which way the gun points (its nozzles blow the other way)
@@ -194,7 +195,7 @@ export default class Gemini extends Chapter3 {
     const ax = V(0, 1, 0).cross(this.winDir).normalize();
     SP.earth.position.copy(this.winDir).applyAxisAngle(ax, -60 * D2R).multiplyScalar(470).add(V(0, 1.6, 0)); SP.face(18, -135);
     SP.sunDir.set(0.4, 0.6, 0.4).normalize();
-    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 1.05, -0.46))), { hint: 'Nudge the hand controller by your right knee, gently (TRIGGER)', deskHint: 'Click the hand controller by your right knee', r: 0.15 });
+    this.hcIt = this.touchable('nudge', () => (C.handController ? C.handController.getWorldPosition(_a) : C.group.localToWorld(V(0.32, 1.05, -0.46))), { hint: 'Nudge the hand controller on the console by your right hand, gently (TRIGGER)', deskHint: 'Click the hand controller on the console by your right hand', r: 0.15 });
     this.addScene('cabin', { group: g, bounds: 0.25, space: null, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true); },
       exit: () => { this.SPc.exit(); },
@@ -376,7 +377,7 @@ export default class Gemini extends Chapter3 {
     await this.go(D, 'cabin', 0, 1.0, { x: 0, z: 0 });
     s.guide = this.C.group.localToWorld(V(-1.3, 1.9, -1.2)).toArray();
     const l15 = D.sayAsync('ch19_15');
-    if (!D.kids) for (let i = 1; i <= 3; i++) { await this.ask(D, 'nudge', { hint: i === 1 ? 'Dock with the Agena: nudge the hand controller by your right knee, three times (TRIGGER)' : '', deskHint: i === 1 ? 'Click the hand controller by your right knee, three times' : '', after: 1, timeout: 14 }); s.nudge = 1; hiss(G, null, 0.08, 0.5); this.dockGoal = 0.25 + i / 4; await D.until(() => this.dockK >= this.dockGoal - 0.02, fast ? 0.4 : 5); s.nudge = 0; }
+    if (!D.kids) for (let i = 1; i <= 3; i++) { await this.ask(D, 'nudge', { hint: i === 1 ? 'Dock with the Agena: nudge the hand controller on the console by your right hand, three times (TRIGGER)' : '', deskHint: i === 1 ? 'Click the hand controller on the console by your right hand, three times' : '', after: 1, timeout: 14 }); s.nudge = 1; hiss(G, null, 0.08, 0.5); this.dockGoal = 0.25 + i / 4; await D.until(() => this.dockK >= this.dockGoal - 0.02, fast ? 0.4 : 5); s.nudge = 0; }
     this.dockGoal = 1; await D.until(() => this.dockK >= 1, fast ? 1 : 10);
     clank(G, null, 0.5); this.shake?.(0.012, 0.5); await l15; await D.wait(fast ? 0.2 : 1.6);
     s.dock = 0; s.spin = 0; s.undock = 0; this.spinW = 0;

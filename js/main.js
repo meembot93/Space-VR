@@ -498,11 +498,12 @@ function starDetail(now) {
 }
 
 // ---------- Main loop ----------
+const STEP_MAX = Number(params.get('step')) || 0.05;   // the longest step one frame may take (?step=0.25: for the software-rendered tests, where a frame takes a second)
 let last = performance.now();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
 function tick() {
   const now = performance.now();
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(STEP_MAX, (now - last) / 1000); last = now;
   G.t += dt;
   if (G.mode) G.player.update(dt);
   if (!G.paused) {
