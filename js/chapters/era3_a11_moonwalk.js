@@ -1,16 +1,21 @@
 // Era 3, Apollo 11 part 6 (n 27): The moonwalk. 20-21 July 1969.
 //
-// 1. The hatch opens; Neil backs out onto the porch, pulls the ring, and the TV camera swings out.
+// 1. The hatch opens; Neil backs out feet first onto the porch and down to the top of the ladder, pulls the
+//    ring, and the equipment tray drops with the TV camera on it.
 // 2. A living room on Earth: a family watching the grey, ghostly picture of the ladder ("I'm at the
-//    foot of the ladder..."). Then you're there, beside the ladder: "One small step..." Walter
-//    Cronkite in his studio. Your feet on the Moon: his footprint, and the small blue Earth above
+//    foot of the ladder..."). Then you ARE him, on the ladder: down the last rungs, "One small step...".
+//    Walter Cronkite in his studio. Your feet on the Moon: his bootprint at your toes (ribs, shadows, a
+//    ring around it), his trail of prints leading off, and the small blue Earth above
 //    (the music starts here and plays to the end).
-// 3. Buzz comes down. "Magnificent desolation." He hops and lopes (Adults hop with him: hold the
-//    left stick back for a slow Moon jump).
-// 4. The flag (the pole won't go in far). The plaque. The phone call from the Oval Office.
+// 3. Buzz comes down the ladder in front of you while Neil photographs him. "Magnificent desolation."
+//    He hops and lopes across the plain (Adults hop with him: hold the left stick back for a slow Moon jump).
+// 4. The flag: both of them work the pole into the ground. The plaque, close enough to read. The phone
+//    call: the Oval Office (ch27_15), then back to the two of them side by side by the flag (ch27_15b).
 // 5. The experiments: the seismometer, the solar wind sheet, the laser mirror (Adults fire the
 //    laser from Earth and count to two and a half). The little packet for the fallen, both sides.
-// 6. Neil jogs alone to the rim of Little West crater. (Adults collect rocks with the scoop.)
+// 6. Neil lopes alone to Little West crater, 60 m east: you watch him go, meet him at the rim of the bowl,
+//    and see him photograph it with Eagle, the flag and Buzz small behind him. (Adults collect rocks with the scoop.)
+// The ground is js/era3/moonsurf.js (prints, shadows of people and things); the walking is js/era3/moonwalkers.js.
 import * as THREE from 'three';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, dressHome } from '../era3/dressing.js';
@@ -42,7 +47,7 @@ const rung = (i) => ladAt((i + 0.5) / 9.3);                                  // 
 // a side rail at height y (side -1 / +1): the ladder's own rail, or the porch's handrail above it
 const railAt = (y, side) => (y <= LM_Y + 2.47 ? V(side * 0.38, y, 2.25 + (LM_Y + 2.47 - y) / 1.88 * 2.15) : V(side * 0.5, Math.min(y, LM_Y + 3.2), 2.15 + (Math.min(y, LM_Y + 3.2) - LM_Y - 2.57) / 0.65 * 0.8));
 const HERO = V(-0.55, 0, 6.0);                 // the bootprint you are shown
-const FLAG = V(-5.0, 0, 8.2), TVCAM = V(-9.5, 0, 13.5), SEIS = V(5.5, 0, 12.5), LRRR = V(3.0, 0, 13.4), SWC = V(-2.2, 0, 11.6), PACKET = V(1.2, 0, 7.4);
+const FLAG = V(-5.0, 0, 8.2), TVCAM = V(-9.5, 0, 13.5), SEIS = V(5.5, 0, 12.5), LRRR = V(3.0, 0, 13.4), SWC = V(-1.2, 0, 13.4), PACKET = V(1.2, 0, 7.4);
 const LITTLE_WEST = V(60, 0, -4), LW_R = 15, RIM = V(60 - 15.6, 0, -2.5);   // Little West crater: 30 m across, 4 m deep; where Neil stops on its rim
 const SUN = V(1, 0.24, 0.18).normalize();     // from the east, 13 degrees up
 const EARTH_DIR = V(-0.41, 0.57, -0.71).normalize();   // above Eagle, as you face it from the south
@@ -88,7 +93,7 @@ function drawGhost(c, w, h, t, k) {
 export default class A11Moonwalk extends Chapter3 {
   constructor(G) {
     super(G, 27);
-    this.start = { pos: V(2.4, 0, 9.0), yaw: yawTo(340) };
+    this.start = { pos: V(1.7, 0, 7.4), yaw: yawTo(346) };
     Object.assign(this.s, { hatch: 0, cam: 0, down: 0, step: 0, buzz: 0, hop: 0, flag: 0, exp: 0, laser: 0, packet: 0, jog: 0, scoop: 0 });
     this.buildSite(); this.buildHome(); this.buildStudio(); this.buildOval();
     Object.assign(G.narration.radio, { ch27_03: 'tv', ch27_04: 'tv', ch27_07: 'nasa', ch27_08: 'nasa', ch27_09: 'nasa', ch27_13: 'nasa', ch27_15: 'tv' });
@@ -108,7 +113,7 @@ export default class A11Moonwalk extends Chapter3 {
       boulders: [[-12, 18, 0.9], [14, -9, 0.7], [30, 25, 1.1], [-9.5, 3.2, 0.5], [9.5, 16.5, 0.42], [-7, 13.5, 0.3], ...lwB],
       near: [18, 4], nearSize: 136, nearRes: 1536,
       detail: [[0, 8, 19, 0.2], [LITTLE_WEST.x - 4, LITTLE_WEST.z, 27, 0.45]],
-      fine: 300, fineClear: [[0, 2, 7.5, 0], [0, 8, 10, 0.85], [RIM.x, RIM.z, 3, 0], [47.6, -1.5, 2, 0], [40.4, 6.5, 2, 0]] });
+      fine: 190, fineClear: [[0, 2, 7.5, 0], [0, 8, 10, 0.85], [RIM.x, RIM.z, 3, 0], [47.6, -1.5, 2, 0], [40.4, 6.5, 2, 0]] });
     g.add(MG.group);
     const H = this.H = MG.height, HM = this.HM = MG.meshHeight || MG.height;
     // Eagle
@@ -127,7 +132,7 @@ export default class A11Moonwalk extends Chapter3 {
     // Neil and Buzz in their suits, helmets and backpacks; Neil with the camera on his chest
     this.neil = person(g, 'armstrong', V(0, Y0 + 3.5, 0.9), Math.PI); this.buzz = person(g, 'aldrin', V(0, Y0 + 3.5, 0.9), Math.PI);
     for (const P of [this.neil, this.buzz]) { wear(P, copy(M.helmet_apollo, env, 1.2), { lift: -0.05, size: 1 }); const pk = copy(MW.plss, env, 0.5); pk.position.set(0, 1.2, -0.115); P.inner.add(pk); }
-    { const cam = copy(M.hasselblad, env, 1.0); cam.position.set(0, 1.24, 0.2); this.neil.inner.add(cam); }
+    { const cam = copy(M.hasselblad, env, 1.0); cam.position.set(0, 1.1, 0.2); this.neil.inner.add(cam); }
     this.buzz.g.visible = false; this.neil.g.visible = false;
     this.people.push(this.neil, this.buzz);
     // how they move: planted boots, slow arcs, prints and kicked dust (js/era3/moonwalkers.js)
@@ -203,12 +208,12 @@ export default class A11Moonwalk extends Chapter3 {
   // both gloves up to the camera on his chest
   aimCamera(P, on) {
     if (!on) { if (P.ik?.LeftHand?.cam) delete P.ik.LeftHand; if (P.ik?.RightHand?.cam) delete P.ik.RightHand; return; }
-    P.ik ||= {}; const mk = (sx) => ({ to: () => P.inner.localToWorld(_t.set(sx * 0.12, 1.25, 0.3)), k: 1, cam: true });
+    P.ik ||= {}; const mk = (sx) => ({ to: () => P.inner.localToWorld(_t.set(sx * 0.12, 1.1, 0.3)), k: 1, cam: true });
     P.ik.LeftHand = mk(1); P.ik.RightHand = mk(-1);
   }
   updateSite(dt, t) {
     const s = this.s, H = this.H, HM = this.HM, G = this.G, SP = this.SP, Y0 = this.Y0, F = this.F, MG = this.MG;
-    this.G.sky.set(90, -60); skyLevel(this.G, 0.25, 0.12);
+    this.G.sky.set(90, -60); skyLevel(this.G, 0.18, 0.05);
     SP.sunDir.copy(SUN); SP.atmoU.sun.value.copy(SUN); SP.earth.rotation.y += dt * 0.01; SP.earth.position.copy(EARTH_DIR).multiplyScalar(1300);
     this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.set(0, 0, 6); this.key.intensity = 3.0;
     this.bounce.position.set(-60, -45, -10); this.bounce.target.position.set(0, 0, 6); this.bounce.intensity = 0.9;   // the bright ground lights the shadow side: nobody is a black cut-out
@@ -458,12 +463,12 @@ export default class A11Moonwalk extends Chapter3 {
     await D.until(() => s.buzz === 2 || fast, 22);
     if (s.buzz !== 2) { this.bC = 4; await D.until(() => s.buzz === 2, 2); }
     this.aimCamera(N, false); N.look = null; this.guideTo(null);
-    wB.goTo(1.9, 6.3, { gait: 'walk', face: 2.2 });      // a few careful steps, then he turns to the open plain
+    wB.goTo(1.7, 4.6, { gait: 'walk', face: 2.2 });      // a few careful steps, then he turns to the open plain
     await still(wB, 8);
     await D.say('ch27_09');                      // (the real recording)
-    // the plain west of Eagle, seen from the south-east: Buzz hops out across it and lopes back, his shadow beside him
+    // the plain west of Eagle, seen from a few steps south of it: Buzz hops out across it and lopes back, his shadow beside him
     wB.place(-0.6, 7.6, -1.4); wN.place(-3.4, 5.6, 2.6); N.look = null;
-    await this.go(D, 'site', yawTo(312), 0.6, { x: 4.4, z: 12.4 });
+    await this.go(D, 'site', yawTo(300), 0.6, { x: -1.0, z: 10.6 });
     this.guideTo(V(-4, HM(-4, 9) + 1.8, 9), 0.5, 0);
     s.hop = 1; this.hopN = 0;
     await D.say('ch27_10');
@@ -484,16 +489,16 @@ export default class A11Moonwalk extends Chapter3 {
     N.look = B.look = V(FLAG.x + 0.4, HM(FLAG.x, FLAG.z) + 2.1, FLAG.z - 0.4);
     await D.wait(fast ? 0.3 : 3.2);
     // the plaque on the ladder leg, close enough to read; Neil beside it
-    wN.place(-0.95, 5.05, Math.PI - 0.35); wB.place(-2.3, 6.4, Math.PI - 0.6); N.look = B.look = this.plaque.getWorldPosition(new THREE.Vector3());
+    wN.place(-0.98, 4.7, Math.PI - 0.75); wB.place(-2.3, 6.4, Math.PI - 0.6); N.look = B.look = this.plaque.getWorldPosition(new THREE.Vector3());
     N.ik.RightHand = { to: this.plaque.getWorldPosition(new THREE.Vector3()).add(V(-0.2, -0.02, 0.1)), k: 1 };
-    await this.go(D, 'site', yawTo(350), 0.6, { x: 0.62, z: 5.15 });
+    await this.go(D, 'site', 0, 0.6, { x: 0.12, z: 4.78 });
     this.guideTo(this.plaque, 0.3, 0.42);
     await D.say('ch27_13');                      // (Armstrong himself, reading it)
     delete N.ik.RightHand;
     // the phone call: the two of them come to stand by the flag, facing the TV camera
     const callYaw = Math.atan2(TVCAM.x - FLAG.x, TVCAM.z - FLAG.z), cN = V(FLAG.x + 0.85, 0, FLAG.z + 0.75), cB = V(FLAG.x + 1.65, 0, FLAG.z + 1.4);
     wN.place(-2.2, 6.4, -1.2); wB.place(-2.6, 7.6, -1.2); N.look = B.look = null;
-    await this.go(D, 'site', yawTo(293), 0.6, { x: -0.4, z: 11.2 });
+    await this.go(D, 'site', yawTo(348), 0.6, { x: -3.0, z: 12.8 });
     this.guideTo(V(FLAG.x + 1.2, HM(FLAG.x, FLAG.z) + 2.0, FLAG.z + 1), 0.3, 0);
     wN.goTo(cN.x, cN.z, { gait: 'lope', face: callYaw }); wB.goTo(cB.x, cB.z, { gait: 'lope', face: callYaw });
     await D.say('ch27_14');
@@ -503,7 +508,7 @@ export default class A11Moonwalk extends Chapter3 {
     await D.say('ch27_15');                      // (Nixon's own voice: about 26 seconds)
     // back on the Moon: side by side by the flag, facing the camera, listening; Neil answers; Buzz salutes
     wN.place(cN.x, cN.z, callYaw); wB.place(cB.x, cB.z, callYaw); N.look = B.look = V(TVCAM.x, HM(TVCAM.x, TVCAM.z) + 1.2, TVCAM.z);
-    await this.go(D, 'site', yawTo(293), 0.6, { x: -0.4, z: 11.2 });
+    await this.go(D, 'site', yawTo(348), 0.6, { x: -3.0, z: 12.8 });
     this.guideTo(V(cN.x, HM(cN.x, cN.z) + 2.1, cN.z), 0.3, 0);
     const l15 = D.sayAsync('ch27_15b');          // (Armstrong's real reply)
     await D.cue('representing');

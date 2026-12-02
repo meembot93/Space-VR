@@ -155,7 +155,7 @@ export function moonWalker(P, { height, prints = null, dust = null } = {}) {
       // the suit holds the arms a little out and forward, elbows bent; they swing a touch with each stride
       const sw = W.busy && W.phase === 'go' ? Math.sin((W.k + W.st / GAITS[W.gait].T) * Math.PI) * 0.09 : Math.sin(W.t * 0.8 + (P.phase || 0)) * 0.012;
       const c = Math.cos(W.yaw), s = Math.sin(W.yaw), hh = P.H || 1;
-      for (let i = 0; i < 2; i++) { const sd = i === 0 ? 1 : -1, lx = sd * 0.3 * hh, lz = (0.2 + sd * sw) * hh, ly = (0.98 + (W.busy ? 0.05 : 0)) * hh;
+      for (let i = 0; i < 2; i++) { const sd = i === 0 ? 1 : -1, lx = sd * 0.29 * hh, lz = (0.15 + sd * sw) * hh, ly = (0.9 + (W.busy ? 0.06 : 0)) * hh;
         hand[i].set(W.x + lx * c + lz * s, g.position.y + ly, W.z - lx * s + lz * c);
         const key = i === 0 ? 'LeftHand' : 'RightHand'; if (!P.ik[key] || P.ik[key].walker) P.ik[key] = P.ik[key] || { to: hand[i], k: 1, walker: true }; }
     }
