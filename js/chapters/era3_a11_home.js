@@ -169,7 +169,7 @@ export default class A11Home extends Chapter3 {
         if (this.spT != null) this.spT += dt;
         const spT = this.spT || 0, rec = !!s.rec && down;
         if (rec) this.recT = (this.recT || 0) + dt; else this.recT = 0;
-        rig.set(t, dt, { drogue: s.chutes ? 1 : 0, mains: s.chutes ? clamp01((this.dK - 0.08) * 3) : 0, down: down ? (rec ? 20 : spT || 0.01) : 0 });
+        rig.set(t, dt, { drogue: s.chutes ? 1 : 0, mains: s.chutes ? clamp01((this.dK - 0.015) * 6) : 0, down: down ? (rec ? 20 : spT || 0.01) : 0 });
         rig.collar(rec);
         this.splash.position.copy(cm.position).add(_a.set(0, 1.5, 0)); this.splash.material.opacity = down ? Math.max(0, 0.7 - spT * 0.6) : 0; this.splash.scale.setScalar(8 + spT * 6);
         // foam round the capsule, and its green dye marker spreading down the swell

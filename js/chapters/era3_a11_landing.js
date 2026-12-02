@@ -207,7 +207,7 @@ export default class A11Landing extends Chapter3 {
     const secs = 102 * 3600 + 33 * 60 + 5 + Math.floor(this.clockT = (this.clockT || 0) + dt * this.F);
     this.clock.userData.set(`${Math.floor(secs / 3600)}:${String(Math.floor(secs / 60) % 60).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`, '#200800', true);
     // the crew look out of their windows (Buzz down at his panel when calling numbers)
-    this.neil.look = C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 3)); this.buzz.look = s.low && !s.landed ? C.group.localToWorld(V(0.15, 1.3, -0.7)) : C.group.localToWorld(EYE.clone().addScaledVector(this.winR, 3));
+    this.neil.look = C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 3)); this.buzz.look = s.low && !s.landed ? C.group.localToWorld(V(0.32, 1.22, -1.4)) : C.group.localToWorld(EYE.clone().addScaledVector(this.winR, 3));
   }
 
   // Who is flying, and what they ask of her: { sx: tilt right, sy: tilt forward, thr: engine up } each -1..1.
