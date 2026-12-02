@@ -139,7 +139,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
     update?.(dt);
   };
   W.play = async (D) => {
-    for (let n = 0; n < order.length; n++) { W.st.board = n + 1; await D.until(() => W.crew[order[n]].k > (n === order.length - 1 ? 0.99 : 0.62), ch.fast ? 3 : 16); }
+    for (let n = 0; n < order.length; n++) { W.st.board = n + 1; await D.until(() => W.crew[order[n]].k > (n === order.length - 1 ? 0.99 : 0.82), ch.fast ? 3 : 16); }
     await D.wait(ch.fast ? 0.2 : 1.2);
     W.st.hatch = 1; await D.until(() => hinges[0].userData.k < 0.04, ch.fast ? 2 : 6); clank(ch.G, V(0, 1, 1.9), 0.4);
     await D.wait(ch.fast ? 0.3 : 1.6);
