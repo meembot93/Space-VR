@@ -519,7 +519,8 @@ export function cabin(kind, opts = {}) {
     // down, the main panel between and below them, more panels down the side walls
     P = panelMesh(0.72, 0.46, { seed: 55, base: panelCol, dense: 0.7, gauges: 4, photo: 'lm.jpg', relief: 'lm', special: [{ name: 'master', u: 0.5, v: 0.9, s: 0.06, kind: 'light', text: 'MASTER ALARM', col: '#5a1810' }, { name: 'timer', u: 0.2, v: 0.88, s: 0.1, kind: 'timer', text: '102:45:40' }, { name: 'dsky', u: 0.5, v: 0.38, s: 0.16, kind: 'screen' }] });
     P.group.position.set(0, 0.86, -0.72); P.group.rotation.x = -0.5;
-    crew.push({ pos: new THREE.Vector3(-0.66, 0, -0.22), yaw: 0, stand: true }, { pos: new THREE.Vector3(0.66, 0, -0.22), yaw: 0, stand: true });
+    // (yaw PI = facing the windows: a figure's own front is its +z. Each man's inside hand has an armrest: `rest`)
+    for (const sx of [-1, 1]) { const rest = new THREE.Object3D(); rest.position.set(sx * 0.42, 1.115, -0.36); group.add(rest); crew.push({ pos: new THREE.Vector3(sx * 0.66, 0, -0.22), yaw: Math.PI, stand: true, rest, hand: sx < 0 ? 'RightHand' : 'LeftHand' }); }
     const L = lmRoom(panelCol); extra.push(L);
     wins = L.wins;
   } else if (kind === 'soyuz') {
@@ -615,6 +616,10 @@ export function cabin(kind, opts = {}) {
     },
     // settle one of the crew into seat i (see C.crew): sat down, facing the panel, hands on the armrests
     seat(P, i = 0) { const sp = crew[i]; if (!sp) return P; P.g.position.copy(sp.pos); P.g.rotation.y = sp.yaw; sit(P); if (sp.rests) P.ik = { LeftHand: { to: sp.rests[0] }, RightHand: { to: sp.rests[1] } }; return P; },
+    // stand one of the crew at his station in the Lunar Module (0: the commander, left; 1: the pilot, right): feet on the
+    // floor, FACING THE WINDOWS (turn: a little toward the middle, + is inward), his inside hand on his armrest (hold: false
+    // leaves both arms to his pose)
+    stand(P, i = 0, { turn = 0, hold = true } = {}) { const sp = crew[i]; if (!sp || !sp.stand) return P; P.g.position.copy(sp.pos); P.g.rotation.set(0, sp.yaw + (sp.pos.x < 0 ? -turn : turn), 0); sit(P, false); if (hold) P.ik = { ...(P.ik || {}), [sp.hand]: { to: sp.rest } }; return P; },
     ...fit, buttons, tick(dt) { fit.update?.(dt); if (body) { ownHands(body); bodyT += dt; animate(body, bodyT, dt); const B = body.rig?.bones; if (B && !body._cut) { const n = B.Neck || B.Head; if (n) { n.scale.setScalar(0.001); body._cut = true; } } } if (kind !== 'vostok') pushUpdate(buttons, dt); }, group, inner, kind, panel: P.group, spots: P.spots, crew, light, glow, shell: S, wins,
     windows: wins.map((wn) => ({ name: wn.name, local: wn.local ? wn.local.clone() : winDir(wn).add(new THREE.Vector3(0, axisY, 0)).applyQuaternion(wall.quaternion).add(wall.position).sub(new THREE.Vector3(0, EYE, 0)) })),
     // look direction through a window, in world space (after the group's been placed)
@@ -730,7 +735,7 @@ export function panelLamp(w = 0.12, h = 0.04, { text = '', col = '#ff3020', font
 
 // The real props in the cabin (Meem's models): a DSKY, a hand controller, helmets. Loads them
 // and places them by the named spots if the cabin has them.
-export async function dressCabin(C) {
+export async function dressCabin(C, { stick = 'middle' } = {}) {
   if (C.kind === 'gemini' && !C.open && couchPiece('apollo_rhc')) {
     // Gemini's attitude hand controller: on its bracket on the centre console between the seats, leaning toward the
     // pilots, its base let into the console's top; your right hand rests on its grip
@@ -744,10 +749,16 @@ export async function dressCabin(C) {
   if (C.kind === 'apollo' || C.kind === 'lm' || C.kind === 'gemini') {
     const [dsky, hc] = await Promise.all([loadE3('props/dsky'), loadE3('props/hand_controller')]);
     if (dsky && C.spots.dsky) { const d = copy(dsky); fit(d, dsky, 0.2); d.position.copy(C.spots.dsky); d.rotation.x = -Math.PI / 2 * 0; C.panel.add(d); }
-    if (hc && C.kind === 'lm') { const h = copy(hc); fit(h, hc, 0.2); const z = -0.46;   // (Apollo's are on the couches' armrests, Gemini's on its centre console: below)
-      // it stands on whatever is under it there (the centre console's top), found by looking straight down
-      C.group.updateMatrixWorld(true); const from = C.group.localToWorld(new THREE.Vector3(0.32, EYE - 0.15, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
-      h.position.set(0.32, hit ? C.group.worldToLocal(hit.point.clone()).y : EYE - 0.62, z); h.rotation.y = Math.PI * 1.25; /* the model's trigger side sits 45 degrees off its own axes: this turn points it straight ahead */ C.group.add(h); C.handController = h; }
+    if (hc && C.kind === 'lm') { const h = copy(hc); fit(h, hc, 0.2);   // (Apollo's are on the couches' armrests, Gemini's on its centre console: below)
+      // stick 'middle': on the centre console's top by YOUR right hand (Apollo 13, where you steer); 'commander': on the
+      // front of the commander's armrest, at his right hand (Apollo 11, where Neil flies). It stands on whatever is under
+      // it there, found by looking straight down. C.handController is its pivot (lean that); C.stickGrip is where the
+      // wrist of the hand that holds it goes, and leans with it.
+      const x = stick === 'commander' ? -0.42 : 0.32, z = stick === 'commander' ? -0.56 : -0.46;
+      C.group.updateMatrixWorld(true); const from = C.group.localToWorld(new THREE.Vector3(x, EYE - 0.15, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
+      const piv = new THREE.Group(); piv.position.set(x, hit ? C.group.worldToLocal(hit.point.clone()).y : stick === 'commander' ? 1.07 : EYE - 0.62, z); C.group.add(piv);
+      h.rotation.y = Math.PI * 1.25; /* the model's trigger side sits 45 degrees off its own axes: this turn points it straight ahead */ piv.add(h); C.handController = piv;
+      C.stickGrip = new THREE.Object3D(); C.stickGrip.position.set(0.01, 0.15, 0.055); piv.add(C.stickGrip); }
   }
 }
 function fit(o, M, size) { const s = size / Math.max(M.size.x, M.size.y, M.size.z); o.scale.setScalar(s); }

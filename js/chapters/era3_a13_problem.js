@@ -133,8 +133,8 @@ export default class A13Problem extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.25);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.25);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
     this.swiA = person(C.group, 'swigert', V(0.05, 0.75, 0.55), Math.PI); this.swiA.g.visible = false;
     holdProp(this.lovA, notepad(), 'Left', [0, 0.08, 0.06]);
     this.people.push(this.lovA, this.haiA, this.swiA);
@@ -155,7 +155,7 @@ export default class A13Problem extends Apollo13 {
         this.flash.position.copy(hand); this.flash.material.opacity = this.pK < 0.6 ? 0.5 * (1 - this.pK) : 0;
         this.lamp.position.copy(C.group.localToWorld(V(0.3, 1.4, -0.4))); this.lamp.intensity = this.pK < 0.6 ? 0.6 * (1 - this.pK) : 0; this.lamp.distance = 2.5;
         this.haiA.pose = s.lmPower && this.pK < 1 ? 'work' : 'idle'; this.haiA.look = V(0.5, 1.3, -0.8);
-        this.lovA.pose = s.write ? 'work' : 'idle'; this.lovA.look = s.write ? this.lovA.g.position.clone().add(V(0.1, 1.2, 0.3)) : V(-0.3, 1.5, -0.8);
+        this.lovA.pose = s.write ? 'work' : 'idle'; this.lovA.look = s.write ? this.lovA.g.position.clone().add(V(0.1, 1.2, -0.3)) : V(-0.3, 1.5, -0.8);
         this.swiA.g.position.y = 0.75 + Math.sin(t * 0.5) * 0.03;
       } });
   }

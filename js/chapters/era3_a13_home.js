@@ -67,9 +67,9 @@ export default class A13Home extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.15);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
-    this.swiA = person(C.group, 'swigert', V(0.15, 0.0, 0.35), -0.2);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.15);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
+    this.swiA = person(C.group, 'swigert', V(0.15, 0.0, 0.35), Math.PI + 0.2);
     this.people.push(this.lovA, this.haiA, this.swiA);
     const wl = C.windows.find((w) => w.name === 'left'); this.wdir = wl.local.clone().normalize();
     this.reticle = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (c, w, h) => { c.strokeStyle = 'rgba(255,170,60,0.95)'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w / 2, h - 6); c.moveTo(6, h / 2); c.lineTo(w - 6, h / 2); c.stroke(); }) }));

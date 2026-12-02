@@ -69,8 +69,8 @@ export default class A13Lifeboat extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.25);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.25);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
     this.swiA = person(C.group, 'swigert', V(0.1, 0.7, 0.5), Math.PI);
     this.people.push(this.lovA, this.haiA, this.swiA);
     // the view out: wreckage glittering like stars, the Sun, the crosshair in Lovell's window
