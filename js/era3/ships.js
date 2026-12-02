@@ -1,6 +1,6 @@
 // Navy ship pieces modelled and baked in Blender (tools/blender/ships.py → models/sets/ships.glb):
 //   carrier_island (USS Hornet's island: its deck side is −x, long axis z), deckhouse (a recovery ship's
-//   superstructure, its front faces +z), sea_king (the recovery helicopter, nose toward −z, wheels on y 0).
+//   superstructure, its front faces +z), (the old low sea_king piece is still in the file but no longer used: the helicopter is js/era3/recovery.js).
 //   const m = shipPiece('carrier_island', { x: 13, z: -26 }); if (m) group.add(m);
 import * as THREE from 'three';
 import { loadGLB } from '../models.js';
