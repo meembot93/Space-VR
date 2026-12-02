@@ -229,9 +229,8 @@ export default class A11Orbit extends Chapter3 {
       update: (dt, t) => {
         const s = this.s;
         moon.userData.slide(dt * this.F, 6);
-        const sd = V(0.85, 0.3, 0.5).normalize(); this.sunU.position.copy(sd).multiplyScalar(1400).add(EYE);
+        const sd = V(0.85, 0.2, 0.5).normalize(); this.sunU.position.copy(sd).multiplyScalar(1400).add(EYE);
         this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(piv.position); this.key.intensity = 2.2;
-        this.bounce.position.set(0, -60, -10); this.bounce.target.position.copy(piv.position); this.bounce.intensity = 0.6;   // the Moon's glare from below
         // undocked: Eagle drifts out and pirouettes, slow and steady
         this.udK = clamp01((this.udK || 0) + (s.undock ? dt * this.F / 10 : 0));
         this.spin = (this.spin || 0) + (s.undock && this.udK > 0.5 ? dt * this.F * 0.12 * ease((this.udK - 0.5) / 0.2) : 0);
@@ -281,7 +280,7 @@ export default class A11Orbit extends Chapter3 {
     await D.wait(fast ? 0.3 : 1.2);
     // 3. Craters below
     await this.go(D, 'orbit', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-3, 2.6, -6];
+    s.guide = [-3.4, 4.0, -6];   // (Astra above the ship, not in front of it)
     await D.say('ch25_05');
     await D.wait(fast ? 0.5 : 3);
     // 4. The next day: into Eagle
