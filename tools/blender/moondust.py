@@ -153,7 +153,7 @@ def color_mesh(me, fn):
 
 
 def rock(name, seed, detail):
-    """detail 2: a boulder (bevelled, cracked faces, ~700 tris); 1: a stone (~170); 0: a pebble (~40)"""
+    """detail 2: a boulder (bevelled, cracked faces, ~450 tris); 1: a stone (~170); 0: a pebble (~40)"""
     r = np.random.RandomState(seed)
     bm = bmesh.new()
     n = 22 if detail else 14
@@ -177,9 +177,6 @@ def rock(name, seed, detail):
     if detail >= 1:
         bmesh.ops.bevel(bm, geom=bm.verts[:] + bm.edges[:], offset=0.05 if detail == 2 else 0.07, segments=2 if detail == 2 else 1, profile=0.6, affect='EDGES')
     bmesh.ops.triangulate(bm, faces=bm.faces)
-    if detail == 2:
-        bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=1, use_grid_fill=True)
-        bmesh.ops.triangulate(bm, faces=bm.faces)
     if detail >= 1:
         k = 0.05 if detail == 2 else 0.03
         for v in bm.verts:
