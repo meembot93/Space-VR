@@ -31,7 +31,7 @@ const CASTER_LAYER = 5;
 const COMMON = `
 uniform sampler2D gFar, gNear, tFine, tCrat, tSil, tBoot;
 uniform vec3 uFar, uNear, sunL, eyeL;
-uniform float sunI, silOn;
+uniform float sunI, silOn, uQ;
 uniform mat4 silM;
 varying vec3 vL; varying vec3 vW;
 vec3 tile(sampler2D t, vec2 p, float size, vec2 cs, vec2 off, float amp){
@@ -42,9 +42,9 @@ vec3 tile(sampler2D t, vec2 p, float size, vec2 cs, vec2 off, float amp){
 vec4 maps(vec2 p){
   vec2 a = (p - uFar.xy) / uFar.z + 0.5, b = (p - uNear.xy) / uNear.z + 0.5;
   float wa = 1.0 - smoothstep(0.455, 0.495, max(abs(a.x - 0.5), abs(a.y - 0.5))), wb = 1.0 - smoothstep(0.44, 0.49, max(abs(b.x - 0.5), abs(b.y - 0.5)));
-  vec4 f = texture2D(gFar, a), n = texture2D(gNear, b);
-  f = mix(vec4(0.0, 0.0, 1.0, 0.5), f, wa);
-  return mix(f, vec4(n.xyz, f.w), wb); }
+  vec4 f = mix(vec4(0.0, 0.0, 1.0, 0.5), texture2D(gFar, a), wa);
+  if (wb > 0.0) { vec4 n = texture2D(gNear, b); f = mix(f, vec4(n.xyz, f.w), wb); }   // (the sharp map is read only inside its own square)
+  return f; }
 float castShadow(vec3 w){ if (silOn < 0.5) return 1.0; vec4 q = silM * vec4(w, 1.0); if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return 1.0; return texture2D(tSil, q.xy).r; }
 // the dust in sunlight: n the surface, alb its brightness, lit 0..1 how much Sun reaches it
 vec3 moonLight(vec3 n, vec3 v, float alb, float lit){
@@ -96,10 +96,18 @@ void main(){
   vec4 m = maps(p);
   // fine dust at your feet (two sizes), then small craters at four sizes, each coming in with distance so that
   // nothing big is only painted where you could walk into it
-  vec3 f1 = tile(tFine, p, 2.0, vec2(1.0, 0.0), vec2(0.0), 3.2), f2 = tile(tFine, p, 7.3, vec2(0.819, 0.574), vec2(0.37, 0.11), 3.2);
-  vec3 c0 = tile(tCrat, p, 6.1, vec2(0.588, 0.809), vec2(0.21, 0.63), 2.4), c1 = tile(tCrat, p, 27.0, vec2(0.956, -0.292), vec2(0.5, 0.2), 2.4);
-  vec3 c2 = tile(tCrat, p, 113.0, vec2(0.259, 0.966), vec2(0.13, 0.71), 2.4), c3 = tile(tCrat, p, 470.0, vec2(-0.743, 0.669), vec2(0.4, 0.9), 2.4);
+  // (each layer is only read where it can be seen: the finest fade out with distance, the widest are not there up close;
+  // uQ 0 is the light path for a headset running late: the two middle layers are left out)
+  const vec3 Z = vec3(0.0, 0.0, 0.5);
   float w1 = smoothstep(7.0, 28.0, dist), w2 = smoothstep(28.0, 90.0, dist) * (0.45 + 1.1 * m.w), w3 = smoothstep(90.0, 300.0, dist);
+  float k1 = 1.0 - smoothstep(16.0, 30.0, dist), k2 = (1.0 - smoothstep(55.0, 95.0, dist)) * uQ, k0 = (1.0 - smoothstep(45.0, 75.0, dist)) * uQ;
+  vec3 f1 = Z, f2 = Z, c0 = Z, c1 = Z, c2 = Z, c3 = Z;
+  if (k1 > 0.0) f1 = mix(Z, tile(tFine, p, 2.0, vec2(1.0, 0.0), vec2(0.0), 3.2), k1);
+  if (k2 > 0.0) f2 = mix(Z, tile(tFine, p, 7.3, vec2(0.819, 0.574), vec2(0.37, 0.11), 3.2), k2);
+  if (k0 > 0.0) c0 = mix(Z, tile(tCrat, p, 6.1, vec2(0.588, 0.809), vec2(0.21, 0.63), 2.4), k0);
+  if (w1 > 0.0) c1 = tile(tCrat, p, 27.0, vec2(0.956, -0.292), vec2(0.5, 0.2), 2.4);
+  if (w2 > 0.0) c2 = tile(tCrat, p, 113.0, vec2(0.259, 0.966), vec2(0.13, 0.71), 2.4);
+  if (w3 > 0.0) c3 = tile(tCrat, p, 470.0, vec2(-0.743, 0.669), vec2(0.4, 0.9), 2.4);
   vec2 s = m.xy + f1.xy * 0.5 + f2.xy * 0.24 + c0.xy * 0.11 + c1.xy * 0.85 * w1 + c2.xy * w2 + c3.xy * 0.8 * w3;
   float alb = (0.86 + 0.28 * m.w) * (0.72 + 0.56 * f1.z) * (0.8 + 0.4 * f2.z) * (0.95 + 0.1 * c0.z) * mix(1.0, 0.7 + 0.6 * c1.z, w1) * mix(1.0, 0.7 + 0.6 * c2.z, w2) * mix(1.0, 0.75 + 0.5 * c3.z, w3);
   float lit = m.z * castShadow(vW), a = 1.0;
@@ -127,7 +135,7 @@ void main(){
   float cot = length(sunL.xz) / max(sunL.y, 0.05); vec2 q = vL.xz + normalize(sunL.xz) * max(vY, 0.0) * cot * 0.9;
   vec4 m = maps(q); float lit = mix(m.z, 1.0, smoothstep(0.02, 0.3, vY) * step(0.0, dot(n, sunL))) * castShadow(vW);
   // (a rock down in the long shadow of a crater wall: the ground a step and a few steps toward the Sun is dark too)
-  vec2 sd2 = normalize(sunL.xz); lit *= smoothstep(0.05, 0.6, max(maps(q + sd2 * 1.3).z, maps(q + sd2 * 3.2).z));
+  vec2 sd2 = normalize(sunL.xz); lit *= smoothstep(0.05, 0.6, max(maps(q + sd2 * 1.3).z, maps(q + sd2 * 3.2).z));   // (rocks cover few pixels: these reads are cheap)
   float mu0 = max(dot(n, sunL), 0.0);
   vec3 c = vC * (sunI / 3.0) * (mu0 * 1.5 * lit + 0.05 + 0.16 * max(-n.y * 0.6 + 0.4, 0.0) * (0.4 + 0.6 * lit));   // sunlit faces; the bright ground lights its underside a little
   gl_FragColor = vec4(c, 1.0);
@@ -135,6 +143,7 @@ void main(){
 }`;
 
 let FINE = null, CRAT = null, BOOTT = null;
+const QP = new URLSearchParams(globalThis.location?.search || ''), LOW = QP.has('moonlow'), SIL_EVERY = Number(QP.get('silevery') || 2);   // (?moonlow: the light path always; ?silevery=1: outlines every frame)
 function tiles() {
   if (!FINE) { FINE = tex('ground/moon_fine.png', { aniso: 8 }); CRAT = tex('ground/moon_craters.png', { aniso: 8 }); BOOTT = tex('ground/bootprint.png', { aniso: 8 }); BOOTT.wrapS = BOOTT.wrapT = THREE.ClampToEdgeWrapping; }
 }
@@ -230,10 +239,10 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
   const GF = mkGrid(0, 0, size, 1024, 1), GN = mkGrid(near[0], near[1], nearSize, nearRes, Math.max(1, Math.round(0.25 / (nearSize / nearRes))), false);
 
   // ---- the materials (ground, rocks and prints share the same light) ----
-  const silRT = new THREE.WebGLRenderTarget(2048, 1024, { depthBuffer: false, generateMipmaps: false }); silRT.texture.minFilter = silRT.texture.magFilter = THREE.LinearFilter;
+  const silRT = new THREE.WebGLRenderTarget(1024, 512, { depthBuffer: false, generateMipmaps: false, samples: 4 })   /* (smoothed edges: a shadow at your feet must not show the map's squares) */; silRT.texture.minFilter = silRT.texture.magFilter = THREE.LinearFilter;
   const U = { gFar: { value: GF.tex }, gNear: { value: GN.tex }, tFine: { value: FINE }, tCrat: { value: CRAT }, tSil: { value: silRT.texture }, tBoot: { value: BOOTT },
     uFar: { value: new THREE.Vector3(0, 0, size) }, uNear: { value: new THREE.Vector3(near[0], near[1], nearSize) }, sunL: { value: new THREE.Vector3(0.3, 0.25, 0.9).normalize() }, eyeL: { value: new THREE.Vector3() },
-    sunI: { value: 3 }, silOn: { value: 0 }, silM: { value: new THREE.Matrix4() } };
+    sunI: { value: 3 }, silOn: { value: 0 }, uQ: { value: 1 }, silM: { value: new THREE.Matrix4() } };
   const grp = new THREE.Group();
   const mk = (defs, frag, extra = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT.replace('GROUP', 'mat4(1.0)'), fragmentShader: frag, defines: defs, fog: false, ...extra });
   const mat = mk({}, FRAG_GROUND), rockMat = mk({ ROCKS: 1 }, FRAG_ROCK, { vertexColors: true });
@@ -334,6 +343,7 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
     add(...objs) { for (const o of objs) if (o && !casters.includes(o)) casters.push(o); shade.dirty = 0; return shade; },
     focus(x, z, o = {}) { Object.assign(shade.box, { x, z }, o); },
   };
+  let silN = 0; const stats = { sil: 0, force: null };   // (force: 0 or 1 pins the light or the full path, for measuring)
   let lights = null, lightT = 0, lastFrame = -1; const white = new THREE.Color(1, 1, 1), _old = new THREE.Color(), bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   const before = (renderer, scene, camera) => {
     grp.updateWorldMatrix(true, false); _m.copy(grp.matrixWorld).invert();
@@ -346,8 +356,13 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
       if (best) { best.getWorldPosition(_v); best.target.getWorldPosition(_v2); _v.sub(_v2).normalize().transformDirection(_m); setSun(_v, best.intensity); }
     }
     // outlines of the things standing on the ground, as the Sun sees them
+    // a headset running late (the same sign the star dust thins itself by): the light path, until it is smooth again
+    { const d = LOW ? 0 : (globalThis.G?.sky?.starField?.detail ?? 1); if (d < 0.9) U.uQ.value = 0; else if (d >= 1) U.uQ.value = 1; if (stats.force != null) U.uQ.value = stats.force; }
     U.silOn.value = shade.on && casters.length ? 1 : 0;
     if (!U.silOn.value) return;
+    // the outlines are drawn afresh every other frame (every third on the light path): at 72 frames a second nobody sees it
+    if (++silN % (U.uQ.value ? SIL_EVERY : SIL_EVERY + 1) && silN > 2) return;
+    stats.sil++;
     if (--shade.dirty < 0) { shade.dirty = 45; for (const c of casters) c.traverse((o) => o.layers.enable(CASTER_LAYER)); }
     const B = shade.box, sw = _v.copy(sunDirL).transformDirection(grp.matrixWorld), E = Math.asin(clamp01(sw.y)), sE = Math.sin(E), cE = Math.cos(E);
     const fy = H(B.x, B.z); _v2.set(B.x, fy, B.z).applyMatrix4(grp.matrixWorld);
@@ -362,6 +377,6 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
   grp.traverse((o) => { if (o.isMesh) o.onBeforeRender = before; });
   const addPrintHook = (m) => { m.onBeforeRender = before; return m; };
   let tris = (seg * seg * 2) + patchTris; api.children.forEach((im) => { tris += (im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3 * im.count; });
-  return { group: grp, height: H, meshHeight: meshH, ground, rocks: api, prints, heroPrint: (...a) => addPrintHook(heroPrint(...a)), shade, setSun, tris: Math.round(tris), mat, uniforms: U, rockList: rk,
+  return { group: grp, height: H, meshHeight: meshH, ground, rocks: api, prints, heroPrint: (...a) => addPrintHook(heroPrint(...a)), shade, setSun, stats, tris: Math.round(tris), mat, uniforms: U, rockList: rk,
     dispose() { silRT.dispose(); GF.tex.dispose(); GN.tex.dispose(); } };
 }
