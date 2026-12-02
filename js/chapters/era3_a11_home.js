@@ -344,7 +344,7 @@ export default class A11Home extends Chapter3 {
     s.rec = 1; this.recT = 0; G.world.center = { x: 3.2, z: 0.5 }; G.events.emit('placePlayers', { x: 3.2, z: 0.5, yaw: yawTo(345) });
     s.guide = [6.4, 2.2, -5.5]; rumble(G, 14, 0.12);
     await G.ui.fadeIn(1.1); D.check();
-    this.guideTo(V(this.pick.x, 9, this.pick.z), 4, 8);
+    this.guideTo(V(this.pick.x, 3, this.pick.z), 1, 9);
     await D.until(() => this.recT > 15 || fast, 18);
     // 4. On Hornet
     await this.go(D, 'hornet', yawTo(232), 0.8, { x: 4.7, z: -9.3 });
