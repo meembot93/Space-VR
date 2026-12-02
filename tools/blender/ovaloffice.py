@@ -14,7 +14,7 @@
 #           tufted leather chair, the table behind it, two side chairs
 #   furn    two sofas, two armchairs, tables and lamps, a television camera on its pedestal and two studio lights
 #   handset the telephone's green handset, for the President's hand (lit apart; origin at the grip, long axis y)
-#   python3 -I tools/blender/ovaloffice.py                  writes models/sets/ovaloffice.glb (OUT=path writes elsewhere)
+#   python3 -I tools/blender/ovaloffice.py                  writes models/sets/ovaloffice.glb (about an hour on 4 cores; OUT=path writes elsewhere)
 #   python3 -I tools/blender/ovaloffice.py preview [dir]    quick renders from the player's spot and round the room (no bake)
 #   SIZE=512 SAMPLES=8 ...                                  a fast rough bake;  ONLY=desk,furn bakes just those (others plain grey)
 import math, os, random, sys
@@ -1096,8 +1096,9 @@ for name, ob in objs.items():
         mask = (col[..., 0] >= 0).astype(np.float32)
         emit = np.maximum(bake('emit', SZ, type='EMIT'), 0)
         LZ = SZ // 2 if SZ >= 1024 else SZ
+        sc.cycles.samples = int(SAMPLES * {'walls': 1.7, 'upper': 1.35}.get(name, 1.0))
         lit = bake('lit', LZ, type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}); lmask = (lit[..., 0] >= 0).astype(np.float32); lit = np.maximum(lit, 0) * lmask[..., None]
-        sg = float(os.environ.get('SMOOTH', 1.0))
+        sg = float(os.environ.get('SMOOTH', {'walls': 2.4, 'upper': 2.2}.get(name, 1.0)))       # (bare plaster shows grain most: smoothed more, and given more samples)
         if sg > 0.3: lit = blur(lit, sg) / np.maximum(blur(lmask, sg), 1e-4)[..., None]
         lit = spread(lit * lmask[..., None], lmask, 6)
         if LZ != SZ: lit = grow(lit)

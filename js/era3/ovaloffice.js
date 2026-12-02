@@ -7,8 +7,8 @@
 //                                  the three bow windows at -z, the fireplace at +z, the middle of the rug at 0, 0
 //   OVAL.spot                      where the visitor stands and what they look at
 //   OVAL.seat                      the President's chair: where his hips go and which way he faces
-//   OVAL.hand, OVAL.ear            his left hand's place on the blotter; the wrist of the hand at his ear, from his head
-//   ovalHandset()                  the green telephone's handset for his hand (grip along y, like the old one)
+//   OVAL.hand, OVAL.ear, .grip...  his left hand's place on the blotter; where the handset lies along his cheek, from his head
+//   ovalHandset()                  the green telephone's handset (grip along y, ear and mouth pieces toward +z)
 //   phoneCord(from)                the cord from the telephone on the desk to the handset: cord.update(point in the room)
 // The numbers match tools/blender/ovaloffice.py.
 import * as THREE from 'three';
@@ -21,7 +21,10 @@ export const OVAL = {
   room: { w: 8.8, d: 10.9, h: 5.6 },
   spot: { x: -1.4, z: -1.8, look: [0, -4.2] },
   seat: { x: -0.012, z: -4.23, yaw: 0.15, hips: 0.53 },       // (hips 8 cm back from the middle of the seat; his own short legs reach the floor from 0.53)
-  hand: [0.25, 0.815, -3.9], ear: [-0.15, 0.0, 0.03],
+  hand: [0.25, 0.815, -3.9],
+  // from his head bone, in his head's own frame (x his left, y up, z forward; metres): his right ear and the corner of his
+  // mouth, the middle of the handset's grip between them, and the wrist of the hand that holds it
+  ear: [-0.125, 0.09, 0.0], mouth: [-0.05, -0.01, 0.12], grip: [-0.128, 0.04, 0.06], wrist: [-0.168, -0.02, 0.03],
   phone: [-0.517, 0.805, -3.572],                              // where the cord leaves the telephone
   tv: { x: 0.95, z: -1.6, yaw: -2.2 },                         // a clear patch of rug for the television set he watches
   key: [-2.6, 2.4, -2.45], fill: [2.7, 2.4, -1.8],             // the two television lights (for lighting the people)

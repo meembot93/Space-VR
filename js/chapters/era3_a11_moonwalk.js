@@ -266,16 +266,23 @@ export default class A11Moonwalk extends Chapter3 {
     // the handset in the other at his ear, watching the television
     const P = this.nixon = person(R, 'nixon', V(O.seat.x, 0, O.seat.z), O.seat.yaw); sit(P); P.seatH = O.seat.hips; P.look = W(O.tv.x, 1.0, O.tv.z);
     this.people.push(P);
-    const hs = this.ovalHandset = ovalHandset(); holdProp(P, hs, 'Right', [0, 0.07, -0.035]);
-    const ear = V(0, 0, 0), eq = new THREE.Quaternion(); P.earOff = V(...O.ear);
+    // the handset lies along his cheek from ear to mouth, turning with his head, and the hand comes to it (not the other
+    // way round: a handset stuck to the hand bone pointed over his shoulder)
+    const hs = this.ovalHandset = ovalHandset(); hs.visible = false; g.add(hs);
+    const hp = V(0, 0, 0), hv = V(0, 0, 0), wrist = V(0, 0, 0), hq = new THREE.Quaternion(), q2 = new THREE.Quaternion(), AX = V(1, 0, 0), AY = V(0, 1, 0);
+    const HQ = (() => { const y = V(...O.ear).sub(V(...O.mouth)).normalize(), z = V(1, 0, 0).addScaledVector(y, -y.x).normalize(), x = V(0, 0, 0).crossVectors(y, z);
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); })();   // grip along ear-mouth, ear and mouth pieces toward the head
     P.ik = { LeftHand: { to: W(...O.hand) },
-      RightHand: { to: () => { const h = P.rig?.bones.Head; return h ? h.getWorldPosition(ear).add(V(0, 0, 0).copy(P.earOff).applyQuaternion(P.g.getWorldQuaternion(eq))) : null; } } };
+      RightHand: { to: () => { const h = P.rig?.bones.Head; if (!h) return null;
+        h.getWorldPosition(hp); P.inner.getWorldQuaternion(hq).multiply(q2.setFromAxisAngle(AY, P.hYaw || 0)).multiply(q2.setFromAxisAngle(AX, -(P.hPitch || 0)));   // the head's own frame: x his left, y up, z forward
+        hs.position.copy(hp).add(hv.set(...O.grip).applyQuaternion(hq)); hs.quaternion.copy(hq).multiply(HQ); hs.visible = true;
+        return wrist.set(...O.wrist).applyQuaternion(hq).add(hp); } } };
     const cord = this.ovalCord = phoneCord(); R.add(cord.mesh); const ce = V(0, 0, 0);
     this.addScene('oval', { group: g, bounds: 0.8, indoors: true, place: { lat: 38.9, year: 1969, sunLon: 118 }, amb: 0.05, fogFar: 300,
       sky: () => { this.G.sky.set(270, -20); this.lamp.position.copy(W(...O.key)); this.lamp.intensity = 3.2; this.lamp.distance = 11; this.lamp2.position.copy(W(...O.fill)); this.lamp2.intensity = 1.6; this.lamp2.distance = 10; },
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },
       update: (dt, t) => { this.ovalTV.pic.update(dt, t); this.nixon.pose = 'phone';
-        if (hs.parent?.isBone) { hs.updateWorldMatrix(true, false); cord.update(R.worldToLocal(hs.localToWorld(ce.set(0, -0.16, -0.04)))); } } });
+        if (hs.visible) { hs.updateWorldMatrix(true, false); cord.update(R.worldToLocal(hs.localToWorld(ce.set(0, -0.16, -0.04)))); } } });
   }
 
   act(a) {
