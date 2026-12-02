@@ -288,10 +288,10 @@ export default class A11Home extends Chapter3 {
     this.lampGlow = [[-7, -16], [7, -16], [-7, -6], [7, -6], [-7, 4], [7, 4]].map(([x, z]) => { const s = glowSprite(0xffe0a0, 2.2, 0.7); s.position.set(x, 4.3, z); g.add(s); return s; });
     const banner = picture(9, 1.4, (c, w, h) => { c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#b22234'; let fs = h * 0.5; c.font = `bold ${fs | 0}px sans-serif`; while (c.measureText('WELCOME HOME APOLLO 11').width > w * 0.9) { fs -= 2; c.font = `bold ${fs | 0}px sans-serif`; } c.textAlign = 'center'; c.fillText('WELCOME HOME APOLLO 11', w / 2, h * 0.5 + fs * 0.36); }, { frame: 0x3c3b6e, px: 1024 });
     banner.position.set(0, 6.2, -14); g.add(banner);
-    // the crowd round him, cheering; von Braun up on two men's shoulders
+    // the crowd round him, cheering; von Braun up on two people's shoulders (one under each side, not inside each other)
     this.vb = person(g, 'von_braun', V(0, 0.95, -9), 0.15);
     const crowdW = ['man_suit', 'woman_dress', 'man_casual', 'reporter', 'woman_office', 'eng_white_shirt', 'eng_blue_shirt', 'man_suit', 'woman_summer', 'boy', 'man_casual', 'eng_black', 'woman_older', 'girl'];
-    this.crowd = crowdW.map((w, i) => { const a = i / crowdW.length * Math.PI * 2 + 0.3, d = i < 2 ? 0.35 : 1.6 + (i % 3) * 0.9; const P = person(g, w, V(Math.cos(a) * d, 0, -9 + Math.sin(a) * d), 0); P.g.lookAt(0, 0, -9); P.look = V(0, 2.6, -9); return P; });
+    this.crowd = crowdW.map((w, i) => { const a = i < 2 ? i * Math.PI : i / crowdW.length * Math.PI * 2 + 0.3, d = i < 2 ? 0.35 : 1.6 + (i % 3) * 0.9; const P = person(g, w, V(Math.cos(a) * d, 0, -9 + Math.sin(a) * d), 0); P.g.lookAt(0, 0, -9); P.look = V(0, 2.6, -9); return P; });
     this.people.push(this.vb, ...this.crowd);
     this.flashes = Array.from({ length: 5 }, () => { const s = glowSprite(0xffffff, 1.2, 0); g.add(s); return s; });
     this.addScene('huntsville', { group: g, bounds: 3, place: { lat: 34.7, year: 1969, sunLon: 121 }, amb: 0.3, fogFar: 600,
