@@ -24,7 +24,7 @@ export const OVAL = {
   hand: [0.25, 0.815, -3.9],
   // from his head bone, in his head's own frame (x his left, y up, z forward; metres): his right ear and the corner of his
   // mouth, the middle of the handset's grip between them, and the wrist of the hand that holds it
-  ear: [-0.125, 0.09, 0.0], mouth: [-0.05, -0.01, 0.12], grip: [-0.128, 0.04, 0.06], wrist: [-0.168, -0.02, 0.03],
+  ear: [-0.125, 0.09, 0.0], mouth: [-0.05, -0.01, 0.12], grip: [-0.128, 0.04, 0.06], wrist: [-0.155, -0.01, 0.07],      // (the wrist outside and just below the middle of the grip: the hand lies up over it, clear of his face)
   phone: [-0.517, 0.805, -3.572],                              // where the cord leaves the telephone
   tv: { x: 0.95, z: -1.6, yaw: -2.2 },                         // a clear patch of rug for the television set he watches
   key: [-2.6, 2.4, -2.45], fill: [2.7, 2.4, -1.8],             // the two television lights (for lighting the people)
