@@ -27,6 +27,12 @@
   rerun it when a craft or prop model is added or changed; `?nolod` turns it off). Blender sets carry their own far piece (e.g. `cm_far`).
 - Apollo returns use `js/era3/cm.js` (`commandModule`, `descentRig`: drogues, three mains, splash, uprighting bags). Saturn V
   climbs show staging and the burn for the Moon from outside with `saturnStaging` (`js/era3/staging.js`).
+- Real recordings: where real public-domain audio exists (NASA mission audio, Nixon's call) use it instead of an acted line: cut the clip,
+  name it by line id, import with `tools/narration/import.py`, and make the text in `js/script.js` match the words spoken.
+- Docked Apollo ships are joined with `dockMount` (`js/era3/dock.js`, measured from the models), never by hand-set offsets. The Moon
+  on foot is `js/era3/moonsurf.js` + `js/era3/moonwalkers.js`; recovery at sea is `js/era3/recovery.js`; the Oval Office `js/era3/ovaloffice.js`.
+- A `//` comment in the middle of a one-line statement swallows the rest of the line (it broke the white room twice): comments go on their own line.
+- `REAL=1 node tools/test/kids-test.js <n>` plays a chapter at real speed with narration timing (what Meem sees); fast mode hides timing faults.
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
 - **Tests and filming run on Meem's MacBook, not in the cloud** (Remote Control on the folder "Game Development Space Project",
   clone at `Space-VR/`, `GPU=1`, up to 4 at once, results in `_check/`): push the branch, run there, look at the pictures. It is about
