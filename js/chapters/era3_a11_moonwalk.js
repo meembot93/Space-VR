@@ -25,6 +25,7 @@ import { holdProp, walkToward } from '../people.js';
 import { glowSprite, skyLevel } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
 import { rng } from '../shapes.js';
+import { OVAL, ovalOffice, ovalHandset, phoneCord } from '../era3/ovaloffice.js';
 
 const M = await loadAll(['craft/lm_ascent', 'craft/lm_descent', 'craft/flag_1969', 'craft/laser_reflector', 'craft/seismometer', 'props/helmet_apollo', 'props/hasselblad']);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -249,44 +250,32 @@ export default class A11Moonwalk extends Chapter3 {
   }
 
   // ---------- The Oval Office ----------
+  // Late evening, 20 July 1969: the President at the Wilson desk in front of the three bow windows, the flags behind
+  // him, the green telephone at his ear, television lights and a camera on him. The room is a Blender set with its lamp
+  // light baked in (tools/blender/ovaloffice.py, js/era3/ovaloffice.js); only the people and the TV picture are lit here.
   buildOval() {
-    const R = room(7.5, 6, 3.4, { floor: surfMat('carpet', '#2a3a6a'), wall: surfMat('plaster', '#e8e0c8'), ceil: surfMat('plaster', '#f4f0e4'), windows: [{ side: 'n', at: -1.4, y: 0.6, w: 1.1, h: 2.2 }, { side: 'n', at: 0, y: 0.6, w: 1.1, h: 2.2 }, { side: 'n', at: 1.4, y: 0.6, w: 1.1, h: 2.2 }], skirt: 0xd8d0b8, thick: 0.2 });
-    const g = R.group, k = new Kit();
-    outlook(g, { w: 7.5, d: 6 }, 'n', 'lawn', { night: true, seed: 3, floor: 1.2 });
-    desk(k, 0, -1.6, 0, { w: 2.0, d: 0.9, col: 0x4a2a18 }); chair(k, 0, -2.3, 0, { col: 0x3a2418, seat: 0x2a2a2a, h: 0.5 });
-    rug(k, 0, 0.6, 0, { w: 4, d: 3, col: 0x2a3a6a, border: 0xd8c060 });
-    for (const wn of R.windows) curtains(k, wn, { col: 0xc8a040 });
-    k.cyl(0.015, 0.015, 2.2, 6, 0xc8a040, [-1.9, 1.1, -2.6]); k.cyl(0.015, 0.015, 2.2, 6, 0xc8a040, [1.9, 1.1, -2.6]);
-    k.box(0.12, 0.1, 0.18, 0x1a1a1a, [0.5, 0.82, -1.5]);   // the telephone
-    // the room itself: portraits in gilt frames, the fireplace with Washington over the mantel, two sofas
-    // facing each other, doors, wall lamps, bookshelves, a grandfather clock
-    { const RM = { w: 7.5, d: 6 };
-      k.box(1.7, 1.25, 0.3, 0xf0ece0, [0, 0.625, 2.83]); k.box(1.0, 0.8, 0.32, 0x1a1614, [0, 0.4, 2.82]); k.box(1.95, 0.08, 0.42, 0xf4f0e4, [0, 1.29, 2.78]); for (const sx of [-1, 1]) k.box(0.16, 1.25, 0.34, 0xe8e4d8, [sx * 0.78, 0.625, 2.82]);
-      for (let i = 0; i < 3; i++) k.cyl(0.05, 0.05, 0.7, 6, 0x3a2a1a, [-0.25 + i * 0.25, 0.1 + (i % 2) * 0.08, 2.7], [0, 0, Math.PI / 2 + 0.2 * (i - 1)]);
-      k.box(0.12, 0.2, 0.1, 0xc8a040, [-0.6, 1.43, 2.78]); k.box(0.12, 0.2, 0.1, 0xc8a040, [0.6, 1.43, 2.78]); k.cyl(0.07, 0.05, 0.22, 8, 0x2a4a7a, [0, 1.44, 2.78]);
-      hang(g, wallArt('portrait', { w: 1.0, h: 1.3, seed: 1, px: 256 }), RM, 's', 0, 2.25);
-      hang(g, wallArt('landscape', { w: 1.1, h: 0.75, seed: 14 }), RM, 's', 2.4, 1.9); hang(g, wallArt('landscape', { w: 1.1, h: 0.75, seed: 15 }), RM, 's', -2.4, 1.9);
-      for (const side of ['e', 'w']) { hang(g, wallArt('portrait', { w: 0.8, h: 1.05, seed: side === 'e' ? 3 : 5, px: 256 }), RM, side, 1.2, 2.0); hang(g, wallArt('landscape', { w: 1.3, h: 0.8, seed: side === 'e' ? 22 : 27 }), RM, side, -0.6, 2.0); }
-      for (const sx of [-1, 1]) { sofa(k, sx * 1.75, 1.0, -sx * Math.PI / 2, { col: 0xd8c890, w: 2.0 }); k.box(0.45, 0.55, 0.45, 0x4a2a18, [sx * 1.75, 0.275, 2.35]); k.cyl(0.1, 0.13, 0.3, 10, 0xe8e0c8, [sx * 1.75, 0.7, 2.35]); k.cyl(0.2, 0.12, 0.2, 12, 0xf4e8c0, [sx * 1.75, 0.95, 2.35]);
-        const x = sx * 3.7; k.box(0.08, 2.2, 1.0, 0xf0ece0, [x, 1.1, -1.6]); k.box(0.1, 2.3, 0.08, 0xe0d8c0, [x, 1.15, -2.14]); k.box(0.1, 2.3, 0.08, 0xe0d8c0, [x, 1.15, -1.06]); k.box(0.1, 0.1, 1.16, 0xe0d8c0, [x, 2.3, -1.6]); k.cyl(0.025, 0.025, 0.08, 8, 0xc8a040, [x - sx * 0.07, 1.05, -1.25], [0, 0, Math.PI / 2]);
-        for (const z of [0.4, 2.2]) { k.box(0.06, 0.2, 0.08, 0xc8a040, [x - sx * 0.03, 2.0, z]); k.cyl(0.05, 0.035, 0.12, 8, 0xfff0c8, [x - sx * 0.09, 2.12, z]); } }
-      shelf(k, -3.0, 2.82, Math.PI, { w: 1.1, h: 2.1, col: 0xf0ece0, seed: 8 }); shelf(k, 3.0, 2.82, Math.PI, { w: 1.1, h: 2.1, col: 0xf0ece0, seed: 9 });
-      k.box(0.45, 2.1, 0.3, 0x4a2a18, [3.45, 1.05, 1.4]); k.cyl(0.14, 0.14, 0.02, 14, 0xf0e8d0, [3.29, 1.75, 1.4], [0, 0, Math.PI / 2]); k.box(0.02, 0.6, 0.04, 0xc8a040, [3.3, 1.0, 1.4]); }
-    g.add(k.mesh(FLAT));
-    for (const [x, draw] of [[-1.9, (c, w, h) => { for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#fff' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); } c.fillStyle = '#3c3b6e'; c.fillRect(0, 0, w * 0.4, h * 0.54); }], [1.9, (c, w, h) => { c.fillStyle = '#1a2a6a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8e0c0'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.22, 0, 7); c.fill(); }]]) {
-      const f = picture(0.8, 1.1, draw, { frame: 0xc8a040 }); f.position.set(x + (x < 0 ? 0.4 : -0.4), 1.6, -2.6); g.add(f);
-    }
-    // a TV beside the desk showing the Moon (they could see each other: the President on one side, the Moon on the other)
-    const tv = this.ovalTV = tvSet((c, w, h, t) => drawGhost(c, w, h, t, 1), { w: 0.6, legs: true }); tv.g.position.set(2.2, 0, -0.6); tv.g.rotation.y = -1.0; g.add(tv.g);
-    this.nixon = person(g, 'nixon', V(0.4, 0, -2.1), 0); sit(this.nixon); this.nixon.look = V(2.2, 1.0, -0.6);
-    this.people.push(this.nixon);
-    // the telephone's handset in his hand, at his ear
-    { const hk = new Kit(); hk.box(0.035, 0.19, 0.03, 0x161616, [0, 0, 0]); hk.cyl(0.026, 0.026, 0.03, 12, 0x161616, [0, 0.085, 0.02], [Math.PI / 2, 0, 0]); hk.cyl(0.026, 0.026, 0.03, 12, 0x161616, [0, -0.085, 0.02], [Math.PI / 2, 0, 0]);
-      holdProp(this.nixon, hk.mesh(FLAT), 'Right', [0, 0.07, -0.035]); }
+    const g = new THREE.Group(), O = OVAL, R = ovalOffice(); g.add(R);
+    // run() stands you at x 0, z 1.4 facing -z: turn and slide the room so that spot is OVAL.spot, looking at the President
+    const turn = Math.atan2(O.spot.look[0] - O.spot.x, -(O.spot.look[1] - O.spot.z));
+    R.rotation.y = turn; R.position.set(0, 0, 1.4).sub(V(O.spot.x, 0, O.spot.z).applyAxisAngle(V(0, 1, 0), turn)); R.updateMatrix();
+    const W = (x, y, z) => V(x, y, z).applyMatrix4(R.matrix);            // a place in the room -> in the scene
+    outlook(R, { w: O.room.w, d: O.room.d + 0.7 }, 'n', 'lawn', { night: true, seed: 3, floor: 1.2 });   // the south lawn at night, beyond the glass
+    // a television set on the rug where he can watch the Moon as he talks to it (you see both: the President and the picture)
+    const tv = this.ovalTV = tvSet((c, w, h, t) => drawGhost(c, w, h, t, 1), { w: 0.6, legs: true }); tv.g.position.set(O.tv.x, 0, O.tv.z); tv.g.rotation.y = O.tv.yaw; R.add(tv.g);
+    // the President in his chair: hips on the seat, feet on the floor under the desk, one hand on the blotter,
+    // the handset in the other at his ear, watching the television
+    const P = this.nixon = person(R, 'nixon', V(O.seat.x, 0, O.seat.z), O.seat.yaw); sit(P); P.seatH = O.seat.hips; P.look = W(O.tv.x, 1.0, O.tv.z);
+    this.people.push(P);
+    const hs = this.ovalHandset = ovalHandset(); holdProp(P, hs, 'Right', [0, 0.07, -0.035]);
+    const ear = V(0, 0, 0), eq = new THREE.Quaternion(); P.earOff = V(...O.ear);
+    P.ik = { LeftHand: { to: W(...O.hand) },
+      RightHand: { to: () => { const h = P.rig?.bones.Head; return h ? h.getWorldPosition(ear).add(V(0, 0, 0).copy(P.earOff).applyQuaternion(P.g.getWorldQuaternion(eq))) : null; } } };
+    const cord = this.ovalCord = phoneCord(); R.add(cord.mesh); const ce = V(0, 0, 0);
     this.addScene('oval', { group: g, bounds: 0.8, indoors: true, place: { lat: 38.9, year: 1969, sunLon: 118 }, amb: 0.05, fogFar: 300,
-      sky: () => { this.G.sky.set(270, -20); this.lamp.position.set(0, 3.0, 0.5); this.lamp.intensity = 2.2; this.lamp.distance = 9; this.lamp2.position.set(2.0, 1.0, -0.3); this.lamp2.color.setHex(0xc8d4ff); this.lamp2.intensity = 0.6; this.lamp2.distance = 3; },
+      sky: () => { this.G.sky.set(270, -20); this.lamp.position.copy(W(...O.key)); this.lamp.intensity = 3.2; this.lamp.distance = 11; this.lamp2.position.copy(W(...O.fill)); this.lamp2.intensity = 1.6; this.lamp2.distance = 10; },
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },
-      update: (dt, t) => { this.ovalTV.pic.update(dt, t); this.nixon.pose = 'phone'; } });
+      update: (dt, t) => { this.ovalTV.pic.update(dt, t); this.nixon.pose = 'phone';
+        if (hs.parent?.isBone) { hs.updateWorldMatrix(true, false); cord.update(R.worldToLocal(hs.localToWorld(ce.set(0, -0.16, -0.04)))); } } });
   }
 
   act(a) {
