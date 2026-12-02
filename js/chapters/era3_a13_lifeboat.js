@@ -99,7 +99,7 @@ export default class A13Lifeboat extends Apollo13 {
         this.sunA.visible = !s.moonOut && !s.cold;
         this.key.position.copy(this.sunA.position).sub(EYE).normalize().multiplyScalar(30); this.key.target.position.set(0, 1.4, 0); this.key.intensity = this.sunA.visible ? 0.8 : 0.15;
         // the glittering wreckage
-        const U = this.debris.userData; this.debris.visible = s.debris;
+        const U = this.debris.userData; this.debris.visible = !!s.debris;
         this.deb.forEach((d, i) => { d.p.addScaledVector(d.v, dt); const tw = 0.5 + 0.5 * Math.sin(t * 3 + d.ph); U.pos.set([d.p.x, d.p.y, d.p.z], i * 3); U.col.set([tw, tw, tw * 0.95], i * 3); U.size[i] = d.s; });
         U.commit();
         if (C.handController) { this.hcGlow.position.copy(C.group.worldToLocal(C.handController.getWorldPosition(new THREE.Vector3()))).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'sun' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }

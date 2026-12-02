@@ -240,7 +240,13 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
 
   // ---- the materials (ground, rocks and prints share the same light) ----
   const silRT = new THREE.WebGLRenderTarget(1024, 512, { depthBuffer: false, generateMipmaps: false, samples: 4 })   /* (smoothed edges: a shadow at your feet must not show the map's squares) */; silRT.texture.minFilter = silRT.texture.magFilter = THREE.LinearFilter;
-  const U = { gFar: { value: GF.tex }, gNear: { value: GN.tex }, tFine: { value: FINE }, tCrat: { value: CRAT }, tSil: { value: silRT.texture }, tBoot: { value: BOOTT },
+  // (the outlines are then softened once into a second map, which is the one the ground reads: a shadow's edge is a soft band a few centimetres wide, never the map's squares)
+  const silSoft = new THREE.WebGLRenderTarget(1024, 512, { depthBuffer: false, generateMipmaps: false }); silSoft.texture.minFilter = silSoft.texture.magFilter = THREE.LinearFilter;
+  const softQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: silRT.texture } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ vec2 e = vec2(1.0 / 1024.0, 1.0 / 512.0); float s = texture2D(t, vUv).r * 0.2 + (texture2D(t, vUv + e * vec2(1.3, 0.6)).r + texture2D(t, vUv + e * vec2(-0.6, 1.3)).r + texture2D(t, vUv + e * vec2(-1.3, -0.6)).r + texture2D(t, vUv + e * vec2(0.6, -1.3)).r) * 0.125 + (texture2D(t, vUv + e * vec2(2.2, -1.9)).r + texture2D(t, vUv + e * vec2(1.9, 2.2)).r + texture2D(t, vUv + e * vec2(-2.2, 1.9)).r + texture2D(t, vUv + e * vec2(-1.9, -2.2)).r) * 0.075; gl_FragColor = vec4(s, s, s, 1.0); }' }));
+  softQuad.frustumCulled = false; softQuad.layers.enable(CASTER_LAYER);
+  const U = { gFar: { value: GF.tex }, gNear: { value: GN.tex }, tFine: { value: FINE }, tCrat: { value: CRAT }, tSil: { value: silSoft.texture }, tBoot: { value: BOOTT },
     uFar: { value: new THREE.Vector3(0, 0, size) }, uNear: { value: new THREE.Vector3(near[0], near[1], nearSize) }, sunL: { value: new THREE.Vector3(0.3, 0.25, 0.9).normalize() }, eyeL: { value: new THREE.Vector3() },
     sunI: { value: 3 }, silOn: { value: 0 }, uQ: { value: 1 }, silM: { value: new THREE.Matrix4() } };
   const grp = new THREE.Group();
@@ -372,11 +378,12 @@ export function moonSurface({ size = 600, seg = 220, seed = 11, craters = [], fl
     const rt = renderer.getRenderTarget(), xr = renderer.xr.enabled, au = renderer.shadowMap.autoUpdate, om = scene.overrideMaterial, bg = scene.background, a0 = renderer.getClearAlpha(); renderer.getClearColor(_old);
     renderer.xr.enabled = false; renderer.shadowMap.autoUpdate = false; scene.overrideMaterial = black; scene.background = null;
     renderer.setRenderTarget(silRT); renderer.setClearColor(white, 1); renderer.clear(); renderer.render(scene, silCam);
+    scene.overrideMaterial = null; renderer.setRenderTarget(silSoft); renderer.render(softQuad, silCam);
     scene.overrideMaterial = om; scene.background = bg; renderer.setClearColor(_old, a0); renderer.xr.enabled = xr; renderer.shadowMap.autoUpdate = au; renderer.setRenderTarget(rt); if (camera.viewport) renderer.state.viewport(camera.viewport); lastFrame = renderer.info.render.frame;
   };
   grp.traverse((o) => { if (o.isMesh) o.onBeforeRender = before; });
   const addPrintHook = (m) => { m.onBeforeRender = before; return m; };
   let tris = (seg * seg * 2) + patchTris; api.children.forEach((im) => { tris += (im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3 * im.count; });
   return { group: grp, height: H, meshHeight: meshH, ground, rocks: api, prints, heroPrint: (...a) => addPrintHook(heroPrint(...a)), shade, setSun, stats, tris: Math.round(tris), mat, uniforms: U, rockList: rk,
-    dispose() { silRT.dispose(); GF.tex.dispose(); GN.tex.dispose(); } };
+    dispose() { silRT.dispose(); silSoft.dispose(); GF.tex.dispose(); GN.tex.dispose(); } };
 }

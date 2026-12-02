@@ -152,7 +152,7 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4, near = R >= 800, t
   const geo = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.65)); geo.rotateY(-Math.PI / 2);
   const P = geo.attributes.position, UV = geo.attributes.uv;
   for (let i = 0; i < P.count; i++) {
-    const u = UV.getX(i), w = UV.getY(i), x = ((Math.floor(u * W) % W) + W) % W, y = Math.max(0, Math.min(H - 1, Math.floor(w * H))), k = 1 + hr[y * W + x] * relief;
+    const u = UV.getX(i), w = UV.getY(i), x = ((Math.floor(u * W) % W) + W) % W, y = Math.max(0, Math.min(H - 1, Math.floor(w * H))), pf = Math.min(1, Math.max(0, (Math.min(w, 1 - w) - 0.012) / 0.06)), k = 1 + hr[y * W + x] * relief * pf;   // (flat at the very poles, where the map's columns pinch together)
     P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k);
   }
   geo.computeVertexNormals();
@@ -164,13 +164,19 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4, near = R >= 800, t
       // the crater tile laid on from the three sides (so it never stretches, wherever on the globe you are): slopes in xyz, brightness in w
       vec4 pocks(vec3 p){ vec3 w = pow(abs(normalize(p)), vec3(6.0)); w /= (w.x + w.y + w.z); vec4 a = texture2D(dm, p.yz), b = texture2D(dm, p.zx), c = texture2D(dm, p.xy);
         vec3 g = w.x * vec3(0.0, a.b - 0.5, a.a - 0.5) + w.y * vec3(b.a - 0.5, 0.0, b.b - 0.5) + w.z * vec3(c.b - 0.5, c.a - 0.5, 0.0); return vec4(g * 2.0, w.x * a.g + w.y * b.g + w.z * c.g); }
-      void main(){ vec4 t = texture2D(hm, vUv); float h = t.r; float alb = t.g;
+      float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+      void main(){ vec4 t = texture2D(hm, vUv); float pole = smoothstep(0.012, 0.07, min(vUv.y, 1.0 - vUv.y)); float h = t.r; float alb = mix(0.5, t.g, pole);   // (the map's columns pinch together at the poles: fade it out there)
         vec3 n = normalize(vN); vec3 sx = dFdx(vP), sy = dFdy(vP); vec2 g = (t.ba - 0.5) * (0.008 / 0.06) * vec2(${W}.0, ${H}.0); vec2 ux = dFdx(vUv), uy = dFdy(vUv); if (abs(ux.x) > 0.5) ux.x = 0.0; if (abs(uy.x) > 0.5) uy.x = 0.0;
-        vec2 dh = vec2(dot(g, ux), dot(g, uy)) * bump;
+        vec2 dh = vec2(dot(g, ux), dot(g, uy)) * bump * pole;
         vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2);
         vec3 bn = normalize(abs(det) * n - grad);
-        if (dOn > 0.0) { vec4 d1 = pocks(vO * dk), d2 = pocks(vO.zxy * dk * 0.23 + vec3(0.37, 0.11, 0.6)); vec3 go = d1.xyz + d2.xyz, gw = vAx * go.x + vAy * go.y + vAz * go.z; gw -= n * dot(gw, n);
-          bn = normalize(bn - gw * 0.85 * dOn); alb *= (0.7 + d1.w * 0.6) * (0.76 + d2.w * 0.48); }
+        // (small craters at three sizes, each thinned by its own slow noise so no two stretches look alike; the finest only close by)
+        if (dOn > 0.0) { vec4 d1 = pocks(vO * dk), d2 = pocks(vO.zxy * dk * 0.23 + vec3(0.37, 0.11, 0.6)), d3 = pocks(vO.yzx * dk * 2.9 + vec3(0.61, 0.27, 0.05));
+          float w1 = 0.3 + 0.7 * smoothstep(0.35, 0.65, n3(vO * 9.0 + 4.0)), w2 = 0.25 + 0.75 * smoothstep(0.4, 0.7, n3(vO * 3.7 + 11.0)), w3 = (0.3 + 0.7 * smoothstep(0.35, 0.7, n3(vO * 23.0 + 7.0))) * (1.0 - smoothstep(250.0, 800.0, length(vP - cameraPosition)));
+          vec3 go = d1.xyz * w1 * 0.8 + d2.xyz * w2 * 0.75 + d3.xyz * w3 * 0.7, gw = vAx * go.x + vAy * go.y + vAz * go.z; gw -= n * dot(gw, n);
+          bn = normalize(bn - gw * 0.85 * dOn); alb *= (1.0 + (d1.w - 0.5) * 0.5 * w1) * (1.0 + (d2.w - 0.5) * 0.4 * w2) * (1.0 + (d3.w - 0.5) * 0.4 * w3) * (0.92 + 0.16 * n3(vO * 5.0 + 2.0)); }
         float d = max(dot(bn, L), 0.0); float term = smoothstep(-0.07, 0.05, dot(n, L));
         float peaks = smoothstep(0.62, 0.7, h) * smoothstep(-0.12, -0.02, dot(n, L)) * (1.0 - term);
         vec3 col = vec3(1.0, 0.97, 0.92) * alb * (1.35 * pow(d, 0.85) * term + 0.9 * peaks) + vec3(0.035, 0.04, 0.055) * alb * earth * 10.0;
@@ -192,6 +198,46 @@ function orbitDust() {
   orbitTex = canvasTex(S, S, (g) => { const im = g.createImageData(S, S); for (let q = 0; q < S * S; q++) { const hh = src[q * 4] / 255, a = src[q * 4 + 1] / 255, v = clamp(150 + (hh - 0.5) * 300 + (a - 0.5) * 240, 40, 255); im.data[q * 4] = v; im.data[q * 4 + 1] = v * 0.985; im.data[q * 4 + 2] = v * 0.96; im.data[q * 4 + 3] = 255; } g.putImageData(im, 0, 0); });
   orbitTex.wrapS = orbitTex.wrapT = THREE.RepeatWrapping; orbitTex.anisotropy = 8;
   return orbitTex;
+}
+
+// The Moon from orbit, as the photographs show it (AS11-44-6642): wide dark plains and paler uplands, craters of
+// every size (few big, many small, thinner on the plains), each with its sunward wall lit and its floor in shade,
+// and no pattern the eye can catch. The crater tile is laid on four times, at four sizes and four turns, each
+// layer thinned by its own slow noise and the whole ground pulled about a little so that no row lines up.
+const OLD_ORBIT = new URLSearchParams(location.search).has('oldorbit');
+function orbitLook(mat, seed = 1) {
+  mat.map = orbitDust();   // (kept for whoever reaches for it; the picture below is what is drawn)
+  const U = { tCr: { value: craterTile() }, oSeed: { value: (seed % 97) * 0.731 } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOP; varying vec3 vGx; varying vec3 vGz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position.xz; vGx = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vGz = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D tCr; uniform float oSeed; varying vec2 vOP; varying vec3 vGx; varying vec3 vGz;
+      float oH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)) + oSeed) * 43758.5453); }
+      float oN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oH(i), oH(i + vec2(1.0, 0.0)), f.x), mix(oH(i + vec2(0.0, 1.0)), oH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float oF(vec2 p){ return oN(p) * 0.55 + oN(p * 2.13 + 7.1) * 0.3 + oN(p * 4.7 + 3.3) * 0.15; }
+      // one laying of the tile: xy the slope of the ground (in the ground's own x and z), z its brightness about 0, w its height about 0
+      vec4 oL(vec2 p, float size, vec2 cs, vec2 off){ vec2 q = vec2(cs.x * p.x - cs.y * p.y, cs.y * p.x + cs.x * p.y) / size + off; vec4 t = texture2D(tCr, q);
+        vec2 g = (t.ba - 0.5) * 2.0; return vec4(cs.x * g.x + cs.y * g.y, -cs.y * g.x + cs.x * g.y, t.g - 0.5, t.r - 0.5); }
+      vec2 oS; float oA;
+      void orbitMoon(){
+        vec2 p = vOP + (vec2(oN(vOP / 310.0 + 3.0), oN(vOP / 310.0 + 9.0)) - 0.5) * 120.0;                       // pulled about, so nothing lines up
+        float mare = smoothstep(0.42, 0.6, oF(vOP / 1150.0 + 1.7));                                                 // 1 on the dark plains
+        float d = length(vViewPosition);
+        vec4 a = oL(p, 1870.0, vec2(0.921, 0.390), vec2(0.13, 0.57)), b = oL(p, 690.0, vec2(-0.438, 0.899), vec2(0.71, 0.23));
+        vec4 c = oL(p, 251.0, vec2(0.669, -0.743), vec2(0.37, 0.91)), e = oL(p, 93.0, vec2(0.105, 0.995), vec2(0.5, 0.1));
+        float wa = 0.9, wb = (0.35 + 0.65 * smoothstep(0.35, 0.65, oN(p / 900.0 + 21.0))) * mix(1.0, 0.5, mare);
+        float wc = (0.3 + 0.7 * smoothstep(0.35, 0.65, oN(p / 420.0 + 40.0))) * mix(1.0, 0.45, mare) * (1.0 - smoothstep(900.0, 2200.0, d));
+        float we = (0.3 + 0.7 * smoothstep(0.35, 0.7, oN(p / 170.0 + 60.0))) * mix(1.0, 0.5, mare) * (1.0 - smoothstep(300.0, 900.0, d));
+        oS = a.xy * wa * 1.5 + b.xy * wb * 1.2 + c.xy * wc * 1.35 + e.xy * we * 1.1;
+        float rays = a.z * wa * 0.9 + b.z * wb * 1.1 + c.z * wc * 1.3 + e.z * we * 1.1, deep = a.w * wa + b.w * wb * 0.6 + c.w * wc * 0.6 + e.w * we * 0.4;
+        oA = (0.6 + rays * 0.9 + deep * 0.35) * mix(1.16, 0.8, mare) * (0.9 + 0.2 * oF(vOP / 240.0 + 11.0));
+      }`)
+      .replace('#include <map_fragment>', 'orbitMoon(); diffuseColor.rgb *= clamp(oA, 0.12, 1.15) * vec3(1.0, 0.985, 0.96);')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal - (vGx * oS.x + vGz * oS.y) * 0.9);');
+  };
+  mat.customProgramCacheKey = () => 'orbitMoon';
 }
 
 // A lunar mountain (like the massifs round Taurus-Littrow): a broad rounded mass with lobes and
@@ -265,7 +311,8 @@ export function moonGround(opts = {}) {
   const uvK = orbit ? 210 : 4; const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / uvK; uv[i * 2 + 1] = p.getZ(i) / uvK; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const mat = new THREE.MeshStandardMaterial({ map: dust, vertexColors: true, roughness: 1, metalness: 0 });
-  if (orbit) { mat.map = orbitDust(); mat.bumpMap = mat.map; mat.bumpScale = 9; }
+  if (orbit && OLD_ORBIT) { mat.map = orbitDust(); mat.bumpMap = mat.map; mat.bumpScale = 9; }
+  else if (orbit) orbitLook(mat, seed);
   const ground = new THREE.Mesh(g, mat);
   // rocks scattered about, and the boulders named by the chapter, in one mesh
   const rk = [];
