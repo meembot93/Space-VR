@@ -143,7 +143,7 @@ export default class A11Home extends Chapter3 {
     const r1 = this.raft1 = raft(), r2 = this.raft2 = raft(); g.add(r1, r2); r1.visible = r2.visible = false;
     const R1 = { x: CX + hx * 3.42, z: CZ + hz * 3.42, yaw: Math.atan2(hz, -hx) }, R2 = { x: CX + 6.3, z: CZ - 1.4, yaw: 0.5 };
     const PICK = this.pick = V(R1.x + hx * 1.75, 0, R1.z + hz * 1.75);                 // where the net comes down, beside the crew's raft
-    const HYAW = -1.92, HOVER = 10.6;                                                   // the helicopter's heading in the hover (its open door toward you), its wheels' height
+    const HYAW = -1.92, HOVER = 8.4;                                                   // the helicopter's heading in the hover (its open door toward you), its wheels' height
     const hov = V(1.66, 0, -0.12).applyAxisAngle(V(0, 1, 0), HYAW), HP = V(PICK.x - hov.x, HOVER, PICK.z - hov.z);
     // the swimmers: one sitting on the collar by the hatch, one in each raft (each his own build and suit shade)
     const seatOn = (P, h) => { sit(P); P.seatH = h; return P; };
@@ -162,8 +162,8 @@ export default class A11Home extends Chapter3 {
         sea_.update?.(t);
         // descending: from 58 m up, far ahead of you, down a long slant to the water (so the whole fall is in view)
         this.dK = s.chutes ? clamp01((this.dK || 0) + dt * this.F / 26) : 0;
-        const down = this.dK >= 1, bx = lerp(-13, CX, this.dK), bz = lerp(-64, CZ, this.dK);
-        if (!down) { cm.position.set(bx, lerp(58, 0.2, this.dK), bz); cm.rotation.set(0, YAW, 0); }
+        const down = this.dK >= 1, bx = lerp(-10, CX, this.dK), bz = lerp(-105, CZ, this.dK);
+        if (!down) { cm.position.set(bx, lerp(50, 0.2, this.dK), bz); cm.rotation.set(0, YAW, 0); }
         else afloat(cm, S, CX, CZ, { yaw: YAW, sink: 0.32, len: 3.4, wid: 3.4, k: 0.55 });            // afloat: it rides the swell
         if (down && !this.splashed) { this.splashed = true; this.spT = 0; wave(this.G, cm.position, 0.5); sea_.splash?.(CX, CZ, 1.25); }
         if (this.spT != null) this.spT += dt;
@@ -334,15 +334,15 @@ export default class A11Home extends Chapter3 {
     await this.go(D, 'sea', yawTo(350), 0.8, { x: 0, z: 0 });
     s.guide = [-2, 3, -4];
     s.chutes = 1;
-    this.guideTo(V(-3, 30, -16), 2, 5);
+    this.guideTo(V(-8, 22, -70), 2, 5);
     await D.say('ch29_05');
     await D.until(() => this.dK >= 1 || fast, 20);
     s.guide = [2.5, 2.6, -5];
     await D.wait(fast ? 0.5 : 5);
     // the recovery, a little later and nearer: the collar on, the swimmers' rafts, Helicopter 66 lifting the first man out
     await G.ui.fadeOut(0.8); D.check();
-    s.rec = 1; this.recT = 0; G.world.center = { x: 1.6, z: -6.4 }; G.events.emit('placePlayers', { x: 1.6, z: -6.4, yaw: yawTo(352) });
-    s.guide = [5.2, 2.2, -10.5]; rumble(G, 14, 0.12);
+    s.rec = 1; this.recT = 0; G.world.center = { x: 3.2, z: 0.5 }; G.events.emit('placePlayers', { x: 3.2, z: 0.5, yaw: yawTo(345) });
+    s.guide = [6.4, 2.2, -5.5]; rumble(G, 14, 0.12);
     await G.ui.fadeIn(1.1); D.check();
     this.guideTo(V(this.pick.x, 9, this.pick.z), 4, 8);
     await D.until(() => this.recT > 15 || fast, 18);

@@ -77,7 +77,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   const techHome = V(-1.15, 0, 0.9);
   W.tech = person(g, 'pad_worker', techHome.clone(), 1.0); W.tech.look = V(0, 1.4, 1.5);
   const helmet = gem ? M.helmet_gemini : M.helmet_apollo;
-  W.crew = crew.map((m, i) => { const [x, z] = HOMES[i]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
+  W.crew = crew.map((m, i) => { const [x, z] = HOMES[Math.max(0, c.order.filter((j) => j < crew.length).indexOf(i))];   // (they wait in boarding order, so nobody walks through the man beside him) const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
     P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[(seats || c.seats)[i] ?? i]; P.k = 0; return P; });
   // crew who boarded before you came up: already strapped into their couches (aboard: [[model, couch], ...])
   // (laid in exactly as a boarder ends up: on their back, hips on the couch, head toward the hatch wall, hands on the armrests)
