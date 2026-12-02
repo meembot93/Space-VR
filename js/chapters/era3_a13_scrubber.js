@@ -72,9 +72,9 @@ export default class A13Scrubber extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.25);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
-    this.swiA = person(C.group, 'swigert', V(-0.25, 0.0, 0.25), 0.3);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.25);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
+    this.swiA = person(C.group, 'swigert', V(-0.25, 0.0, 0.25), Math.PI - 0.3);
     this.people.push(this.lovA, this.haiA, this.swiA);
     // the CO2 gauge and its warning light, on the front panel by the right window
     this.gTex = canvasTex(128, 128, (c, w, h) => drawGauge(c, w, h, 0));
