@@ -17,6 +17,7 @@ import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
 import { envMap, flameMesh, cabinRumble, clank, hiss, staticBurst, quindar, beep } from '../era3/fx.js';
 import { spaceSun, moonGlobe, moonGround } from '../era3/worlds.js';
+import { dockedStack, eagle, dockMount, eagleFromDrogue } from '../era3/dock.js';
 import { glowSprite } from '../wow/fx.js';
 import { holdProp } from '../people.js';
 import { canvasTex, damp, lerp } from '../util.js';
@@ -27,7 +28,7 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
-const LM_TOP_DECK = 2.62, LM_K = 0.82;
+const _q = new THREE.Quaternion(), _e = new THREE.Euler();
 
 // The corona: a soft white glow with long, uneven streamers, for behind the black Moon
 function coronaTex() {
@@ -47,20 +48,12 @@ function coronaTex() {
   });
 }
 
-// Eagle: descent stage, ascent stage on top, legs out (its own origin at the bottom of the descent stage)
-function eagle(env) {
-  const lm = new THREE.Group(); lm.add(copy(M.lm_descent, env, 1.0)); const as = copy(M.lm_ascent, env, 1.0); as.position.y = LM_TOP_DECK; lm.add(as);
-  lm.userData.top = LM_TOP_DECK + (M.lm_ascent?.size.y || 4.2);
-  return lm;
-}
-// Columbia with Eagle docked on its nose: the stack's middle near the origin, the CM's nose along +y
+// Columbia with Eagle docked on its nose, ring to drogue with no gap (js/era3/dock.js joins them, for every chapter):
+// Columbia's heat shield at the origin, its nose and Eagle along +y, the big engine's flame at the other end
 function stack(env) {
-  const g = new THREE.Group();
-  const cm = copy(M.apollo_csm, env, 1.1); g.add(cm);
-  const nose = new THREE.Box3().setFromObject(cm).max.y;
-  const lm = eagle(env); lm.scale.setScalar(LM_K); lm.rotation.x = Math.PI; lm.position.y = nose + 0.2 + lm.userData.top * LM_K; g.add(lm);
-  const sps = flameMesh(5, 0.8, 'hyper'); sps.position.y = new THREE.Box3().setFromObject(cm).min.y; g.add(sps); sps.userData.set(0, 0);
-  g.userData = { cm, lm, sps, nose };
+  const S = dockedStack(M, env), g = S.group;
+  const sps = flameMesh(5, 0.8, 'hyper'); sps.position.y = S.smBottom; g.add(sps); sps.userData.set(0, 0);
+  g.userData = { cm: S.csm, lm: S.lm, sps, nose: S.nose };
   return g;
 }
 
@@ -171,16 +164,23 @@ export default class A11Orbit extends Chapter3 {
   // ---------- 3. In orbit: craters sliding by ----------
   buildOrbit() {
     const g = new THREE.Group();
-    const moon = this.moonO = orbitGround(31); g.add(moon);
-    const st = this.stackO = stack(envMap('moon')); st.rotation.set(0.1, 0.2, -Math.PI / 2); st.position.set(-1.0, 1.0, -13); g.add(st);
+    // (the ship flies nose first, engine bell back the way it came, seen three-quarters on from behind; the ground is
+    // turned so the craters slide back along the ship's own line, not across it)
+    const YAW = 0.72;
+    const moon = this.moonO = orbitGround(31); { const h = new THREE.Group(); h.rotation.y = YAW - Math.PI / 2; h.add(moon); g.add(h); }
+    const st = this.stackO = stack(envMap('moon')); st.rotation.set(0.1, YAW, -Math.PI / 2); st.position.set(0.5, 1.0, -14); g.add(st);
     this.sunO = spaceSun(60); g.add(this.sunO);
     this.addScene('orbit', { group: g, bounds: 0.4, amb: 0, fogFar: 9000, airless: true,
       enter: () => { this.G.sky.set(200, -60); },
       update: (dt, t) => {
         moon.userData.slide(dt * this.F);
-        const sd = V(-0.95, 0.16, 0.25).normalize(); this.sunO.position.copy(sd).multiplyScalar(1400).add(EYE);
-        this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(st.position); this.key.intensity = 2.0;
-        st.rotation.y = 0.2 + Math.sin(t * 0.05) * 0.05;
+        // the Sun over your right shoulder, 19 degrees up: it lights the flank of the ship you are looking at (it was on the far
+        // side, and the ship a dark shape) and the ground twice as brightly, the craters still full of shadow; the Moon's own
+        // glare fills the ship's underside
+        const sd = V(0.5, 0.33, 0.8).normalize(); this.sunO.position.copy(sd).multiplyScalar(1400).add(EYE);
+        this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(st.position); this.key.intensity = 2.2;
+        this.bounce.position.set(st.position.x, -60, st.position.z); this.bounce.target.position.copy(st.position); this.bounce.intensity = 0.7;
+        st.rotation.y = YAW + Math.sin(t * 0.05) * 0.04;
       } });
   }
 
@@ -212,13 +212,18 @@ export default class A11Orbit extends Chapter3 {
     const moon = this.moonU = orbitGround(47); g.add(moon);
     // Columbia just beside you, nose towards Eagle
     const csm = this.csmU = copy(M.apollo_csm, envMap('moon'), 1.1); csm.rotation.set(0, 0, -Math.PI / 2 - 0.1); csm.position.set(-4.5, 0.4, -4.5); csm.rotation.y = 0.5; g.add(csm);
-    // Eagle, out in front, turning slowly
-    const lm = this.eagleU = eagle(envMap('moon')); const piv = this.eaglePiv = new THREE.Group(); lm.position.y = -LM_TOP_DECK; piv.add(lm); piv.position.set(2, 2.4, -24); g.add(piv);
+    // Eagle starts ON Columbia's nose, ring to drogue; then backs straight off, swings upright out in front and turns slowly.
+    // (the pivot is the middle of Eagle's drogue: at the mount on Columbia's nose, it is docked)
+    const lm = this.eagleU = eagleFromDrogue(eagle(M, envMap('moon'))); const piv = this.eaglePiv = new THREE.Group(); piv.add(lm); g.add(piv);
+    const mount = dockMount(M, csm); csm.updateWorldMatrix(true, true);
+    this.dockP = mount.getWorldPosition(new THREE.Vector3()); this.dockQ = mount.getWorldQuaternion(new THREE.Quaternion()); this.noseU = V(0, 1, 0).applyQuaternion(csm.quaternion);
+    const mid = new THREE.Object3D(); mid.position.y = -lm.userData.drogue.y * 0.5; piv.add(mid);
     // a soft glow at each footpad, to show the legs checked (the model's four pads are fore, aft, left and right)
     const b = new THREE.Box3().setFromObject(lm), rx = (b.max.x - b.min.x) * 0.46, rz = (b.max.z - b.min.z) * 0.46, fy = b.min.y + 0.2;
     this.pads = [[rx, 0], [-rx, 0], [0, rz], [0, -rz]].map(([x, z]) => { const sp = glowSprite(0x9adcff, 1.6, 0); sp.position.set(x, fy, z); piv.add(sp); return sp; });
-    this.eagleIt = this.touchable('eagle', piv, { hint: 'Point at Eagle, so Mike can check its four legs', deskHint: 'Click on Eagle to check its legs', r: 4.5, grab: false });
+    this.eagleIt = this.touchable('eagle', mid, { hint: 'Point at Eagle, so Mike can check its four legs', deskHint: 'Click on Eagle to check its legs', r: 4.5, grab: false });
     this.sunU = spaceSun(60); g.add(this.sunU);
+    this.poseEagle(0, 0);
     this.addScene('undock', { group: g, bounds: 0.4, amb: 0, fogFar: 9000, airless: true,
       enter: () => { this.G.sky.set(200, -60); },
       update: (dt, t) => {
@@ -228,11 +233,19 @@ export default class A11Orbit extends Chapter3 {
         this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(piv.position); this.key.intensity = 2.2;
         // undocked: Eagle drifts out and pirouettes, slow and steady
         this.udK = clamp01((this.udK || 0) + (s.undock ? dt * this.F / 10 : 0));
-        piv.position.set(2 - 1.5 * ease(this.udK), 2.4 - ease(this.udK) * 1.5, lerp(-8, -17, ease(this.udK)));
-        this.spin = (this.spin || 0) + (s.undock ? dt * this.F * 0.12 : 0); piv.rotation.set(0.08, this.spin, 0.05);
+        this.spin = (this.spin || 0) + (s.undock && this.udK > 0.5 ? dt * this.F * 0.12 * ease((this.udK - 0.5) / 0.2) : 0);
+        this.poseEagle(this.udK, this.spin);
         this.legK = damp(this.legK || 0, s.legs ? 1 : 0, 2, dt);
         this.pads.forEach((p, i) => { p.material.opacity = this.legK * (0.5 + 0.3 * Math.sin(t * 4 + i)); });
       } });
+  }
+
+  // Eagle's place while undocking: k 0 docked on Columbia's nose; it backs straight off along the nose, then swings
+  // out in front of you and stands upright, turning (spin)
+  poseEagle(k, spin) {
+    const piv = this.eaglePiv, go = ease((k - 0.12) / 0.88);
+    piv.position.copy(this.dockP).addScaledVector(this.noseU, 5 * ease(k / 0.4)).lerp(V(0.5, 4.0, -17), go);
+    piv.quaternion.copy(this.dockQ).slerp(_q.setFromEuler(_e.set(0.08, spin, 0.05)), ease((k - 0.15) / 0.55));
   }
 
   beds() { return [
@@ -267,7 +280,7 @@ export default class A11Orbit extends Chapter3 {
     await D.wait(fast ? 0.3 : 1.2);
     // 3. Craters below
     await this.go(D, 'orbit', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-3, 2.6, -6];
+    s.guide = [-3.4, 4.0, -6];   // (Astra above the ship, not in front of it)
     await D.say('ch25_05');
     await D.wait(fast ? 0.5 : 3);
     // 4. The next day: into Eagle
