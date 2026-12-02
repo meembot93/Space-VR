@@ -147,7 +147,7 @@ export default class A11Moonwalk extends Chapter3 {
     this.seis = copy(M.seismometer, env, 1.0); this.seis.position.copy(SEIS).setY(HM(SEIS.x, SEIS.z)); this.seis.rotation.set(0, 0.3, 0); this.seis.visible = false; g.add(this.seis);
     this.lrrr = copy(M.laser_reflector, env, 1.0); this.lrrr.position.copy(LRRR).setY(HM(LRRR.x, LRRR.z)); this.lrrr.rotation.set(0, -0.2, 0); this.lrrr.visible = false; g.add(this.lrrr);
     this.swc = copy(MW.swc, env, 1.0); this.swc.position.copy(SWC).setY(HM(SWC.x, SWC.z)); this.swc.rotation.set(0, Math.PI / 2, 0); this.swc.visible = false; g.add(this.swc);   // (its foil faces the Sun)
-    this.packet = copy(MW.moon_packet, env, 0.8); this.packet.position.copy(PACKET).setY(HM(PACKET.x, PACKET.z)); this.packet.rotation.set(0, 2.4, 0); this.packet.visible = false; g.add(this.packet);
+    this.packet = copy(MW.moon_packet, env, 1.5); this.packet.position.copy(PACKET).setY(HM(PACKET.x, PACKET.z)); this.packet.rotation.set(0, 2.4, 0); this.packet.visible = false; g.add(this.packet);
     // the laser from Earth: a thin green beam, and the pulse's dot travelling up and back
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0x40ff60, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     g.add(this.beam); this.pulse = glowSprite(0x60ff80, 1.2, 0); g.add(this.pulse);
@@ -157,7 +157,7 @@ export default class A11Moonwalk extends Chapter3 {
     const SC = V(46.6, 0, -0.3);
     this.scoop = copy(MW.moon_scoop, env, 1.0); this.scoop.position.set(SC.x, HM(SC.x, SC.z) + 0.42, SC.z); this.scoop.rotation.set(1.25, 0.6, 0); g.add(this.scoop);
     { const tg = copy(MW.moon_tongs, env, 1.0); tg.position.set(SC.x + 0.45, HM(SC.x + 0.45, SC.z + 0.3) + 0.03, SC.z + 0.3); tg.rotation.set(0, 1.1, 0); g.add(tg);
-      const bx = copy(MW.rock_box, env, 1.0); bx.position.set(SC.x + 0.2, HM(SC.x + 0.2, SC.z - 0.7), SC.z - 0.7); bx.rotation.set(0, -0.5, 0); g.add(bx); this.rockBox = bx; MG.shade?.add(tg, bx); }
+      const bx = copy(MW.rock_box, env, 1.0); bx.position.set(SC.x + 0.2, HM(SC.x + 0.2, SC.z - 0.7), SC.z - 0.7); bx.rotation.set(0, -0.5, 0); g.add(bx); this.rockBox = bx; this.tongs = tg; MG.shade?.add(tg, bx); }
     this.scoopIt = this.touchable('scoop', this.scoop, { hint: 'Grab the scoop by your feet and pick up a Moon rock', deskHint: 'Click the scoop on the ground', r: 0.35 });
     this.scoopGlow = glowSprite(0xffe0a0, 0.5, 0); this.scoopGlow.position.copy(this.scoop.position).add(V(0, 0.1, 0)); g.add(this.scoopGlow);
     // the Sun, low in the east, and the Earth, small and blue, high in the black sky
@@ -406,6 +406,7 @@ export default class A11Moonwalk extends Chapter3 {
     MG.prints?.clear(); this.hero.visible = false; wN.off(); wB.off(); N.look = B.look = null; N._cl = B._cl = null; N.ik = {}; B.ik = {};
     MG.shade?.focus(0, 7, { half: 14, behind: 34, ahead: 12, tall: 8 });
     const eye = (P) => P.g.position.clone().add(V(0, 1.6, 0));
+    this.scoop.visible = this.tongs.visible = this.rockBox.visible = !D.kids;      // (the rock tools are for Adults, who use them)
     const still = (W, secs = 14) => D.until(() => !W.busy || fast, secs);
     const earth = () => this.SP.earth.position.clone();
     // 1. The hatch opens: Neil backs out feet first, down onto the top of the ladder, and pulls the ring
@@ -477,7 +478,7 @@ export default class A11Moonwalk extends Chapter3 {
     s.hop = 0; N.look = null;
     // 4. The flag: both of them at the pole, working it into the ground
     const pole = (h) => () => _t.set(FLAG.x, this.flag.position.y + h, FLAG.z);
-    wB.goTo(FLAG.x + 0.2, FLAG.z + 0.7, { gait: 'lope', face: Math.PI + 0.28 }); wN.goTo(FLAG.x - 0.62, FLAG.z + 0.1, { gait: 'lope', face: 1.45 });
+    wB.goTo(FLAG.x + 0.15, FLAG.z - 0.66, { gait: 'lope', face: -0.22 }); wN.goTo(FLAG.x - 0.62, FLAG.z + 0.1, { gait: 'lope', face: 1.45 });
     this.guideTo(V(FLAG.x, HM(FLAG.x, FLAG.z) + 2.3, FLAG.z), 0.4, 0.9);
     const l12 = D.sayAsync('ch27_12'); this.hook('a11_eva_flag');
     await D.until(() => (!wN.busy && !wB.busy) || fast, 9);
@@ -515,7 +516,7 @@ export default class A11Moonwalk extends Chapter3 {
     B.ik.RightHand = { to: () => B.inner.localToWorld(_t.set(-0.2, 1.62, 0.16)), k: 1, ease: 3 };   // Buzz's salute
     await l15; await D.wait(fast ? 0.2 : 1.2); delete B.ik.RightHand;
     // 5. The experiments, with Eagle behind them (the Sun at your back)
-    s.exp = 1; wB.place(SEIS.x - 1.25, SEIS.z + 0.35, 1.5); wN.place(LRRR.x - 0.3, LRRR.z - 1.5, 0.3); N.look = this.lrrr.position.clone(); B.look = this.seis.position.clone().add(V(0, 0.3, 0));
+    s.exp = 1; wB.place(SEIS.x - 1.25, SEIS.z + 0.35, 1.5); wN.place(LRRR.x - 0.8, LRRR.z + 0.9, 2.41); N.look = this.lrrr.position.clone(); B.look = this.seis.position.clone().add(V(0, 0.3, 0));
     await this.go(D, 'site', yawTo(308), 0.6, { x: 7.4, z: 15.4 });
     this.guideTo(this.seis, 0.9, 0.2);
     wB.goTo(SEIS.x - 0.2, SEIS.z + 1.3, { gait: 'walk', face: Math.PI }); this.aimCamera(N, true);

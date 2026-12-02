@@ -100,14 +100,14 @@ void main(){
   vec3 c0 = tile(tCrat, p, 6.1, vec2(0.588, 0.809), vec2(0.21, 0.63), 2.4), c1 = tile(tCrat, p, 27.0, vec2(0.956, -0.292), vec2(0.5, 0.2), 2.4);
   vec3 c2 = tile(tCrat, p, 113.0, vec2(0.259, 0.966), vec2(0.13, 0.71), 2.4), c3 = tile(tCrat, p, 470.0, vec2(-0.743, 0.669), vec2(0.4, 0.9), 2.4);
   float w1 = smoothstep(7.0, 28.0, dist), w2 = smoothstep(28.0, 90.0, dist) * (0.45 + 1.1 * m.w), w3 = smoothstep(90.0, 300.0, dist);
-  vec2 s = m.xy + f1.xy * 0.5 + f2.xy * 0.32 + c0.xy * 0.16 + c1.xy * 0.85 * w1 + c2.xy * w2 + c3.xy * 0.8 * w3;
+  vec2 s = m.xy + f1.xy * 0.5 + f2.xy * 0.24 + c0.xy * 0.11 + c1.xy * 0.85 * w1 + c2.xy * w2 + c3.xy * 0.8 * w3;
   float alb = (0.86 + 0.28 * m.w) * (0.72 + 0.56 * f1.z) * (0.8 + 0.4 * f2.z) * (0.95 + 0.1 * c0.z) * mix(1.0, 0.7 + 0.6 * c1.z, w1) * mix(1.0, 0.7 + 0.6 * c2.z, w2) * mix(1.0, 0.75 + 0.5 * c3.z, w3);
   float lit = m.z * castShadow(vW), a = 1.0;
   #ifdef PRINT
   // a boot's print: its own grooves and lip, pressed smooth, and the low Sun throwing each rib's shadow across the next groove
   vec4 b = texture2D(tBoot, vUv); a = b.a * vAge;
   vec2 g = (b.rg - 0.5) * 4.0; vec2 gs = vTx.xz * g.x - vTz.xz * g.y;
-  s = mix(s, m.xy + (f1.xy * 0.5 + c0.xy * 0.16) * 0.25, b.a) + gs * b.a;
+  s = mix(s, m.xy + (f1.xy * 0.5 + c0.xy * 0.11) * 0.25, b.a) + gs * b.a;
   float tanE = sunL.y / max(length(sunL.xz), 0.001); vec2 sd = normalize(vec2(dot(sunL, vTx), dot(sunL, vTz)));
   float h0 = bootH(vUv), dark = 0.0;
   for (int i = 1; i <= 6; i++) { float t = float(i) * 0.0065; float hs = bootH(vUv + vec2(sd.x / ${BOOT_W.toFixed(3)}, sd.y / ${BOOT_L.toFixed(3)}) * t); dark = max(dark, (hs - h0 - t * tanE) / 0.0012); }
@@ -126,6 +126,8 @@ void main(){
   // a point up on a rock is in shadow if the ground a little toward the Sun's foot of it is (near enough)
   float cot = length(sunL.xz) / max(sunL.y, 0.05); vec2 q = vL.xz + normalize(sunL.xz) * max(vY, 0.0) * cot * 0.9;
   vec4 m = maps(q); float lit = mix(m.z, 1.0, smoothstep(0.02, 0.3, vY) * step(0.0, dot(n, sunL))) * castShadow(vW);
+  // (a rock down in the long shadow of a crater wall: the ground a step and a few steps toward the Sun is dark too)
+  vec2 sd2 = normalize(sunL.xz); lit *= smoothstep(0.05, 0.6, max(maps(q + sd2 * 1.3).z, maps(q + sd2 * 3.2).z));
   float mu0 = max(dot(n, sunL), 0.0);
   vec3 c = vC * (sunI / 3.0) * (mu0 * 1.5 * lit + 0.05 + 0.16 * max(-n.y * 0.6 + 0.4, 0.0) * (0.4 + 0.6 * lit));   // sunlit faces; the bright ground lights its underside a little
   gl_FragColor = vec4(c, 1.0);
