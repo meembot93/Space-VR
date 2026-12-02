@@ -45,6 +45,8 @@ export function seaKing({ lod = true } = {}) {
   if (!body) return { group, set() {}, hoist: (out) => group.getWorldPosition(out), ok: false };
   if (!glassM) glassM = new THREE.MeshStandardMaterial({ color: 0x2a3a40, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.4, depthWrite: false, side: THREE.DoubleSide });
   if (!discT) { discT = discTex(true); tailT = discTex(false); }
+  // (seen from below against a bright sky its shaded belly would go black: the sea's own light fills it in)
+  for (const m of [body.material, far?.material]) if (m && !m.userData.fill) { m.userData.fill = true; m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.3; m.roughness = 0.6; }
   const near = new THREE.Group(); near.add(body); glass.material = glassM; glass.renderOrder = 2; near.add(glass);
   const head = new THREE.Group(); head.position.copy(SK.mast); head.add(hub, blades); near.add(head);
   const tailG = new THREE.Group(); tailG.position.copy(SK.tail); tailG.add(tail); near.add(tailG);
