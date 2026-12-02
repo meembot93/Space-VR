@@ -97,6 +97,9 @@ export default class A11TLC extends Chapter3 {
         this.dockK = clamp01((this.dockK || 0) + (s.dock ? dt * this.F / 1.5 : 0));
         this.pullK = clamp01((this.pullK || 0) + (s.pull ? dt * this.F / 14 : 0));
         if (!s.dock) this.placeCsm(this.sepK, 0); else this.placeCsm(1, this.dockK);
+        // (Columbia's turn-around used to happen 30 to 47 degrees off to your right, 18 m up the stack: it goes less far now, and
+        // the spent stage drifts back a little as it leaves, so the turn and the docking happen in front of you)
+        st.position.x = -26 - 5 * ease(this.sepK / 0.5);
         // each panel swings OUT about its hinge at the bottom edge (never through the lander), then is sprung away and drifts off behind
         this.panels.forEach((h, i) => { const k = this.openK, away = clamp01((k - 0.55) / 0.45), a = h.userData.a;
           h.rotation.set(ease(k / 0.6) * 0.8 + away * 0.5, a, 0, 'YXZ');
@@ -110,10 +113,10 @@ export default class A11TLC extends Chapter3 {
   // Columbia's place: k 0..1 the separation and turn; d 0..1 the docking (back down onto Eagle's top)
   placeCsm(k, d) {
     const csm = this.csmS, upK = ease(k / 0.45), turnK = ease((k - 0.45) / 0.55);
-    const outY = CSM0 + 18 * upK;
+    const outY = CSM0 + 12 * upK;
     csm.rotation.set(0, 0, Math.PI * turnK);
     // flipped, the nose points down at Eagle; docked, its ring sits on Eagle's drogue (this.dockY, from js/era3/dock.js)
-    const hold = lerp(outY, this.dockY + 14, turnK);
+    const hold = lerp(outY, this.dockY + 11, turnK);
     csm.position.set(0, lerp(hold, this.dockY, ease(d)), 0);
   }
 
@@ -166,8 +169,8 @@ export default class A11TLC extends Chapter3 {
   // turning slowly about their long axis so the Sun warms every side in turn; the Earth already small, and shrinking.
   buildCruise() {
     const g = new THREE.Group();
-    const SP = this.SPc = earthSpace(this.G, { earthR: 30, cities: false, air: 1.03 }); SP.low = false;
-    const EARTH = V(-0.85, -0.13, -0.5).normalize(), SUN = V(-0.15, 0.5, 0.85).normalize(), NOSE = V(0.86, 0.16, 0.44).normalize();
+    const SP = this.SPc = earthSpace(this.G, { earthR: 30, cities: false, air: 1.03, gain: 1.4 }); SP.low = false;
+    const EARTH = V(-0.62, -0.1, -0.78).normalize(), SUN = V(-0.5, 0.45, 0.74).normalize(), NOSE = V(0.82, 0.14, 0.55).normalize();   // (the Earth low on the left beyond the engine bell, two-thirds lit)
     this.sunCr = spaceSun(60); g.add(this.sunCr);
     const S = this.cruise = dockedStack(M, envMap('space'));
     const hold = this.cruiseG = new THREE.Group(); hold.quaternion.setFromUnitVectors(V(0, 1, 0), NOSE); g.add(hold);
@@ -180,7 +183,7 @@ export default class A11TLC extends Chapter3 {
         // the Earth falls behind: 9 degrees across, down to 6
         SP.earth.position.copy(EARTH).multiplyScalar(lerp(380, 600, ease(T / 14))).add(EYE); SP.face(8, 18);
         this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.copy(hold.position); this.key.intensity = 2.4;
-        hold.position.set(0.3, 1.5, -17.5).addScaledVector(NOSE, -1.5 + Math.min(T, 30) * 0.2);
+        hold.position.set(-2.5, 1.4, -16.5).addScaledVector(NOSE, -1.5 + Math.min(T, 30) * 0.2);
         S.group.rotation.y = 0.9 + (this.s.ptc ? T : 0) * ROLL * 1.2;
       } });
   }

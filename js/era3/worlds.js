@@ -21,17 +21,18 @@ export const CITIES = [[55.7, 37.6], [59.9, 30.3], [51.5, -0.1], [48.9, 2.3], [5
 // ---------- The Earth from space ----------
 // A Space (js/wow/space.js) with city lights on the night side and a drifting cloud layer.
 // opts: { earthR (m), cities (true), clouds (true), air (1.014: how far out the shell of blue air stands, in radii;
-//         a little more, 1.03, keeps the blue edge alive when the whole Earth is only a few degrees across) }
+//         a little more, 1.03, keeps the blue edge alive when the whole Earth is only a few degrees across),
+//         gain (1: brightness; the far Earth out of a cabin window is a brilliant little marble, about 1.4) }
 // Every Earth a chapter makes is remembered, so the chapter can take them all away when it ends (one left
 // showing stayed in the sky of every later chapter: a second, dark Earth)
 let MADE = [];
 export function trackSpaces() { return (MADE = []); }
-export function earthSpace(G, { earthR = 400, cities = true, clouds = true, air = 1.014 } = {}) {
+export function earthSpace(G, { earthR = 400, cities = true, clouds = true, air = 1.014, gain = 1 } = {}) {
   const SP = new Space(G, { earthR }); MADE.push(SP);
   // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
   // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
   const T = earthMaps();
-  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 }, near: { value: 0 } };
+  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 }, near: { value: 0 }, gain: { value: gain } };
   const old = SP.ball.material;
   SP.ball.geometry.dispose(); SP.ball.geometry = new THREE.SphereGeometry(earthR, earthR >= 100 ? 192 : 96, earthR >= 100 ? 128 : 64);
   SP.ball.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: EARTH_VS, fragmentShader: EARTH_FS, fog: false }); old.dispose();
@@ -62,7 +63,7 @@ function earthMaps() {
 }
 const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
   void main(){ vUv = uv; vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy, near;
+const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy, near, gain;
   varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -95,7 +96,7 @@ const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun;
     vec3 haze = mix(vec3(0.28, 0.52, 1.0), vec3(0.62, 0.8, 1.0), rim);
     col = mix(col, haze * (0.2 + diff * 1.1), (pow(rim, 3.6) * 0.75 + pow(rim, 14.0) * 0.25) * smoothstep(-0.2, 0.15, nd));
     float band = smoothstep(-0.16, 0.0, nd) * (1.0 - smoothstep(0.0, 0.22, nd)); col += vec3(1.0, 0.4, 0.15) * band * 0.1 * (0.5 + c);
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col * gain, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;

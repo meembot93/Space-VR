@@ -174,8 +174,12 @@ export default class A11Orbit extends Chapter3 {
       enter: () => { this.G.sky.set(200, -60); },
       update: (dt, t) => {
         moon.userData.slide(dt * this.F);
-        const sd = V(-0.95, 0.16, 0.25).normalize(); this.sunO.position.copy(sd).multiplyScalar(1400).add(EYE);
-        this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(st.position); this.key.intensity = 2.0;
+        // the Sun over your right shoulder, 19 degrees up: it lights the flank of the ship you are looking at (it was on the far
+        // side, and the ship a dark shape) and the ground twice as brightly, the craters still full of shadow; the Moon's own
+        // glare fills the ship's underside
+        const sd = V(0.5, 0.33, 0.8).normalize(); this.sunO.position.copy(sd).multiplyScalar(1400).add(EYE);
+        this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(st.position); this.key.intensity = 2.2;
+        this.bounce.position.set(st.position.x, -60, st.position.z); this.bounce.target.position.copy(st.position); this.bounce.intensity = 0.7;
         st.rotation.y = YAW + Math.sin(t * 0.05) * 0.04;
       } });
   }
@@ -225,8 +229,9 @@ export default class A11Orbit extends Chapter3 {
       update: (dt, t) => {
         const s = this.s;
         moon.userData.slide(dt * this.F, 6);
-        const sd = V(0.85, 0.2, 0.5).normalize(); this.sunU.position.copy(sd).multiplyScalar(1400).add(EYE);
+        const sd = V(0.85, 0.3, 0.5).normalize(); this.sunU.position.copy(sd).multiplyScalar(1400).add(EYE);
         this.key.position.copy(sd).multiplyScalar(50); this.key.target.position.copy(piv.position); this.key.intensity = 2.2;
+        this.bounce.position.set(0, -60, -10); this.bounce.target.position.copy(piv.position); this.bounce.intensity = 0.6;   // the Moon's glare from below
         // undocked: Eagle drifts out and pirouettes, slow and steady
         this.udK = clamp01((this.udK || 0) + (s.undock ? dt * this.F / 10 : 0));
         this.spin = (this.spin || 0) + (s.undock && this.udK > 0.5 ? dt * this.F * 0.12 * ease((this.udK - 0.5) / 0.2) : 0);
