@@ -37,7 +37,7 @@ function addLOD(scene, low, size) {
 // { make() a fresh copy (shares meshes and materials), size, box } or null if it isn't there.
 export function loadE3(name) {
   if (!cache.has(name)) cache.set(name, retry(() => loader.loadAsync(DIR + name + '.glb'), 7, name).then(async (gltf) => {
-    const scene = gltf.scene; scene.updateMatrixWorld(true);
+    const scene = gltf.scene; scene.updateMatrixWorld(true); scene.userData.model = name;   // (copies know which model they are: wear() fits each helmet by it)
     scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; const m = o.material; if (m && m.isMeshStandardMaterial) { m.transparent = false; m.alphaTest = m.alphaTest || 0; m.depthWrite = true; } } });
     const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3());
     if (!new URLSearchParams(location.search).has('nolod') && (await LODS).includes(name)) { const low = await loader.loadAsync(DIR + 'lod/' + name + '.glb').catch(() => null); if (low) addLOD(scene, low.scene, size); }
