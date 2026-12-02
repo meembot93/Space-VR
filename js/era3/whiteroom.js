@@ -33,7 +33,7 @@ const EYE = 1.6;
 // where each cabin stands behind the room's south side (the same numbers as tools/blender/whiteroom.py):
 // cabin (x, y, z) → room (−x, −z + ty, tz − y)
 const CRAFT = {
-  apollo: { prof: [[1.95, 0.9], [1.95, 0.6], [1.6, -0.2], [1.0, -1.25], [0.55, -1.95], [0.42, -2.05]], ty: 0.92, tz: 5.3, th: 0.09, hatches: [[0, -0.2, 0.8, 0.9]], door: [0.86, 0.96], open: 1.95, order: [0, 2, 1], seats: [0, 2, 1] },
+  apollo: { prof: [[1.95, 0.9], [1.95, 0.6], [1.6, -0.2], [1.0, -1.25], [0.55, -1.95], [0.42, -2.05]], ty: 0.92, tz: 5.3, th: 0.09, hatches: [[0, -0.2, 0.8, 0.9]], door: [0.86, 0.96], open: 1.95, order: [0, 2, 1], seats: [0, 1, 2] },
   gemini: { prof: [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3]], ty: 0.6, tz: 4.4, th: 0.06, hatches: [[-27, -0.5, 0.62, 1.2], [27, -0.5, 0.62, 1.2]], door: [0.66, 1.24], open: 1.75, order: [0, 1], seats: [0, 1] },
 };
 const HOMES = [[-0.2, 0.5], [0.3, -0.2], [0.95, -0.65]];
