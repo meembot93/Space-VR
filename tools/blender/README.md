@@ -23,3 +23,4 @@ Outputs go to `out/` (not committed).
 - `giza.py`: Ch3's pyramids, temples, tombs and causeway (models/sets/giza.glb).
 - `egypt_village.py`: Ch3's priest's house you stand on and the seven houses round it (models/sets/egypt_village.glb).
   `?noset` shows Ch3's old code-built ones too.
+- `msob.py`: Apollo 11's walk out to the van (ch22 scene 'van'): the Manned Spacecraft Operations Building's entrance, lobby, canopy and ramp, the white Clark-Cortez transfer van (door open, seats inside), security cars, car park, road, lamps, rope lines, fence. Unlike the other sets its whole LIGHTING is baked in place (floodlights, warm doorway, lit offices), so the game shows it unlit: models/sets/msob.glb, loaded by `js/era3/msob.js`. `python3 -I tools/blender/msob.py preview <dir>` renders it from the player's spot without baking.
