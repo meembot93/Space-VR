@@ -22,11 +22,12 @@ import { loadAll, copy } from '../era3/craft.js';
 import { Puffs, envMap, hiss, clank, flashPop, applause, click, beep } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, chair, table, bed, picture, floodTower, lattice, deskLamp, shelf } from '../era3/sets.js';
-import { riceStadium, capeDressing, kscDressing } from '../era3/places.js';
+import { capeDressing, kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y, TOWER } from '../era3/saturn.js';
 import { crewArm } from '../era3/crewarm.js';
 import { holdProp, dropProp, makePerson } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
+import { prop3 } from '../era3/props3.js';
 import { canvasTex, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 
@@ -61,7 +62,7 @@ export default class A11Morning extends Chapter3 {
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { door: 0, up: 0, wake: 0, hiss: 0, walk: 0, flashes: 0, liftGo: 0, lift: 0, at: 'ground', sun: 0, key: 0, ticket: 0, inside: 0, hatch: 0 });
     this.buildQuarters(); this.buildMess(); this.buildSuitRoom(); this.buildVan(); this.buildPad();
-    riceStadium(this, 'stadium'); this.buildWhiteRoom();
+    this.buildWhiteRoom();
   }
 
   // ---------- 1. The crew quarters, 4:15 a.m. ----------
@@ -352,9 +353,9 @@ export default class A11Morning extends Chapter3 {
   // ---------- 8. The white room ----------
   buildWhiteRoom() {
     // the shared white room (js/era3/whiteroom.js): Guenter Wendt, his technician, Neil; Buzz and Mike are already in
-    const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
+    const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], aboard: [['aldrin', 0], ['collins', 2]], seats: [1], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
       const s = this.s;
-      this.wendt.pose = s.key === 1 ? 'hold' : 'talk'; if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
+      this.wendt.pose = s.key === 1 || s.ticket === 2 ? 'hold' : 'idle';   // (never 'talk' here: it spread both his arms out to the sides) if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
       this.moonKey.visible = s.key > 0;
       if (s.key === 2 && this.moonKey.parent !== this.neilKeyHand) { dropProp(this.wendt); holdProp(this.neilW, this.moonKey, 'Left', [0, 0.05, 0.03]); this.neilKeyHand = this.moonKey.parent; }
       if (s.ticket === 1 && !this.ticket.visible) { this.ticket.visible = true; holdProp(this.neilW, this.ticket, 'Right', [0, 0.06, 0.03]); }
@@ -362,13 +363,13 @@ export default class A11Morning extends Chapter3 {
       W.st.board = s.inside ? 1 : 0; W.st.hatch = s.hatch ? 1 : 0;
     } });
     this.wendt = W.wendt; this.tech2 = W.tech; this.neilW = W.crew[0];
-    // the key to the Moon: a big foam key with a crescent Moon on its bow
-    const kk = new Kit(); kk.cyl(0.018, 0.018, 0.38, 8, 0xe8e4d8, [0, 0.19, 0]); kk.box(0.07, 0.03, 0.02, 0xe8e4d8, [0.035, 0.02, 0]); kk.box(0.05, 0.03, 0.02, 0xe8e4d8, [0.025, 0.07, 0]);
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), new THREE.MeshLambertMaterial({ color: 0xe8e4d8 })); bow.position.y = 0.45;
-    const key = this.moonKey = new THREE.Group(); key.add(kk.mesh(FLAT)); key.add(bow);
-    const cres = new THREE.Mesh(new THREE.CircleGeometry(0.05, 20, 0.6, 4.4), new THREE.MeshLambertMaterial({ color: 0xd8b040, side: THREE.DoubleSide })); cres.position.set(0, 0.45, 0.02); key.add(cres);
+    // the key to the Moon (a big foil-wrapped key, a crescent Moon for its bow) and the space taxi ticket: Blender props
+    const key = this.moonKey = new THREE.Group(); { const m = prop3('moonkey', { scale: 0.8 }); if (m) key.add(m); }
     holdProp(this.wendt, key, 'Right', [0, 0.05, 0.03]); key.visible = false;
-    this.ticket = picture(0.16, 0.08, (c, w, h) => { c.fillStyle = '#f0e8c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('SPACE TAXI', w / 2, h * 0.36); c.font = '13px sans-serif'; c.fillText('Good between', w / 2, h * 0.62); c.fillText('any two planets', w / 2, h * 0.84); }, { frame: 0xd8c890, px: 256 });
+    this.ticket = new THREE.Group(); { const m = prop3('taxi_ticket'); if (m) this.ticket.add(m);
+      const words = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.095), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 286, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#1c2c5c'; c.textAlign = 'center';
+        c.font = 'bold 74px Georgia, serif'; c.fillText('SPACE TAXI', w / 2, h * 0.38); c.font = 'italic 38px Georgia, serif'; c.fillText('Good between', w / 2, h * 0.64); c.fillText('any two planets', w / 2, h * 0.84); }) }));
+      words.position.set(-0.03, 0, 0.0032); this.ticket.add(words); }
     this.ticket.visible = false;
   }
 
@@ -446,13 +447,9 @@ export default class A11Morning extends Chapter3 {
     await D.say('ch22_10');
     this.guideTo(V(300, ARM_Y - 20, 120), 0, 0);
     await D.wait(fast ? 0.3 : 3);
-    // 7. Rice Stadium, 1962
-    s.film = 1;
-    await this.go(D, 'stadium', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-6, 4.5, -4]; s.kennedy = 1;
+    // 7. Kennedy's words from Rice Stadium, 1962, over the view from the top of the rocket: the crowds below (no cut away)
     await D.say('ch22_11');
-    s.kennedy = 0; s.applause = 1; await D.wait(fast ? 0.3 : 1.2); s.applause = 0;
-    s.film = 0;
+    await D.wait(fast ? 0.3 : 1.2);
     // 8. The white room
     s.key = 0; s.ticket = 0; s.inside = 0; s.hatch = 0; this.W.reset(); this.neilW.look = V(0.85, 1.7, 0.45);
     await this.go(D, 'white', yawTo(120), 0.8, { x: -1.25, z: -1.1 });

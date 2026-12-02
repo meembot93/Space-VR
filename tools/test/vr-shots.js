@@ -18,7 +18,7 @@ const [n, out, ...shots] = process.argv.slice(2);
   await page.goto(`http://localhost:${srv.address().port}/index.html?fast&chapter=${n}${process.env.Q || ''}`);
   await page.waitForFunction(() => !document.getElementById('vrBtn').disabled, null, { timeout: 20000 });
   await page.click('#vrBtn');
-  await page.waitForFunction(() => window.G?.mode === 'vr' && G.director.running, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.G?.mode === 'vr' && G.director.running, null, { timeout: 400000 });
   const H = (process.env.HANDS || '-0.2 1.25 -0.38 0.2 1.25 -0.38').split(' ').map(Number);
   await page.evaluate((H) => { G.director.stop(); G.narration.stop(); G.ui.fadeIn?.(0.01); G.ui.subtitle?.('');
     const c = __xr.controllers; c.left.position.set(H[0], H[1], H[2]); c.right.position.set(H[3], H[4], H[5]); }, H);

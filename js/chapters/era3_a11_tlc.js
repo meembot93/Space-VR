@@ -118,7 +118,7 @@ export default class A11TLC extends Chapter3 {
     const outY = CSM0 + 18 * upK;
     csm.rotation.set(0, 0, Math.PI * turnK);
     // flipped, the nose points down at Eagle: the heat shield (origin) must sit noseLen above the drogue
-    this.dockY = this.lmTop + this.noseLen + 0.2;
+    this.dockY = this.lmTop + this.noseLen - 0.5;   // (the probe goes INTO Eagle's drogue: measured, +0.2 left a 40 cm gap of daylight between the ships)
     const hold = lerp(outY, this.dockY + 14, turnK);
     csm.position.set(0, lerp(hold, this.dockY, ease(d)), 0);
   }

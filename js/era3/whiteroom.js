@@ -9,6 +9,7 @@
 //                                  place: { lat, year, sunLon }, sunAz, sign: 'WHITE ROOM  ·  LEVEL 320', update(dt) });
 //   await W.play(D)            everyone boards in turn, then the hatch shuts (hands-free)
 //   W.st.board = n             or drive it yourself: the first n of the crew go in;  W.st.hatch = 1 shuts the hatch
+//   aboard: [['aldrin', 0], ['collins', 2]] seats crew who are already in (couch 0 left, 1 middle, 2 right); seats: [1] the couches `crew` take
 //   W.wendt, W.tech, W.crew    the people, for a chapter's own business (Apollo 11's key to the Moon)
 // Stand the player at W.YOU, facing W.YAW (compass degrees).
 import * as THREE from 'three';
@@ -37,7 +38,7 @@ const CRAFT = {
 };
 const HOMES = [[-0.2, 0.5], [0.3, -0.2], [0.95, -0.65]];
 
-export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', place, sunAz = 100, sign = 'WHITE ROOM  ·  LEVEL 320', update = null } = {}) {
+export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', place, sunAz = 100, sign = 'WHITE ROOM  ·  LEVEL 320', update = null, aboard = [], seats = null } = {}) {
   const gem = craft === 'gemini', c = CRAFT[craft];
   folkReset();
   const g = new THREE.Group();
@@ -77,7 +78,10 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   W.tech = person(g, 'pad_worker', techHome.clone(), 1.0); W.tech.look = V(0, 1.4, 1.5);
   const helmet = gem ? M.helmet_gemini : M.helmet_apollo;
   W.crew = crew.map((m, i) => { const [x, z] = HOMES[i]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
-    P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[c.seats[i] ?? i]; P.k = 0; return P; });
+    P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[(seats || c.seats)[i] ?? i]; P.k = 0; return P; });
+  // crew who boarded before you came up: already strapped into their couches (aboard: [[model, couch], ...])
+  W.aboard = aboard.map(([m, i]) => { const P = C.seat(person(C.group, m, C.crew[i].pos.clone(), Math.PI), i); wear(P, copy(helmet), { lift: -0.05, size: 1 }); return P; });
+  ch.people.push(...W.aboard);
   ch.people.push(W.wendt, W.tech, ...W.crew);
   // the order they board in (Apollo: the commander to the far couch, then the other side, the middle one last)
   const order = c.order.filter((i) => i < W.crew.length);

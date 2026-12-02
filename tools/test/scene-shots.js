@@ -14,7 +14,7 @@ const [n, out, ...shots] = process.argv.slice(2);
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.log('ERROR', m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${srv.address().port}/index.html?autostart&chapter=${n}${process.env.Q || ''}`);
-  await page.waitForFunction(() => window.G?.director?.running, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.G?.director?.running, null, { timeout: 400000 });
   await page.evaluate(() => { G.director.stop(); G.narration.stop(); G.ui.fadeIn?.(0.01); G.ui.subtitle?.(''); });
   fs.mkdirSync(out, { recursive: true });
   for (const sh of shots) {

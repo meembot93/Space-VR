@@ -19,7 +19,7 @@ import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, roar, bang, clank, applause, beep } from '../era3/fx.js';
 import { earthSpace, groundPlane, sea } from '../era3/worlds.js';
 import { room, surfMat, quad, picture, floodTower } from '../era3/sets.js';
-import { riceStadium, kscDressing } from '../era3/places.js';
+import { kscDressing } from '../era3/places.js';
 import { SATURN, saturnRocket, PAD_Y } from '../era3/saturn.js';
 import { saturnStaging } from '../era3/staging.js';
 import { holdProp } from '../people.js';
@@ -45,7 +45,7 @@ export default class A11Liftoff extends Chapter3 {
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { count: 0, stand: 0, cheer: 0, launch: 0, space: 0, cover: 1, jolt: 0, pen: 0, g4: 0 });
     this.A = saturnStaging(this);
-    this.buildLCC(); riceStadium(this, 'stadium'); this.buildBeach(); this.buildCabin();
+    this.buildLCC(); this.buildBeach(); this.buildCabin();
     Object.assign(G.narration.radio, { ch23_05: 'nasa', ch23_06: 'nasa', ch23_07: 'nasa', ch23_10: 'nasa' });
   }
 
@@ -224,16 +224,12 @@ export default class A11Liftoff extends Chapter3 {
     await D.say('ch23_02');
     s.count = 1; this.clockT = 32;
     await D.say('ch23_03');
-    // 2. Rice Stadium, 1962
-    s.film = 1;
-    await this.go(D, 'stadium', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-6, 4.5, -4]; s.kennedy = 1;
+    // 2. Kennedy's words from Rice Stadium, 1962, over von Braun at the window, watching his rocket (no cut away)
+    this.guideTo(this.vb.g.position.clone().add(V(0.9, 2.1, 0)), 0.6, 0.6);
     await D.say('ch23_04');
-    s.kennedy = 0; s.applause = 1; await D.wait(fast ? 0.3 : 1.2); s.applause = 0;
-    s.film = 0;
+    await D.wait(fast ? 0.3 : 1.2);
     // 3. The count
     this.clockT = 13;
-    await this.go(D, 'lcc', yawTo(5), 0.8, { x: 1.6, z: -8.6 });
     s.guide = [-4.2, 2.3, -9.4];
     const l5 = D.sayAsync('ch23_05');
     await D.cue('ignition'); this.lccOut.rocket.ignite(G, { mute: true });

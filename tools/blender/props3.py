@@ -9,11 +9,15 @@
 #               two oxygen bottles on top, the two arms out to the sides with their tractor nozzles (they
 #               blow BACK, past you, and tow you forward), the pusher nozzle in front, the camera on top.
 #               It points along +y (game -z); origin: where the hand holds the grip
+#   moonkey     Guenter Wendt's "key to the Moon" for Neil Armstrong (foil-wrapped, a crescent Moon for its bow); stands
+#               along z, origin where a hand holds the shaft
+#   taxi_ticket Neil's "space taxi" ticket for Wendt: a printed card with a stub (the words are the game's own quad)
 #   python3 -I tools/blender/props3.py     (writes models/sets/props3.glb)
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import setkit as K
 from setkit import Piece, M, srgb, flat
+import bmesh
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models', 'sets', 'props3.glb')
 K.reset()
@@ -37,6 +41,7 @@ def metal(name, c, var=0.2):
 stone('granite', 0x3a3a3e, 0.3, 0.25); stone('granite_lt', 0x8a8884, 0.35); stone('granite_md', 0x5e5c5a, 0.3); stone('paving', 0x9a968c, 0.3)
 metal('bronze', 0x9a7a3c, 0.3); metal('bronze_dk', 0x5a4424, 0.25); metal('alu', 0xb4b8ba, 0.12); metal('alu_dk', 0x6e7276, 0.15); metal('steel', 0xd4d6d6, 0.1)
 flat('glassy', 0xf0e2b8, 0.1, 5); flat('leaf', 0x2e5a2c, 0.3, 14); flat('leaf2', 0x3f6e34, 0.3, 14); flat('rose', 0xb42030, 0.2, 10); flat('lily', 0xeeeae0, 0.12, 10)
+metal('foil', 0xc9ccd0, 0.35); metal('foil_dk', 0x8e9296, 0.3); metal('gold', 0xd9ad3c, 0.3); metal('gold_dk', 0x9c7420, 0.25); flat('ribbon_r', 0xb82432, 0.1, 8); flat('card', 0xf1e7c6, 0.08, 9); flat('navy', 0x1c2c5c, 0.08, 6)
 flat('ribbon', 0xe8e4d8, 0.08, 6); flat('black', 0x151617, 0.1, 4); flat('brass', 0xb89a50, 0.15, 5); flat('white', 0xe6e4dc, 0.08, 5); flat('redp', 0xb02a20, 0.1, 4)
 
 
@@ -143,5 +148,52 @@ def hhmu():
     return p
 
 
-pieces = [memorial34(), hhmu()]
+def tidy(p):
+    bmesh.ops.remove_doubles(p.bm, verts=p.bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces)
+    return p
+
+
+def moonkey():
+    """Guenter Wendt's present to Neil Armstrong: a big novelty "key to the Moon", foam wrapped in foil, its bow a
+    crescent Moon. It stands along z; origin: where a hand holds the shaft. Flat in the x-z plane (faces -y)."""
+    p = Piece('moonkey', 'g'); th = 0.034
+    # the shaft: a round bar with collars, and the bit with its two teeth at the bottom
+    p.cyl((0, 0, -0.34), 0.02, 0.58, 'foil', segs=12)
+    for z in (-0.3, 0.14, 0.2): p.cyl((0, 0, z), 0.027, 0.016, 'foil_dk', segs=12)
+    p.box((0.055, 0, -0.33), (0.11, th * 0.8, 0.05), 'foil', batter=0.004, bottom=True); p.box((0.04, 0, -0.25), (0.08, th * 0.8, 0.05), 'foil', batter=0.004, bottom=True)
+    p.box((0.085, 0, -0.28), (0.035, th * 0.8, 0.03), 'foil', bottom=True)
+    # the bow: a crescent Moon, a rim round its edge, three small craters pressed into its face
+    R, r, d, zc, n = 0.17, 0.136, 0.06, 0.24 + 0.15, 28
+    t0 = math.acos((R * R + d * d - r * r) / (2 * R * d)); f0 = math.atan2(R * math.sin(t0), R * math.cos(t0) - d)
+    O = [(R * math.cos(t0 + (2 * math.pi - 2 * t0) * i / n), R * math.sin(t0 + (2 * math.pi - 2 * t0) * i / n)) for i in range(n + 1)]
+    I = [(d + r * math.cos(f0 + (2 * math.pi - 2 * f0) * i / n), r * math.sin(f0 + (2 * math.pi - 2 * f0) * i / n)) for i in range(n + 1)]
+    P = lambda q, y: (q[0], y, zc + q[1])
+    for i in range(n):
+        p.poly([P(O[i], -th / 2), P(O[i + 1], -th / 2), P(I[i + 1], -th / 2), P(I[i], -th / 2)], 'gold')
+        p.poly([P(O[i], th / 2), P(I[i], th / 2), P(I[i + 1], th / 2), P(O[i + 1], th / 2)], 'gold')
+        p.poly([P(O[i], -th / 2), P(O[i], th / 2), P(O[i + 1], th / 2), P(O[i + 1], -th / 2)], 'gold_dk')
+        p.poly([P(I[i], -th / 2), P(I[i + 1], -th / 2), P(I[i + 1], th / 2), P(I[i], th / 2)], 'gold_dk')
+    for (cx, cz, cr) in ((-0.12, 0.04, 0.02), (-0.105, -0.07, 0.014), (-0.06, 0.125, 0.012)):
+        for sy in (-1, 1): p.cyl((cx, sy * th / 2, zc + cz), cr, 0.004, 'gold_dk', segs=10, axis=(0, sy, 0))
+    # a ribbon tied round the shaft under the bow
+    p.box((0, 0, 0.1), (0.06, 0.05, 0.03), 'ribbon_r', batter=0.004, bottom=True)
+    for sx in (-1, 1): p.poly([(sx * 0.02, -0.027, 0.1), (sx * 0.075, -0.03, 0.0), (sx * 0.045, -0.03, -0.02), (sx * 0.005, -0.027, 0.1)][::sx], 'ribbon_r')
+    return tidy(p)
+
+
+def taxi_ticket():
+    """Neil's present back: a "space taxi" ticket, a stiff printed card with a border, a tear-off stub and a punched
+    hole. It stands in the x-z plane facing -y (game +z); origin: its middle. The words are the game's own quad."""
+    p = Piece('taxi_ticket', 'g'); w, h, t = 0.24, 0.115, 0.004
+    p.box((0, 0, -h / 2), (w, t, h), 'card', bottom=True)
+    for (cx, cz, sw, sh) in ((0, h / 2 - 0.006, w - 0.012, 0.004), (0, -h / 2 + 0.006, w - 0.012, 0.004), (-w / 2 + 0.006, 0, 0.004, h - 0.012), (w / 2 - 0.006, 0, 0.004, h - 0.012)):
+        for sy in (-1, 1): p.box((cx, sy * (t / 2 + 0.0004), cz - sh / 2), (sw, 0.0008, sh), 'navy', bottom=True)
+    # the stub on the right: a row of perforations, a serial block
+    for k in range(9):
+        for sy in (-1, 1): p.box((w / 2 - 0.05, sy * (t / 2 + 0.0004), -h / 2 + 0.012 + k * 0.0105), (0.003, 0.0008, 0.005), 'black', bottom=True)
+    for sy in (-1, 1): p.box((w / 2 - 0.027, sy * (t / 2 + 0.0004), -0.03), (0.028, 0.0008, 0.06), 'redp', bottom=True)
+    return tidy(p)
+
+
+pieces = [memorial34(), hhmu(), moonkey(), taxi_ticket()]
 K.bake_export(pieces, OUT, {'m': 1024, 'g': 512}, samples=24, ao_strength=0.7, saturation=1.0, gain=1.0)
