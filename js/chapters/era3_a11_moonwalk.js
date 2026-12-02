@@ -166,8 +166,18 @@ export default class A11Moonwalk extends Chapter3 {
     const SP = this.SP = earthSpace(this.G, { earthR: 36, cities: false }); SP.earth.position.copy(EARTH_DIR).multiplyScalar(1300); SP.sunDir.copy(SUN);
     this.earthGlow = glowSprite(0x9ac8ff, 120, 0.0); this.earthGlow.position.copy(SP.earth.position); g.add(this.earthGlow);
     // shadows: Eagle's long one, the flag's, everybody's, and your own (a shape only the Sun sees, standing where you stand)
-    { const k = new Kit(); k.cyl(0.16, 0.16, 0.34, 10, 0, [0, 1.62, 0]); k.box(0.52, 0.62, 0.3, 0, [0, 1.16, 0]); k.box(0.48, 0.7, 0.26, 0, [0, 1.25, -0.24]); k.box(0.17, 0.86, 0.2, 0, [-0.13, 0.43, 0]); k.box(0.17, 0.86, 0.2, 0, [0.13, 0.43, 0]); k.box(0.13, 0.6, 0.14, 0, [-0.33, 1.1, 0.05]); k.box(0.13, 0.6, 0.14, 0, [0.33, 1.1, 0.05]);
-      const me = this.me = k.mesh(FLAT); me.layers.set(5); me.name = 'own_shadow'; g.add(me); }
+    // (a suited figure in round shapes: helmet, shoulders, backpack, arms a little out from the sides, legs, boots)
+    { const me = this.me = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      const part = (geo, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, 0, rz); m.layers.set(5); me.add(m); };
+      const ball = new THREE.SphereGeometry(1, 20, 14), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14);
+      part(ball, 0, 1.6, 0, 0.175, 0.185, 0.185);                                                    // helmet
+      part(cap(0.2, 0.34), 0, 1.17, 0, 1.2, 1, 0.9); part(ball, 0, 1.38, 0, 0.3, 0.12, 0.19);        // body, shoulders
+      part(cap(0.15, 0.36), 0, 1.24, -0.25, 1.35, 1, 0.75);                                          // backpack
+      for (const sd of [-1, 1]) {
+        part(cap(0.068, 0.26), sd * 0.335, 1.2, 0.02, 1, 1, 1, sd * 0.2); part(cap(0.062, 0.24), sd * 0.4, 0.9, 0.08, 1, 1, 1, sd * 0.1, -0.3); part(ball, sd * 0.42, 0.73, 0.14, 0.065, 0.085, 0.075);   // arm, forearm, glove
+        part(cap(0.095, 0.3), sd * 0.115, 0.7, 0, 1, 1, 1, sd * 0.04); part(cap(0.082, 0.3), sd * 0.13, 0.3, 0, 1, 1, 1); part(ball, sd * 0.135, 0.07, 0.05, 0.085, 0.07, 0.15);                          // thigh, shin, boot
+      }
+      me.name = 'own_shadow'; g.add(me); }
     MG.shade?.add(lm, this.neil.g, this.buzz.g, this.flag, this.seis, this.lrrr, this.swc, this.tvCam, this.mesa, this.plaque, this.me);
     MG.shade?.focus(0, 7, { half: 14, behind: 34, ahead: 12, tall: 8 });
     this.addScene('site', { group: g, bounds: 14, suit: 0xeeeeea, suitRing: 0x3a5aa0, height: (x, z) => H(x, z) + (this.jumpY || 0), space: SP, amb: 0, fogFar: 9000,
