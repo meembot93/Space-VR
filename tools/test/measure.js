@@ -1,12 +1,12 @@
 // Graphics budget: play a chapter hands-free in the headset emulator and record the peak number of
 // triangles and draw calls.   node measure.js <chapter> [more chapters...]   (ROOT=other/checkout to measure a branch, Q=&gfx=standard to add to the address)
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png' };
 (async () => {
   const srv = await new Promise((ok) => { const s = http.createServer((req, res) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res); }).listen(0, () => ok(s)); });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   for (const n of process.argv.slice(2).map(Number)) {
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
     await page.addInitScript({ path: require.resolve('iwer/build/iwer.min.js') });

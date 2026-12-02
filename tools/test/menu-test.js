@@ -1,7 +1,7 @@
 // The opening, the pause menu, fast forward and "pick up where you left off", in the headset emulator.
 //   node menu-test.js [shotdir]     (saves a few screenshots to shotdir if given)
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 const ROOT = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const shots = process.argv[2];
@@ -9,7 +9,7 @@ let failures = 0;
 const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) failures++; };
 (async () => {
   const srv = await new Promise((ok) => { const s = http.createServer((req, res) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res); }).listen(0, () => ok(s)); });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
   const base = `http://localhost:${srv.address().port}/index.html`;
   const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name + '.jpg'), type: 'jpeg', quality: 70 }); };

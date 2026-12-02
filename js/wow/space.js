@@ -35,6 +35,7 @@ export class Space {
     this.earth = new THREE.Group(); this.group.add(this.earth);
     this.ball = new THREE.Mesh(new THREE.SphereGeometry(earthR, 64, 48), new THREE.MeshStandardMaterial({ map: loadEarth(), roughness: 0.85, metalness: 0, fog: false }));
     this.earth.add(this.ball);
+    this.ball.userData.earth = true;   // (tools/test/scene-check.js counts the Earths in view: two at once is the old stray-Earth bug)
     this.atmoU = { sun: { value: this.sunDir }, opacity: { value: 1 } };
     this.atmo = new THREE.Mesh(new THREE.SphereGeometry(earthR * 1.035, 48, 32), new THREE.ShaderMaterial({
       uniforms: this.atmoU, vertexShader: ATMO_VS, fragmentShader: ATMO_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false }));
