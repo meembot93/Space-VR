@@ -379,7 +379,7 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
         if (wash.w > 0.0) { vec2 wq = p - wash.xy; float d = length(wq), R = wash.z; vec2 dir = wq / max(d, 0.01);
           float rip = 0.5 + 0.5 * sin(d * 3.4 - t * 10.0 + n2(dir * 3.0 + 5.0) * 5.0), stk = n2(dir * 8.0 + vec2(d * 0.25 - t * 1.5, 0.0));
           float band = smoothstep(R * 0.2, R * 0.6, d) * (1.0 - smoothstep(R * 0.75, R * 1.3, d));
-          fo = max(fo, clamp(band * wash.w * (0.05 + 0.5 * rip * stk * stk + 0.22 * fd * stk), 0.0, 0.8)); }
+          fo = max(fo, clamp(band * wash.w * (0.07 + 0.75 * rip * stk * stk + 0.25 * fd * stk), 0.0, 0.85)); }
         c = mix(c, vec3(0.93, 0.96, 0.97) * (0.5 + 0.5 * day), fo);
         // haze: the far water melts into the sky at the horizon
         c = mix(c, sky, smoothstep(900.0, 3200.0, vFar) * 0.85);

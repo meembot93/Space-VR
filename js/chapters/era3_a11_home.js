@@ -149,7 +149,8 @@ export default class A11Home extends Chapter3 {
     const seatOn = (P, h) => { sit(P); P.seatH = h; return P; };
     this.swim = [seatOn(person(rig.cm, 'frogman', V(1.64, 0.44, -1.38), 2.27), 0.5), seatOn(person(r1, 'frogman', V(0.6, RAFT.floor, -1.05), -Math.PI / 2), RAFT.tube - RAFT.floor),
       seatOn(person(r2, 'frogman', V(0.6, RAFT.floor, 0.35), -Math.PI / 2), RAFT.tube - RAFT.floor)];
-    // the crew, in their grey-green isolation garments, hoods up: two waiting on the raft's thwart, the first going up in the net
+    // the crew (as you meet them next on Hornet; the real ones wore hooded isolation garments here, which we have no model of):
+    // two waiting on the raft's thwart, the first going up in the net
     this.crewS = [seatOn(person(W.net, 'armstrong_casual', V(-0.14, 0.03, 0), Math.PI / 2), 0.36), seatOn(person(r1, 'aldrin_casual', V(-0.3, RAFT.floor, 0.05), Math.PI), 0.46), seatOn(person(r1, 'collins_casual', V(0.28, RAFT.floor, 0.05), Math.PI), 0.46)];
     this.people.push(...this.swim, ...this.crewS);
     for (const P of [...this.swim, ...this.crewS]) P.g.visible = false;
@@ -175,7 +176,6 @@ export default class A11Home extends Chapter3 {
         sea_.wake?.(CX, CZ, down ? (rec ? 3.9 : 3.0) : 0, 0.75); sea_.dye?.(CX - 3.5, CZ - 5, down ? Math.min(11, 3 + (rec ? 30 : spT) * 0.5) : 0, 0.7 * clamp01(spT / 5));
         // the swimmers and the crew, each his own build and suit shade; the rafts on the swell
         this.swim.forEach((P, i) => { if (!P.own && P.rig) { P.own = true; P.g.scale.multiplyScalar([1, 0.94, 1.05][i]); const tint = new THREE.Color([0xffffff, 0xffd2b0, 0xb8c8e8][i]); P.g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(tint); } }); } });
-        this.crewS.forEach((P) => { if (!P.own && P.rig) { P.own = true; const tint = new THREE.Color(0x8f9a86); P.g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(tint); } }); } });
         r1.visible = r2.visible = W.group.visible = rec; for (const P of [...this.swim, ...this.crewS]) P.g.visible = rec;
         if (rec) {
           afloat(r1, S, R1.x, R1.z, { yaw: R1.yaw, sink: 0, len: 3.0, wid: 1.5 }); afloat(r2, S, R2.x, R2.z, { yaw: R2.yaw, sink: 0, len: 3.0, wid: 1.5 });
@@ -188,7 +188,7 @@ export default class A11Home extends Chapter3 {
         else {
           H.group.position.set(HP.x + Math.sin(t * 0.43) * 0.25, HP.y + Math.sin(t * 0.6) * 0.18, HP.z + Math.cos(t * 0.37) * 0.22);
           H.group.rotation.set(Math.sin(t * 0.5) * 0.012 - 0.02, HYAW + Math.sin(t * 0.31) * 0.03, Math.sin(t * 0.41) * 0.015, 'YXZ');
-          wash.set(t, dt, HP.x, HP.z, 0.8, 12);
+          wash.set(t, dt, HP.x, HP.z, 1, 12);
           // the net: clear of the water with the first man aboard, then up to the door (about a metre a second)
           const drop = lerp(HOVER + 2.56 - 1.96 - 1.1, 0.4, ease(clamp01((T - 2.5) / 11)));
           W.set(t, drop, { yaw: -1.37, sway: 1 - 0.8 * ease(clamp01((T - 9) / 4)) });
