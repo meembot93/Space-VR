@@ -296,18 +296,42 @@ export function animateAnimal(A, t, dt) {
   b.scale.y = sy;
 }
 
-// Put a prop on a person's head bone (a helmet), keeping its real size: obj is centred on the head,
-// lift (m) raises it. Waits for Meem's model to load if it hasn't yet.
-export function wear(P, obj, { lift = 0.06, fwd = 0.0, size = null } = {}) {
+// Put a helmet on a person, keeping its real size: lift (m) raises it from the head bone, fwd moves it forward.
+// Waits for Meem's model to load if it hasn't yet.
+// A pressure helmet (HELMET_FIT, by model) locks onto the suit: it rides on the chest, not the head, so it stays
+// down on the suit's neck ring whatever the head does, tipped forward as the ring is and big enough to hold the
+// whole head (no chin or neck showing under it, no nose through the visor). It turns left and right with the head,
+// as a helmet does on its neck bearing, and the head inside only nods a little (P.helmet, see lookHead in people.js).
+// The fit is added to what the caller asks for: lift and fwd in metres, tilt in radians, size a multiplier.
+const HELMET_FIT = {
+  'props/helmet_apollo': { lift: -0.07, fwd: -0.045, tilt: 0.35, size: 1.2 },
+  'props/helmet_gemini': { lift: -0.07, fwd: -0.045, tilt: 0.35, size: 1.2 },
+  'props/helmet_mercury': { lift: -0.07, fwd: -0.045, tilt: 0.35, size: 1.2 },
+  'props/helmet_sk1': { lift: -0.04, fwd: -0.01, tilt: 0.14, size: 1.15 },
+  'props/helmet_berkut': { lift: -0.06, fwd: 0.02, tilt: 0.17, size: 1.25 },
+};
+const _wx = new THREE.Vector3(1, 0, 0), _wy = new THREE.Vector3(0, 1, 0), _wq = new THREE.Quaternion();
+export function wear(P, obj, { lift = 0.06, fwd = 0.0, size = null, tilt = 0 } = {}) {
+  const fit = HELMET_FIT[obj.userData.model];
+  if (fit) { lift += fit.lift; fwd += fit.fwd; tilt += fit.tilt; size = (size || 1) * fit.size; }
   const put = () => {
-    const head = P.rig?.bones.Head; if (!head) return false;
-    head.add(obj); head.updateWorldMatrix(true, false);
-    const ws = new THREE.Vector3(); head.getWorldScale(ws); const gs = new THREE.Vector3(); P.g.getWorldScale(gs);
-    // (set by the figure's own up and forward, whichever way this rig's head bone is turned)
-    const hq = head.quaternion.clone(), rest = P.rig.rest?.get(head); if (rest) { head.quaternion.copy(rest); head.updateWorldMatrix(true, false); }
-    const qh = head.getWorldQuaternion(new THREE.Quaternion()).invert(), qg = P.g.getWorldQuaternion(new THREE.Quaternion());
-    obj.quaternion.copy(qh.multiply(qg)); head.quaternion.copy(hq);
-    const k = gs.x / ws.x; obj.scale.setScalar(k * (size || 1)); obj.position.set(0, lift, fwd).applyQuaternion(obj.quaternion).multiplyScalar(k);
+    const B = P.rig?.bones, head = B?.Head; if (!head) return false;
+    const neck = B.Neck && B.Neck !== head ? B.Neck : head;
+    const anchor = fit && neck.parent?.isBone ? neck.parent : head;
+    // measured with the figure standing at rest, whatever pose it is in now and whichever way this rig's bones are turned
+    const now = []; if (P.rig.rest) for (const [b, q] of P.rig.rest) { now.push([b, b.quaternion.clone()]); b.quaternion.copy(q); }
+    anchor.add(obj); P.g.updateWorldMatrix(true, true);
+    const ws = new THREE.Vector3(); anchor.getWorldScale(ws); const gs = new THREE.Vector3(); P.g.getWorldScale(gs);
+    const base = anchor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(P.g.getWorldQuaternion(new THREE.Quaternion()));   // the figure's own up and forward, as this bone sees them
+    const k = gs.x / ws.x; obj.scale.setScalar(k * (size || 1));
+    const at = anchor.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
+    obj.position.set(0, lift, fwd).applyQuaternion(base).multiplyScalar(k).add(at);
+    const set = base.clone().multiply(_wq.setFromAxisAngle(_wx, tilt)); obj.quaternion.copy(set);
+    for (const [b, q] of now) b.quaternion.copy(q);
+    if (anchor !== head) {
+      P.helmet = obj;
+      obj.updateMatrix = function () { this.quaternion.copy(set).multiply(_wq.setFromAxisAngle(_wy, P.hYaw || 0)); THREE.Object3D.prototype.updateMatrix.call(this); };
+    }
     return true;
   };
   if (!put()) { const iv = setInterval(() => { if (put() || !P.g.parent) clearInterval(iv); }, 300); }
