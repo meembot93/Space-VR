@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 118;
-export const CHANGES = ['Boarding fixed for every capsule', 'Your own hands in cockpits', 'Staging moves with narration', 'Real Earthrise photo and camera'];
+export const VERSION = 119;
+export const CHANGES = ['Fly the lunar lander yourself', 'Dark second Earth gone', 'Docking and launch cabin fixes', 'Crew aboard, new key and ticket'];
