@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
 import { whiteRoom } from '../era3/whiteroom.js';
+import { msobSet, MSOB, ventilator } from '../era3/msob.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
@@ -199,58 +200,46 @@ export default class A11Morning extends Chapter3 {
 
   // ---------- 4. Out to the van ----------
   buildVan() {
-    const g = new THREE.Group(), k = new Kit(), N = noise2(41);
-    g.add(groundPlane({ size: 1200, seg: 60, h: () => 0, color: (x, z, c) => { const m = N(x / 6, z / 6); if (Math.abs(x) < 18 && z > -14 && z < 30) c.setRGB(0.44 + m * 0.05, 0.44 + m * 0.05, 0.43); else c.setRGB(0.2 + m * 0.06, 0.3 + m * 0.06, 0.16); } }));
-    // the Manned Spacecraft Operations Building: a long pale block with a lit doorway
-    k.box(60, 14, 16, 0xc8c4b8, [0, 7, -22]);
-    for (let i = 0; i < 18; i++) for (let j = 0; j < 3; j++) k.box(1.6, 1.2, 0.05, (i * 7 + j * 3) % 5 === 0 ? 0xf0e0a8 : 0x2a3038, [-27 + i * 3.2, 3 + j * 3.6, -13.97]);
-    k.box(5, 3.4, 0.4, 0x8a8478, [0, 1.7, -13.9]); k.box(4.4, 0.2, 2.6, 0x9a968c, [0, 3.3, -12.6]);
-    for (const s of [-1, 1]) k.box(0.15, 3.2, 0.15, 0x7a766c, [s * 2.0, 1.6, -11.4]);
-    // the van: a white motor coach with a blue stripe, door open
-    const vx = 3.6, vz = -6.5;
-    k.box(2.4, 2.5, 8.0, 0xf0f0ea, [vx, 1.55, vz - 1]); k.box(2.42, 0.35, 8.02, 0x2a4a8a, [vx, 1.4, vz - 1]); k.box(2.2, 0.15, 7.8, 0xd8d8d0, [vx, 2.85, vz - 1]);
-    for (let i = 0; i < 5; i++) k.box(0.03, 0.6, 1.0, 0x1a2a3a, [vx - 1.21, 2.2, vz - 4 + i * 1.5]);
-    k.box(2.2, 0.8, 0.05, 0x1a2a3a, [vx, 2.15, vz + 3.02]);
-    k.box(0.05, 2.0, 0.9, 0x2a2a2e, [vx - 1.21, 1.3, vz + 1.6]);
-    for (const [ox, oz] of [[-1.1, 2.2], [1.1, 2.2], [-1.1, -3.6], [1.1, -3.6]]) k.cyl(0.45, 0.45, 0.3, 14, 0x1a1a1a, [vx + ox, 0.45, vz + oz], [0, 0, Math.PI / 2]);
-    // security cars and a fence, floodlights
-    for (const [x, z] of [[9, -2], [-8, 4]]) { k.box(1.9, 0.8, 4.6, 0xe8e8e0, [x, 0.7, z]); k.box(1.7, 0.55, 2.4, 0x1a2a3a, [x, 1.35, z - 0.2]); k.box(0.4, 0.1, 0.2, 0xc02020, [x, 1.66, z - 0.2]); }
-    for (let i = 0; i < 16; i++) k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, -12 + i * 2.6]);
-    floodTower(k, -14, -8, 0.9, 12); floodTower(k, 14, 6, -2.3, 12);
-    // the rest of the industrial area: the building's roof plant and wings, the headquarters block across the
-    // road, a car park of press and staff cars, street lamps, the fence with its gate, palms and scrub beyond
-    k.box(62, 0.6, 17, 0xa8a498, [0, 14.3, -22]); for (let i = 0; i < 6; i++) k.box(4, 2.2, 3, 0x9a968c, [-24 + i * 9.5, 15.6, -24]); k.box(24, 9, 14, 0xc0bcb0, [-42, 4.5, -24]); k.box(24, 9, 14, 0xc0bcb0, [42, 4.5, -24]);
-    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) k.box(1.6, 1.2, 0.05, (i + j) % 4 === 0 ? 0xf0e0a8 : 0x2a3038, [sx * (32.5 + i * 3.4), 2.6 + j * 3.4, -16.97]);
-    k.box(70, 10, 14, 0xb8b4a8, [10, 5, 74]); for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) k.box(1.8, 1.3, 0.05, (i * 3 + j) % 5 === 0 ? 0xf0e0a8 : 0x2a3038, [-22 + i * 3.4, 3 + j * 3.6, 66.97]);
-    for (let i = 0; i < 28; i++) { const x = 24 + (i % 7) * 3.0, z = -6 + Math.floor(i / 7) * 7; const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a848][i % 7]; k.box(1.8, 0.7, 4.3, col, [x, 0.6, z]); k.box(1.6, 0.5, 2.2, 0x1a2a3a, [x, 1.2, z - 0.2]); }
-    for (let i = 0; i < 10; i++) { const x = -30 + i * 10; if (Math.abs(x) < 8) continue; k.cyl(0.07, 0.1, 6, 6, 0x6a6e72, [x, 3, 34]); k.box(1.4, 0.08, 0.08, 0x6a6e72, [x, 6, 33.4]); k.box(0.5, 0.12, 0.3, 0xfff0c0, [x, 5.92, 32.9]); }
-    k.box(200, 0.06, 8, 0x3a3a3c, [0, 0.03, 40]); for (let i = 0; i < 24; i++) k.box(2.4, 0.07, 0.16, 0xd8d0a0, [-92 + i * 8, 0.04, 40]);
-    for (let i = 0; i < 50; i++) { const z = -12 + i * 2.6; if (i > 15) { k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, z]); } } k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 1.75, 53]); k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 0.9, 53]);
-    g.add(capeDressing({ at: { x: 0, z: 10 }, r: 46, seaX: 3000, road: null, gear: false, seed: 22, keep: [{ x: 0, z: -24, r: 60 }, { x: 10, z: 74, r: 44 }, { x: 36, z: 6, r: 22 }] }));
-    g.add(k.mesh(FLAT));
-    // the crew walking out, carrying their portable air conditioners; workers and photographers either side
-    const box = () => { const b = new Kit(); b.box(0.28, 0.2, 0.14, 0xc8ccd0, [0, -0.1, 0]); b.box(0.06, 0.04, 0.02, 0x2a2a2a, [0, 0.02, 0]); return b.mesh(FLAT); };
-    this.walkers = ['armstrong', 'collins', 'aldrin'].map((m, i) => { const P = person(g, m, V(0, 0, -12.5 - i * 1.3), Math.PI); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); holdProp(P, box(), 'Right', [0, 0.1, 0.05]); P.look = V(2, 1.6, 0); return P; });
-    this.walkers.forEach((P, i) => { P.g.rotation.y = 0; P.g.position.set(-0.4 + i * 0.4, 0, -11.6 - i * 1.4); });
+    // the forecourt of the Manned Spacecraft Operations Building: all of it a Blender set with baked light
+    // (tools/blender/msob.py → js/era3/msob.js): the entrance and lobby, the transfer van, security cars, car park, road
+    // The set and everyone in it stand in `st`, moved so the walk passes close by the player's spot (x 5.5, z 1).
+    const g = new THREE.Group(), st = new THREE.Group(), N = noise2(41), OX = 2, OZ = 2;
+    st.position.set(OX, 0, OZ); g.add(st);
+    g.add(groundPlane({ size: 1200, seg: 60, h: () => -0.06, color: (x, z, c) => { const m = N(x / 6, z / 6); c.setRGB(0.2 + m * 0.06, 0.3 + m * 0.06, 0.16); } }));
+    st.add(msobSet());
+    g.add(capeDressing({ at: { x: 0, z: 10 }, r: 46, seaX: 3000, road: null, gear: false, seed: 22, keep: [{ x: 0, z: -24, r: 60 }, { x: 10, z: 74, r: 44 }, { x: 36, z: 6, r: 22 }, ...[-62, -46, -30, 44, 60, 76, 92].map((x) => ({ x, z: 39, r: 12 }))].map((c) => ({ x: c.x + OX, z: c.z + OZ, r: c.r })) }));
+    // the crew walking out, carrying their portable air conditioners; workers and photographers behind the ropes either side
+    this.walkers = ['armstrong', 'collins', 'aldrin'].map((m, i) => { const P = person(st, m, V(0, 0, -12.5 - i * 1.3), Math.PI); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); holdProp(P, ventilator(), 'Left', [0, 0.1, 0.05]); P.look = V(5.5 - OX, 1.6, 1 - OZ); return P; });
+    this.walkers.forEach((P, i) => {
+      // out of the door, down the ramp, along the roped way, then across to the van's open door, up its step and inside
+      const pts = [V(-0.4 + i * 0.4, 0, -11.6 - i * 1.4), V(-0.1 + i * 0.15, 0, -10.4), V(0.25, 0, -6.6), V(-0.5, 0, MSOB.door.z), V(MSOB.door.x - 0.35, 0, MSOB.door.z), V(MSOB.inside.x, 0, MSOB.inside.z + i * 0.2)];
+      const len = [0]; for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
+      P.way = { pts, len }; P.k = 0;
+      P.g.rotation.set(0, 0, 0); P.g.position.copy(pts[0]).setY(MSOB.pathY(pts[0].x, pts[0].z));
+    });
+    const spots = [[-2.25, -10.4], [2.2, -10.2], [-2.15, -9.35], [2.15, -9.0], [-2.95, -9.9], [2.9, -9.6], [-3.6, -9.3], [2.2, -7.7], [-2.5, -8.75], [2.95, -8.3]];
     const seeds = [2231, 2232, 2233, 2234, 2235, 2236, 2237, 2238, 2239, 2240];
-    this.crowdV = seeds.map((sd, i) => { const side = i % 2 ? 1 : -1; const P = makeFolk({ kind: ['shirt', 'coverall', 'suit', 'shirt', 'jacket'][i % 5], coat: [0xf0f0ea, 0xe8e8e0, 0x4a4a52, 0xc8d8e8, 0x6a5a40][i % 5], hat: i % 3 === 0 ? 'hardhat' : 'none', tie: i % 4 === 1 ? 0x2a2a4a : undefined, seed: sd }); P.g.position.set(side * (2.4 + (i % 3) * 0.6) - (side > 0 ? 0 : 0), 0, -10 + Math.floor(i / 2) * 1.6); P.g.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; P.look = V(0, 1.6, -6); g.add(P.g); return P; });
-    this.flashes = [0, 1, 2, 3].map(() => { const f = glowSprite(0xffffff, 1.2, 0); g.add(f); return f; });
+    this.crowdV = seeds.map((sd, i) => { const side = i % 2 ? 1 : -1; const P = makeFolk({ kind: ['shirt', 'coverall', 'suit', 'shirt', 'jacket'][i % 5], coat: [0xf0f0ea, 0xe8e8e0, 0x4a4a52, 0xc8d8e8, 0x6a5a40][i % 5], hat: i % 3 === 0 ? 'hardhat' : 'none', tie: i % 4 === 1 ? 0x2a2a4a : undefined, seed: sd }); P.g.position.set(spots[i][0], 0, spots[i][1]); P.g.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); P.look = V(0, 1.6, -6); st.add(P.g); return P; });
+    this.flashes = [0, 1, 2, 3].map(() => { const f = glowSprite(0xffffff, 1.2, 0); st.add(f); return f; });
     this.people.push(...this.walkers, ...this.crowdV);
     this.addScene('van', { group: g, bounds: 0.6, place: { lat: 28.5, year: 1969, sunLon: 114 }, amb: 0.3, fogFar: 1500, mist: 0.1,
-      sky: () => { this.G.sky.set(SUN_AZ, -9); this.G.sky.setMoon(250, 30, 1, 0.12); this.key.position.set(-10, 12, -6); this.key.target.position.set(0, 0, -8); this.key.intensity = 1.3; this.key.color.setHex(0xfff0d0);
-        this.lamp.position.set(0, 3.0, -12.5); this.lamp.intensity = 4; this.lamp.distance = 14; this.lamp.color.setHex(0xfff0d0); this.lamp2.position.set(2, 3, -4); this.lamp2.intensity = 2; this.lamp2.distance = 12; this.lamp2.color.setHex(0xe8f0ff); },
+      sky: () => { this.G.sky.set(SUN_AZ, -9); this.G.sky.setMoon(250, 30, 1, 0.12); this.key.position.set(-10 + OX, 12, -6 + OZ); this.key.target.position.set(OX, 0, -8 + OZ); this.key.intensity = 1.3; this.key.color.setHex(0xfff0d0);
+        this.lamp.position.set(OX, 3.0, -12.5 + OZ); this.lamp.intensity = 4; this.lamp.distance = 14; this.lamp.color.setHex(0xfff0d0); this.lamp2.position.set(1.5 + OX, 2.6, -6.5 + OZ); this.lamp2.intensity = 2; this.lamp2.distance = 12; this.lamp2.color.setHex(0xfff0e0); },
       exit: () => { this.key.color.setHex(0xffffff); },
       update: (dt, t) => {
         const s = this.s;
         this.walkers.forEach((P, i) => {
           if (!s.walk) { P.pose = 'idle'; return; }
-          const path = [V(-0.4 + i * 0.4, 0, -11.6 - i * 1.4), V(0.5, 0, -3.6), V(2.2, 0, -4.9)];
-          P.k = Math.min(1, (P.k || 0) + dt * this.F / 11);
-          const kk = clamp01(P.k * 1.15 - i * 0.08), seg = kk < 0.75 ? 0 : 1, f = seg === 0 ? kk / 0.75 : (kk - 0.75) / 0.25;
-          const a = path[seg], b = path[seg + 1]; P.g.position.lerpVectors(a, b, f);
-          P.g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); P.pose = kk < 1 ? 'walk' : 'idle';
-          if (kk >= 1) P.g.visible = false;
-          if (kk > 0.4 && kk < 0.8) P.pose = 'wave';
+          const { pts, len } = P.way, total = len[len.length - 1];
+          P.k = Math.min(1, (P.k || 0) + dt * this.F / 13);
+          const kk = clamp01(P.k * 1.2 - i * 0.1), d = kk * total;
+          let j = 1; while (j < pts.length - 1 && len[j] < d) j++;
+          const a = pts[j - 1], b = pts[j]; P.g.position.lerpVectors(a, b, clamp01((d - len[j - 1]) / (len[j] - len[j - 1])));
+          P.g.position.y = MSOB.pathY(P.g.position.x, P.g.position.z);
+          const yaw = Math.atan2(b.x - a.x, b.z - a.z); let dy = yaw - P.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          P.g.rotation.set(0, P.g.rotation.y + dy * Math.min(1, dt * 6), 0);
+          P.pose = kk > 0.25 && kk < 0.5 ? 'wave' : kk < 1 ? 'walk' : 'idle';
+          if (kk >= 1) P.g.visible = false;                 // (inside the van, round the corner from its door)
         });
         this.crowdV.forEach((P, i) => { P.pose = s.walk ? (i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'wave' : 'hold') : 'idle'; P.look = this.walkers[0].g.position.clone().setY(1.6); });
         // flashbulbs popping now and then
