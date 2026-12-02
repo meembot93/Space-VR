@@ -174,7 +174,7 @@ export default class A11Moonwalk extends Chapter3 {
       part(cap(0.2, 0.34), 0, 1.17, 0, 1.2, 1, 0.9); part(ball, 0, 1.38, 0, 0.3, 0.12, 0.19);        // body, shoulders
       part(cap(0.15, 0.36), 0, 1.24, -0.25, 1.35, 1, 0.75);                                          // backpack
       for (const sd of [-1, 1]) {
-        part(cap(0.068, 0.26), sd * 0.335, 1.2, 0.02, 1, 1, 1, sd * 0.2); part(cap(0.062, 0.24), sd * 0.4, 0.9, 0.08, 1, 1, 1, sd * 0.1, -0.3); part(ball, sd * 0.42, 0.73, 0.14, 0.065, 0.085, 0.075);   // arm, forearm, glove
+        part(cap(0.075, 0.26), sd * 0.3, 1.2, 0.0, 1, 1, 1, sd * 0.08); part(cap(0.07, 0.24), sd * 0.31, 0.92, 0.0, 1, 1, 1, sd * 0.02); part(ball, sd * 0.31, 0.74, 0.0, 0.075, 0.09, 0.08);   // arm, forearm, glove
         part(cap(0.095, 0.3), sd * 0.115, 0.7, 0, 1, 1, 1, sd * 0.04); part(cap(0.082, 0.3), sd * 0.13, 0.3, 0, 1, 1, 1); part(ball, sd * 0.135, 0.07, 0.05, 0.085, 0.07, 0.15);                          // thigh, shin, boot
       }
       me.name = 'own_shadow'; g.add(me); }
