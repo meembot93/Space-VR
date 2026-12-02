@@ -28,6 +28,9 @@
 - Apollo returns use `js/era3/cm.js` (`commandModule`, `descentRig`: drogues, three mains, splash, uprighting bags). Saturn V
   climbs show staging and the burn for the Moon from outside with `saturnStaging` (`js/era3/staging.js`).
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
+- **Tests and filming run on Meem's MacBook, not in the cloud** (Remote Control on the folder "Game Development Space Project",
+  clone at `Space-VR/`, `GPU=1`, up to 4 at once, results in `_check/`): push the branch, run there, look at the pictures. It is about
+  six times faster. Use the cloud only when the Mac cannot be reached within 2 minutes, and say so. Workers follow this too.
 - Meem has no game-dev background: give click-by-click steps for anything they must do.
 - Sky (js/sky.js + js/stars.js, real catalog in data/): in a chapter's constructor call
   `G.sky.setPlace({ lat, year, sunLon })` (year negative = BC, sunLon 0 spring / 90 midsummer /
