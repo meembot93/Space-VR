@@ -15,7 +15,8 @@ import { yawTo } from '../era3/base.js';
 import { person, sit } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
-import { descentRig } from '../era3/cm.js';
+import { descentRig, windowFire } from '../era3/cm.js';
+import { seaKing } from '../era3/recovery.js';
 import { envMap, cabinRumble, click, clank, hiss, wave } from '../era3/fx.js';
 import { earthSpace, spaceSun, sea } from '../era3/worlds.js';
 import { Apollo13, mcc13, MCC_SPOT, simHall, backRoom, cueNth, docked, splitSM, coldCabin, cmOnly, chute } from '../era3/a13.js';
@@ -67,9 +68,9 @@ export default class A13Home extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.15);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
-    this.swiA = person(C.group, 'swigert', V(0.15, 0.0, 0.35), -0.2);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.15);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
+    this.swiA = person(C.group, 'swigert', V(0.15, 0.0, 0.35), Math.PI + 0.2);
     this.people.push(this.lovA, this.haiA, this.swiA);
     const wl = C.windows.find((w) => w.name === 'left'); this.wdir = wl.local.clone().normalize();
     this.reticle = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (c, w, h) => { c.strokeStyle = 'rgba(255,170,60,0.95)'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w / 2, h - 6); c.moveTo(6, h / 2); c.lineTo(w - 6, h / 2); c.stroke(); }) }));
@@ -156,7 +157,7 @@ export default class A13Home extends Apollo13 {
     this.lovR = C.seat(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0);
     this.haiR = C.seat(person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI), 1);
     this.people.push(this.lovR, this.haiR);
-    this.fire = C.windows.map((w) => { const s = glowSprite(0xff8030, 0.9, 0); s.position.copy(w.local).multiplyScalar(1.05).add(EYE); C.group.add(s); return s; });
+    const WF = this.winFire = windowFire(); g.add(WF.mesh);   // plasma streaming past every window (js/era3/cm.js)
     this.addScene('reentry', { group: g, bounds: 0.2, indoors: true, airless: true, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true, 0.5); this.G.sky.set(200, -70); },
       update: (dt, t) => {
@@ -164,7 +165,7 @@ export default class A13Home extends Apollo13 {
         this.hK = s.heat ? (this.hK || 0) + dt * this.F / 12 : 0;
         const k = this.hK, glow = k < 0.15 ? k / 0.15 : k < 0.8 ? 1 : Math.max(0, 1 - (k - 0.8) / 0.15);
         const col = new THREE.Color(0xff6a20).lerp(new THREE.Color(0xfff4e0), clamp01((k - 0.25) / 0.3) * (k < 0.7 ? 1 : 0.4));
-        this.fire.forEach((f, i) => { f.material.color.copy(col); f.material.opacity = glow * (0.8 + 0.2 * Math.sin(t * 23 + i)); f.scale.setScalar(0.9 + glow * 0.5); });
+        WF.set(t, s.heat ? glow : 0, clamp01((k - 0.25) / 0.3) * (k < 0.7 ? 1 : 0.4));
         this.lamp.position.set(0, 2.2, -1.0); this.lamp.color.copy(col); this.lamp.intensity = glow * 3.5; this.lamp.distance = 4;
         if (s.heat && glow > 0.3) C.group.position.set((Math.random() - 0.5) * 0.006 * glow, (Math.random() - 0.5) * 0.006 * glow, 0); else C.group.position.set(0, 0, 0);
         if (s.heat && (this.rT = (this.rT || 0) - dt) <= 0) { this.rT = 3; cabinRumble(this.G, 4, 0.18 * glow + 0.02); }
@@ -203,8 +204,7 @@ export default class A13Home extends Apollo13 {
     // USS Iwo Jima on the horizon, a helicopter overhead
     const sk = new Kit(); sk.box(30, 8, 200, 0x6a7074, [0, 2, 0]); sk.box(8, 14, 30, 0x7a8084, [10, 14, -20]);
     const ship = sk.mesh(FLAT); ship.position.set(260, 0, -900); ship.rotation.y = 0.5; g.add(ship);
-    this.heli = new THREE.Group(); const hk = new Kit(); hk.ball(1.4, 1, 0x3a4a5a, [0, 0, 0], 0, [1.6, 1, 1]); hk.cyl(0.25, 0.15, 5, 6, 0x3a4a5a, [0, 0.2, 4], [Math.PI / 2, 0, 0]); hk.box(9, 0.06, 0.4, 0x222222, [0, 1.6, 0]); hk.box(0.4, 0.06, 9, 0x222222, [0, 1.6, 0]);
-    this.heli.add(hk.mesh(FLAT)); g.add(this.heli);
+    const H = this.heli = seaKing(); g.add(H.group);   // (js/era3/recovery.js)
     this.addScene('sea', { group: g, bounds: 0.6, place: { lat: -21.6, year: 1970, sunLon: 27 }, amb: 0.5, fogFar: 4000, mist: 0.05,
       height: () => 0.6,
       sky: () => { this.G.sky.set(60, 38); this.key.position.set(40, 70, -30); this.key.target.position.set(0, 0, -30); this.key.intensity = 2.6; },
@@ -225,7 +225,7 @@ export default class A13Home extends Apollo13 {
         });
         if (this.dK >= 1 && !this.splashed) { this.splashed = true; this.spT = 0; wave(this.G, cm.position, 0.5); }
         if (this.spT != null) { this.spT += dt; this.splash.position.copy(cm.position).add(V(0, 1.5, 0)); this.splash.material.opacity = Math.max(0, 0.9 - this.spT * 0.5); this.splash.scale.setScalar(10 + this.spT * 6); }
-        this.heli.position.set(cm.position.x + 30 - (t % 40) * 0.3, 28, cm.position.z - 20); this.heli.rotation.y = 1.2;
+        { const a = t * 0.12 + 0.4; H.group.position.set(-3 + 10 + Math.cos(a) * 80, 32 + Math.sin(t * 0.3) * 1.5, -16 - 66 + Math.sin(a) * 32); H.group.rotation.set(0.06, -a, -0.1, 'YXZ'); H.set(t, dt, { rotor: 1 }); }   // standing off in a wide circle
       } });
   }
 

@@ -11,6 +11,8 @@ import { canvasTex, clamp } from '../util.js';
 import { FLAT } from '../kit.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { texGround } from '../surfaces.js';
+import { moonSurface } from './moonsurf.js';
+const OLD_MOON = new URLSearchParams(location.search).has('oldmoon');
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const _a = new THREE.Vector3();
@@ -20,24 +22,26 @@ export const CITIES = [[55.7, 37.6], [59.9, 30.3], [51.5, -0.1], [48.9, 2.3], [5
 
 // ---------- The Earth from space ----------
 // A Space (js/wow/space.js) with city lights on the night side and a drifting cloud layer.
-// opts: { earthR (m), cities (true), clouds (true) }
+// opts: { earthR (m), cities (true), clouds (true), air (1.014: how far out the shell of blue air stands, in radii;
+//         a little more, 1.03, keeps the blue edge alive when the whole Earth is only a few degrees across),
+//         gain (1: brightness; the far Earth out of a cabin window is a brilliant little marble, about 1.4) }
 // Every Earth a chapter makes is remembered, so the chapter can take them all away when it ends (one left
 // showing stayed in the sky of every later chapter: a second, dark Earth)
 let MADE = [];
 export function trackSpaces() { return (MADE = []); }
-export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {}) {
+export function earthSpace(G, { earthR = 400, cities = true, clouds = true, air = 1.014, gain = 1 } = {}) {
   const SP = new Space(G, { earthR }); MADE.push(SP);
   // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
   // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
   const T = earthMaps();
-  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 }, near: { value: 0 } };
+  const U = SP.earthU = { day: { value: T.day }, night: { value: T.night }, clouds: { value: T.clouds }, water: { value: T.water }, sun: { value: SP.sunDir }, drift: { value: 0 }, lights: { value: cities ? 1 : 0 }, cloudy: { value: clouds ? 1 : 0 }, near: { value: 0 }, gain: { value: gain } };
   const old = SP.ball.material;
   SP.ball.geometry.dispose(); SP.ball.geometry = new THREE.SphereGeometry(earthR, earthR >= 100 ? 192 : 96, earthR >= 100 ? 128 : 64);
   SP.ball.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: EARTH_VS, fragmentShader: EARTH_FS, fog: false }); old.dispose();
   SP.cities = new THREE.Group(); SP.clouds = new THREE.Group(); SP.earth.add(SP.cities, SP.clouds);   // (kept for chapters that show or hide them)
   const up = SP.update.bind(SP);
   // the air is a thin bright line at the edge of the world, not a thick glow
-  SP.atmo.scale.setScalar(1.014 / 1.035); SP.atmo2.visible = false;
+  SP.atmo.scale.setScalar(air / 1.035); SP.atmo2.visible = false;
   // In low orbit the Earth fills the view and its edge is almost straight. Chapters put its middle about
   // 1.15 radii away (which looks like 950 km up); when you're that close, the ball grows so you're 9%
   // of its radius up, the look of a real orbit (SP.low = false keeps the ball as placed).
@@ -48,7 +52,7 @@ export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {
   SP.update = (dt) => { up(dt); if (SP.on) {
     U.drift.value = (U.drift.value + dt * 0.0003) % 1; U.lights.value = cities && SP.cities.visible ? 1 : 0;
     const d = G.camera.getWorldPosition(_c).distanceTo(SP.earth.getWorldPosition(_e)) / (earthR * SP.earth.scale.x), close = SP.low && d > 1.02 && d < 1.7;
-    const k = close ? Math.max(1, d / 1.09) : 1; SP.ball.scale.setScalar(k); SP.atmo.scale.setScalar(k * 1.014 / 1.035); U.near.value = close ? 1 : 0;
+    const k = close ? Math.max(1, d / 1.09) : 1; SP.ball.scale.setScalar(k); SP.atmo.scale.setScalar(k * air / 1.035); U.near.value = close ? 1 : 0;
   } };
   return SP;
 }
@@ -61,7 +65,7 @@ function earthMaps() {
 }
 const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
   void main(){ vUv = uv; vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy, near;
+const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun; uniform float drift, lights, cloudy, near, gain;
   varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
   float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -94,7 +98,7 @@ const EARTH_FS = `uniform sampler2D day, night, clouds, water; uniform vec3 sun;
     vec3 haze = mix(vec3(0.28, 0.52, 1.0), vec3(0.62, 0.8, 1.0), rim);
     col = mix(col, haze * (0.2 + diff * 1.1), (pow(rim, 3.6) * 0.75 + pow(rim, 14.0) * 0.25) * smoothstep(-0.2, 0.15, nd));
     float band = smoothstep(-0.16, 0.0, nd) * (1.0 - smoothstep(0.0, 0.22, nd)); col += vec3(1.0, 0.4, 0.15) * band * 0.1 * (0.5 + c);
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col * gain, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -148,7 +152,7 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4, near = R >= 800, t
   const geo = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.65)); geo.rotateY(-Math.PI / 2);
   const P = geo.attributes.position, UV = geo.attributes.uv;
   for (let i = 0; i < P.count; i++) {
-    const u = UV.getX(i), w = UV.getY(i), x = ((Math.floor(u * W) % W) + W) % W, y = Math.max(0, Math.min(H - 1, Math.floor(w * H))), k = 1 + hr[y * W + x] * relief;
+    const u = UV.getX(i), w = UV.getY(i), x = ((Math.floor(u * W) % W) + W) % W, y = Math.max(0, Math.min(H - 1, Math.floor(w * H))), pf = Math.min(1, Math.max(0, (Math.min(w, 1 - w) - 0.012) / 0.06)), k = 1 + hr[y * W + x] * relief * pf;   // (flat at the very poles, where the map's columns pinch together)
     P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k);
   }
   geo.computeVertexNormals();
@@ -160,13 +164,19 @@ export function moonGlobe(R = 100, { seg = 160, relief = 1.4, near = R >= 800, t
       // the crater tile laid on from the three sides (so it never stretches, wherever on the globe you are): slopes in xyz, brightness in w
       vec4 pocks(vec3 p){ vec3 w = pow(abs(normalize(p)), vec3(6.0)); w /= (w.x + w.y + w.z); vec4 a = texture2D(dm, p.yz), b = texture2D(dm, p.zx), c = texture2D(dm, p.xy);
         vec3 g = w.x * vec3(0.0, a.b - 0.5, a.a - 0.5) + w.y * vec3(b.a - 0.5, 0.0, b.b - 0.5) + w.z * vec3(c.b - 0.5, c.a - 0.5, 0.0); return vec4(g * 2.0, w.x * a.g + w.y * b.g + w.z * c.g); }
-      void main(){ vec4 t = texture2D(hm, vUv); float h = t.r; float alb = t.g;
+      float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+      void main(){ vec4 t = texture2D(hm, vUv); float pole = smoothstep(0.012, 0.07, min(vUv.y, 1.0 - vUv.y)); float h = t.r; float alb = mix(0.5, t.g, pole);   // (the map's columns pinch together at the poles: fade it out there)
         vec3 n = normalize(vN); vec3 sx = dFdx(vP), sy = dFdy(vP); vec2 g = (t.ba - 0.5) * (0.008 / 0.06) * vec2(${W}.0, ${H}.0); vec2 ux = dFdx(vUv), uy = dFdy(vUv); if (abs(ux.x) > 0.5) ux.x = 0.0; if (abs(uy.x) > 0.5) uy.x = 0.0;
-        vec2 dh = vec2(dot(g, ux), dot(g, uy)) * bump;
+        vec2 dh = vec2(dot(g, ux), dot(g, uy)) * bump * pole;
         vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dh.x * r1 + dh.y * r2);
         vec3 bn = normalize(abs(det) * n - grad);
-        if (dOn > 0.0) { vec4 d1 = pocks(vO * dk), d2 = pocks(vO.zxy * dk * 0.23 + vec3(0.37, 0.11, 0.6)); vec3 go = d1.xyz + d2.xyz, gw = vAx * go.x + vAy * go.y + vAz * go.z; gw -= n * dot(gw, n);
-          bn = normalize(bn - gw * 0.85 * dOn); alb *= (0.7 + d1.w * 0.6) * (0.76 + d2.w * 0.48); }
+        // (small craters at three sizes, each thinned by its own slow noise so no two stretches look alike; the finest only close by)
+        if (dOn > 0.0) { vec4 d1 = pocks(vO * dk), d2 = pocks(vO.zxy * dk * 0.23 + vec3(0.37, 0.11, 0.6)), d3 = pocks(vO.yzx * dk * 2.9 + vec3(0.61, 0.27, 0.05));
+          float w1 = 0.3 + 0.7 * smoothstep(0.35, 0.65, n3(vO * 9.0 + 4.0)), w2 = 0.25 + 0.75 * smoothstep(0.4, 0.7, n3(vO * 3.7 + 11.0)), w3 = (0.3 + 0.7 * smoothstep(0.35, 0.7, n3(vO * 23.0 + 7.0))) * (1.0 - smoothstep(250.0, 800.0, length(vP - cameraPosition)));
+          vec3 go = d1.xyz * w1 * 0.8 + d2.xyz * w2 * 0.75 + d3.xyz * w3 * 0.7, gw = vAx * go.x + vAy * go.y + vAz * go.z; gw -= n * dot(gw, n);
+          bn = normalize(bn - gw * 0.85 * dOn); alb *= (1.0 + (d1.w - 0.5) * 0.5 * w1) * (1.0 + (d2.w - 0.5) * 0.4 * w2) * (1.0 + (d3.w - 0.5) * 0.4 * w3) * (0.92 + 0.16 * n3(vO * 5.0 + 2.0)); }
         float d = max(dot(bn, L), 0.0); float term = smoothstep(-0.07, 0.05, dot(n, L));
         float peaks = smoothstep(0.62, 0.7, h) * smoothstep(-0.12, -0.02, dot(n, L)) * (1.0 - term);
         vec3 col = vec3(1.0, 0.97, 0.92) * alb * (1.35 * pow(d, 0.85) * term + 0.9 * peaks) + vec3(0.035, 0.04, 0.055) * alb * earth * 10.0;
@@ -188,6 +198,46 @@ function orbitDust() {
   orbitTex = canvasTex(S, S, (g) => { const im = g.createImageData(S, S); for (let q = 0; q < S * S; q++) { const hh = src[q * 4] / 255, a = src[q * 4 + 1] / 255, v = clamp(150 + (hh - 0.5) * 300 + (a - 0.5) * 240, 40, 255); im.data[q * 4] = v; im.data[q * 4 + 1] = v * 0.985; im.data[q * 4 + 2] = v * 0.96; im.data[q * 4 + 3] = 255; } g.putImageData(im, 0, 0); });
   orbitTex.wrapS = orbitTex.wrapT = THREE.RepeatWrapping; orbitTex.anisotropy = 8;
   return orbitTex;
+}
+
+// The Moon from orbit, as the photographs show it (AS11-44-6642): wide dark plains and paler uplands, craters of
+// every size (few big, many small, thinner on the plains), each with its sunward wall lit and its floor in shade,
+// and no pattern the eye can catch. The crater tile is laid on four times, at four sizes and four turns, each
+// layer thinned by its own slow noise and the whole ground pulled about a little so that no row lines up.
+const OLD_ORBIT = new URLSearchParams(location.search).has('oldorbit');
+function orbitLook(mat, seed = 1) {
+  mat.map = orbitDust();   // (kept for whoever reaches for it; the picture below is what is drawn)
+  const U = { tCr: { value: craterTile() }, oSeed: { value: (seed % 97) * 0.731 } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOP; varying vec3 vGx; varying vec3 vGz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position.xz; vGx = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vGz = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D tCr; uniform float oSeed; varying vec2 vOP; varying vec3 vGx; varying vec3 vGz;
+      float oH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)) + oSeed) * 43758.5453); }
+      float oN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(oH(i), oH(i + vec2(1.0, 0.0)), f.x), mix(oH(i + vec2(0.0, 1.0)), oH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float oF(vec2 p){ return oN(p) * 0.55 + oN(p * 2.13 + 7.1) * 0.3 + oN(p * 4.7 + 3.3) * 0.15; }
+      // one laying of the tile: xy the slope of the ground (in the ground's own x and z), z its brightness about 0, w its height about 0
+      vec4 oL(vec2 p, float size, vec2 cs, vec2 off){ vec2 q = vec2(cs.x * p.x - cs.y * p.y, cs.y * p.x + cs.x * p.y) / size + off; vec4 t = texture2D(tCr, q);
+        vec2 g = (t.ba - 0.5) * 2.0; return vec4(cs.x * g.x + cs.y * g.y, -cs.y * g.x + cs.x * g.y, t.g - 0.5, t.r - 0.5); }
+      vec2 oS; float oA;
+      void orbitMoon(){
+        vec2 p = vOP + (vec2(oN(vOP / 310.0 + 3.0), oN(vOP / 310.0 + 9.0)) - 0.5) * 120.0;                       // pulled about, so nothing lines up
+        float mare = smoothstep(0.42, 0.6, oF(vOP / 1150.0 + 1.7));                                                 // 1 on the dark plains
+        float d = length(vViewPosition);
+        vec4 a = oL(p, 1870.0, vec2(0.921, 0.390), vec2(0.13, 0.57)), b = oL(p, 690.0, vec2(-0.438, 0.899), vec2(0.71, 0.23));
+        vec4 c = oL(p, 251.0, vec2(0.669, -0.743), vec2(0.37, 0.91)), e = oL(p, 93.0, vec2(0.105, 0.995), vec2(0.5, 0.1));
+        float wa = 0.9, wb = (0.35 + 0.65 * smoothstep(0.35, 0.65, oN(p / 900.0 + 21.0))) * mix(1.0, 0.5, mare);
+        float wc = (0.3 + 0.7 * smoothstep(0.35, 0.65, oN(p / 420.0 + 40.0))) * mix(1.0, 0.45, mare) * (1.0 - smoothstep(900.0, 2200.0, d));
+        float we = (0.3 + 0.7 * smoothstep(0.35, 0.7, oN(p / 170.0 + 60.0))) * mix(1.0, 0.5, mare) * (1.0 - smoothstep(300.0, 900.0, d));
+        oS = a.xy * wa * 1.5 + b.xy * wb * 1.2 + c.xy * wc * 1.35 + e.xy * we * 1.1;
+        float rays = a.z * wa * 0.9 + b.z * wb * 1.1 + c.z * wc * 1.3 + e.z * we * 1.1, deep = a.w * wa + b.w * wb * 0.6 + c.w * wc * 0.6 + e.w * we * 0.4;
+        oA = (0.6 + rays * 0.9 + deep * 0.35) * mix(1.16, 0.8, mare) * (0.9 + 0.2 * oF(vOP / 240.0 + 11.0));
+      }`)
+      .replace('#include <map_fragment>', 'orbitMoon(); diffuseColor.rgb *= clamp(oA, 0.12, 1.15) * vec3(1.0, 0.985, 0.96);')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal - (vGx * oS.x + vGz * oS.y) * 0.9);');
+  };
+  mat.customProgramCacheKey = () => 'orbitMoon';
 }
 
 // A lunar mountain (like the massifs round Taurus-Littrow): a broad rounded mass with lobes and
@@ -220,7 +270,10 @@ export function moonMassif({ x = 0, z = 0, r = 240, h = 120, seed = 1, y = -3, m
 // A patch `size` m across: soft grey dust with small craters, rocks and boulders, footprints can
 // be pressed into it; it curves gently down at the edges so the horizon is close, like on the Moon.
 // opts: { size, seed, craters: [[x, z, r, depth]], flatten: [[x, z, r]] (keep flat, e.g. under the lander), boulders }
-export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], flatten = [], boulders = [], rocks = 900, clear = [] } = {}) {
+export function moonGround(opts = {}) {
+  // (the ground you stand on or land on is js/era3/moonsurf.js; only the Moon seen from orbit, a patch of 2.5 km or more with no rocks, is drawn here)
+  const { size = 600, seg = 220, seed = 11, craters = [], flatten = [], boulders = [], rocks = 900, clear = [] } = opts;
+  if (!(rocks === 0 && size >= 2500) && !OLD_MOON) return moonSurface(opts);
   const N1 = noise2(seed), N2 = noise2(seed + 1), N3 = noise2(seed + 2), r = rng(seed);
   // (a patch this big with no rocks is the Moon seen from orbit: craters are kept shallow so the
   // horizon stays a clean curve, there are many more of them, and the ground wears the crater tile)
@@ -258,7 +311,8 @@ export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], fla
   const uvK = orbit ? 210 : 4; const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / uvK; uv[i * 2 + 1] = p.getZ(i) / uvK; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const mat = new THREE.MeshStandardMaterial({ map: dust, vertexColors: true, roughness: 1, metalness: 0 });
-  if (orbit) { mat.map = orbitDust(); mat.bumpMap = mat.map; mat.bumpScale = 9; }
+  if (orbit && OLD_ORBIT) { mat.map = orbitDust(); mat.bumpMap = mat.map; mat.bumpScale = 9; }
+  else if (orbit) orbitLook(mat, seed);
   const ground = new THREE.Mesh(g, mat);
   // rocks scattered about, and the boulders named by the chapter, in one mesh
   const rk = [];
@@ -316,6 +370,7 @@ export function groundPlane({ size = 3000, seg = 140, h = () => 0, color = (x, z
 //   S.userData.height(x, z)        the water's height (world y) at a world x, z right now: float things on it
 //   S.userData.splash(x, z, big)   a capsule hits the water: a column of spray, then a foam ring spreading out
 //   S.userData.wake(x, z, r)       a standing patch of foam (round a floating capsule, behind a ship); r = 0 clears
+//   S.userData.wash(x, z, r, k)    a hovering helicopter's downwash;  S.userData.dye(x, z, r, k): a capsule's green dye marker
 // (the disc of water is centred on S.position with radius size / 2, as before, so shores stay where they were)
 const SEA_WAVES = [   // direction x, z; wavelength; height; (speed follows from the wavelength, as in deep water)
   [0.86, 0.5, 46, 0.34], [0.5, 0.87, 29, 0.2], [0.98, -0.2, 17, 0.12], [0.26, 0.97, 9.5, 0.06],
@@ -326,7 +381,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
   const mat = new THREE.ShaderMaterial({
     uniforms: { t: { value: 0 }, col: { value: new THREE.Color(col) }, sky: { value: new THREE.Color(sky) }, sun: { value: sun.clone().normalize() },
       eye: { value: new THREE.Vector3() }, mid: { value: new THREE.Vector3() }, rad: { value: size / 2 }, W: { value: waves }, foamK: { value: foam },
-      ring: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, pat: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      ring: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, pat: { value: new THREE.Vector4(0, 0, 0, 0) },
+      wash: { value: new THREE.Vector4(0, 0, 0, 0) }, dye: { value: new THREE.Vector4(0, 0, 0, 0) } },
     side: THREE.DoubleSide,
     vertexShader: `uniform float t; uniform vec3 eye, mid; uniform vec4 W[4]; varying vec3 vW; varying float vH, vFar;
       void main(){ vec2 p = eye.xz + position.xz; float d = length(position.xz); float k = 1.0 - smoothstep(120.0, 700.0, d);
@@ -334,7 +390,7 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
         for (int i = 0; i < 4; i++) { vec2 D = W[i].xy; float f = W[i].z, a = W[i].w * k, ph = f * dot(D, p) - sqrt(9.81 * f) * t;
           o.xz -= D * a * 0.75 * sin(ph); h += a * cos(ph); }
         o.y += h; vW = o; vH = h; vFar = d; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0); }`,
-    fragmentShader: `uniform float t, rad, foamK; uniform vec3 col, sky, sun, mid; uniform vec4 W[4], ring[2], pat; varying vec3 vW; varying float vH, vFar;
+    fragmentShader: `uniform float t, rad, foamK; uniform vec3 col, sky, sun, mid; uniform vec4 W[4], ring[2], pat, wash, dye; varying vec3 vW; varying float vH, vFar;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       float fbm(vec2 p){ return n2(p) * 0.55 + n2(p * 2.13 + 7.1) * 0.3 + n2(p * 4.7 + 3.3) * 0.15; }
@@ -356,6 +412,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
         vec3 deep = col * 0.55, lit = mix(col, vec3(0.16, 0.62, 0.58), 0.35);
         float day = clamp(sun.y * 3.0 + 0.25, 0.08, 1.0);
         vec3 c = mix(deep, lit, crest * 0.7 + 0.15 * max(dot(n, sun), 0.0)) * (0.55 + 0.45 * day);
+        // a capsule's dye marker: a ragged yellow-green stain drifting on the swell
+        if (dye.w > 0.0) { vec2 dq = p - dye.xy; float dd = length(dq * vec2(1.0, 1.7)) + (fbm(p * 0.35) - 0.5) * dye.z * 0.9; c = mix(c, vec3(0.42, 0.78, 0.2) * (0.55 + 0.45 * day), (1.0 - smoothstep(dye.z * 0.45, dye.z, dd)) * dye.w * (0.55 + 0.45 * fbm(p * 1.3))); }
         // the sky mirrored in it (brighter toward the horizon), and the Sun's glitter path
         vec3 r = reflect(-v, n); vec3 skyR = mix(sky, sky * 1.25 + 0.05, pow(1.0 - max(r.y, 0.0), 3.0));
         c = mix(c, skyR, clamp(fres, 0.0, 1.0) * 0.92);
@@ -371,6 +429,11 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
           float band = (1.0 - smoothstep(0.0, w, abs(d - R))) + (1.0 - smoothstep(R * 0.5, R * 0.95, d)) * 0.6;
           fo = max(fo, clamp(band * ring[i].w * (0.45 + 0.9 * fd), 0.0, 1.0)); }
         { float d = length(p - pat.xy); fo = max(fo, (1.0 - smoothstep(pat.z * 0.55, pat.z, d + (fn - 0.5) * pat.z * 0.5)) * pat.w * (0.4 + 0.8 * fd)); }
+        // under a hovering helicopter: the water beaten flat, ripples racing out from it, a ring of blown spray
+        if (wash.w > 0.0) { vec2 wq = p - wash.xy; float d = length(wq), R = wash.z; vec2 dir = wq / max(d, 0.01);
+          float rip = 0.5 + 0.5 * sin(d * 3.4 - t * 10.0 + n2(dir * 3.0 + 5.0) * 5.0), stk = n2(dir * 8.0 + vec2(d * 0.25 - t * 1.5, 0.0));
+          float band = smoothstep(R * 0.2, R * 0.6, d) * (1.0 - smoothstep(R * 0.75, R * 1.3, d));
+          fo = max(fo, clamp(band * wash.w * (0.07 + 0.75 * rip * stk * stk + 0.25 * fd * stk), 0.0, 0.85)); }
         c = mix(c, vec3(0.93, 0.96, 0.97) * (0.5 + 0.5 * day), fo);
         // haze: the far water melts into the sky at the horizon
         c = mix(c, sky, smoothstep(900.0, 3200.0, vFar) * 0.85);
@@ -413,6 +476,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
     m.getWorldPosition(_wp); smat.uniforms.at.value.set(x, _wp.y, z); smat.uniforms.k.value = big; sprayT0 = tNow; spray.position.set(0, 0, 0); m.updateWorldMatrix(true, false);
   };
   m.userData.wake = (x, z, r = 3, k = 0.8) => { U.pat.value.set(x, z, r, r > 0 ? k : 0); };
+  m.userData.wash = (x, z, r = 14, k = 1) => { U.wash.value.set(x, z, r, r > 0 ? k : 0); };   // a helicopter's downwash on the water (r 0 clears)
+  m.userData.dye = (x, z, r = 6, k = 0.8) => { U.dye.value.set(x, z, r, r > 0 ? k : 0); };     // the capsule's green dye marker
   return m;
 }
 

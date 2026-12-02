@@ -2,7 +2,7 @@
 //
 // No music until "The Eagle has landed": only the engine's hum, breathing, beeps and voices.
 // 1. Inside Eagle, standing between Neil and Buzz, the two triangle windows; the descent engine
-//    lights fifteen kilometres up; the radio drops in and out.
+//    (both face their windows; Neil's right hand is on the stick) lights fifteen kilometres up; the radio drops in and out.
 // 2. Program alarm 1202: the yellow light, the master alarm. "Give us a reading..." Houston: Steve
 //    Bales and Jack Garman check; "We're go on that alarm."
 // 3. Low over the ground: the computer is heading for a crater full of boulders. Neil takes over and
@@ -110,9 +110,12 @@ export default class A11Landing extends Chapter3 {
   buildLM() {
     const g = new THREE.Group();
     const C = this.C = cabin('lm'); g.add(C.group);
-    dressCabin(C);
-    // Neil on the left, Buzz on the right, standing at their windows, helmets on
-    this.neil = person(C.group, 'armstrong', C.crew[0].pos.clone(), 0.25); this.buzz = person(C.group, 'aldrin', C.crew[1].pos.clone(), -0.25);
+    // Neil on the left, Buzz on the right, standing at their windows and FACING them, helmets on. You stand between and
+    // just behind them (as the narration says), with no body of your own here: there are two men in Eagle, not three.
+    // The stick is Neil's: on his armrest, his right hand on it from the first moment to the last (it leans only under
+    // his hand, whether the computer, Neil or an Adult's thumbstick is steering); Buzz's left hand is on his own armrest.
+    this.neil = C.stand(person(C.group, 'armstrong', C.crew[0].pos.clone(), Math.PI), 0, { turn: 0.12 }); this.buzz = C.stand(person(C.group, 'aldrin', C.crew[1].pos.clone(), Math.PI), 1, { turn: 0.12 });
+    dressCabin(C, { stick: 'commander' }).then(() => { if (C.stickGrip) this.neil.ik.RightHand = { to: C.stickGrip, ease: 12 }; });
     for (const P of [this.neil, this.buzz]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.neil, this.buzz);
     this.winL = C.dirOf('left'); this.winR = C.dirOf('right');
@@ -204,7 +207,7 @@ export default class A11Landing extends Chapter3 {
     const secs = 102 * 3600 + 33 * 60 + 5 + Math.floor(this.clockT = (this.clockT || 0) + dt * this.F);
     this.clock.userData.set(`${Math.floor(secs / 3600)}:${String(Math.floor(secs / 60) % 60).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`, '#200800', true);
     // the crew look out of their windows (Buzz down at his panel when calling numbers)
-    this.neil.look = C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 3)); this.buzz.look = s.low && !s.landed ? C.group.localToWorld(V(0.15, 1.3, -0.7)) : C.group.localToWorld(EYE.clone().addScaledVector(this.winR, 3));
+    this.neil.look = C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 3)); this.buzz.look = s.low && !s.landed ? C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 0.5).addScaledVector(this.winR, 1.6).add(V(0, -0.45, 0))) : C.group.localToWorld(EYE.clone().addScaledVector(this.winR, 3));
   }
 
   // Who is flying, and what they ask of her: { sx: tilt right, sy: tilt forward, thr: engine up } each -1..1.
@@ -292,8 +295,8 @@ export default class A11Landing extends Chapter3 {
     s.take = 1; s.low = 1; s.fly = 2; F.burn = true; s.showPatch = 1; s.guide = [0.2, 2.3, -0.5];
     if (!D.kids) {
       this.cue = 1;
-      D.hint(G.mode === 'desktop' ? 'You have control. W A S D: tilt Eagle to fly forward, left, back, right. R: more engine (slow the fall). F: less (sink faster). Fly past the boulders and set her down on smooth ground'
-        : 'You have control. RIGHT stick: tilt Eagle to fly forward, back, left, right. LEFT stick: push up to slow the fall, pull down to sink faster. Fly past the boulders and set her down on smooth ground', 14);
+      D.hint(G.mode === 'desktop' ? 'Fly her in with Neil. W A S D: tilt Eagle to fly forward, left, back, right. R: more engine (slow the fall). F: less (sink faster). Fly past the boulders and set her down on smooth ground'
+        : 'Fly her in with Neil. RIGHT stick: tilt Eagle to fly forward, back, left, right. LEFT stick: push up to slow the fall, pull down to sink faster. Fly past the boulders and set her down on smooth ground', 14);
     }
     const l9 = D.sayAsync('ch26_09'), t9 = G.t;
     // the call-outs come when she really gets there: sixty and thirty seconds of fuel, forty feet up
@@ -304,7 +307,7 @@ export default class A11Landing extends Chapter3 {
       const c = calls.find(([id, when]) => !said[id] && when());
       if (c) { said[c[0]] = 1; if (c[0] === 'ch26_11') s.showPatch = 0; await D.say(c[0]); continue; }
       if (!D.kids) {
-        if (!this.mine && !nudged && G.t - t9 > (fast ? 3 : 20)) { nudged = true; this.cue = 0; D.hint(G.mode === 'desktop' ? 'Neil is flying her down. Press W A S D any time to take over' : 'Neil is flying her down. Move the RIGHT stick any time to take over', 6); }
+        if (!this.mine && !nudged && G.t - t9 > (fast ? 3 : 20)) { nudged = true; this.cue = 0; D.hint(G.mode === 'desktop' ? 'Neil is flying her down. Press W A S D any time to steer with him' : 'Neil is flying her down. Move the RIGHT stick any time to steer with him', 6); }
         if (F.assist && F.assist !== told && this.mine) { told = F.assist; D.hint(told === 'fuel' ? 'Fuel is low: Eagle is coming down now. You can still steer a little' : 'Too rocky to land here: Eagle is sliding over to smooth ground', 5); }
       }
       await D.until(() => F.contact || F.landed || calls.some(([id, when]) => !said[id] && when()), 0.5);
@@ -316,7 +319,7 @@ export default class A11Landing extends Chapter3 {
     await D.say('ch26_14');
     await D.until(() => F.landed, 6); if (!F.landed) F.drop();
     s.landed = 1; s.fly = 0; F.burn = false; this.freeze(false); this.shake(0.01, 0.5); click(G, null, 0.25);
-    if (this.mine) D.hint('Touchdown! You landed the Eagle', 6);
+    if (this.mine) D.hint('Touchdown! You and Neil landed the Eagle', 6);
     await D.say('ch26_15');
     s.engine = 0;
     await D.wait(fast ? 0.5 : 3.5);

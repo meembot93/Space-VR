@@ -69,8 +69,8 @@ export default class A13Lifeboat extends Apollo13 {
     const g = new THREE.Group();
     const C = this.Ca = cabin('lm'); g.add(C.group);
     dressCabin(C);
-    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), 0.25);
-    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), -0.25);
+    this.lovA = person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI - 0.25);   // (PI = facing the windows; a little toward the middle)
+    this.haiA = person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI + 0.25);
     this.swiA = person(C.group, 'swigert', V(0.1, 0.7, 0.5), Math.PI);
     this.people.push(this.lovA, this.haiA, this.swiA);
     // the view out: wreckage glittering like stars, the Sun, the crosshair in Lovell's window
@@ -99,7 +99,7 @@ export default class A13Lifeboat extends Apollo13 {
         this.sunA.visible = !s.moonOut && !s.cold;
         this.key.position.copy(this.sunA.position).sub(EYE).normalize().multiplyScalar(30); this.key.target.position.set(0, 1.4, 0); this.key.intensity = this.sunA.visible ? 0.8 : 0.15;
         // the glittering wreckage
-        const U = this.debris.userData; this.debris.visible = s.debris;
+        const U = this.debris.userData; this.debris.visible = !!s.debris;
         this.deb.forEach((d, i) => { d.p.addScaledVector(d.v, dt); const tw = 0.5 + 0.5 * Math.sin(t * 3 + d.ph); U.pos.set([d.p.x, d.p.y, d.p.z], i * 3); U.col.set([tw, tw, tw * 0.95], i * 3); U.size[i] = d.s; });
         U.commit();
         if (C.handController) { this.hcGlow.position.copy(C.group.worldToLocal(C.handController.getWorldPosition(new THREE.Vector3()))).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'sun' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }

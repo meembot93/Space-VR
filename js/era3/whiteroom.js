@@ -33,7 +33,7 @@ const EYE = 1.6;
 // where each cabin stands behind the room's south side (the same numbers as tools/blender/whiteroom.py):
 // cabin (x, y, z) → room (−x, −z + ty, tz − y)
 const CRAFT = {
-  apollo: { prof: [[1.95, 0.9], [1.95, 0.6], [1.6, -0.2], [1.0, -1.25], [0.55, -1.95], [0.42, -2.05]], ty: 0.92, tz: 5.3, th: 0.09, hatches: [[0, -0.2, 0.8, 0.9]], door: [0.86, 0.96], open: 1.95, order: [0, 2, 1], seats: [0, 2, 1] },
+  apollo: { prof: [[1.95, 0.9], [1.95, 0.6], [1.6, -0.2], [1.0, -1.25], [0.55, -1.95], [0.42, -2.05]], ty: 0.92, tz: 5.3, th: 0.09, hatches: [[0, -0.2, 0.8, 0.9]], door: [0.86, 0.96], open: 1.95, order: [0, 2, 1], seats: [0, 1, 2] },
   gemini: { prof: [[1.15, 0.75], [1.15, 0.5], [0.95, -0.2], [0.62, -0.95], [0.42, -1.3]], ty: 0.6, tz: 4.4, th: 0.06, hatches: [[-27, -0.5, 0.62, 1.2], [27, -0.5, 0.62, 1.2]], door: [0.66, 1.24], open: 1.75, order: [0, 1], seats: [0, 1] },
 };
 const HOMES = [[-0.2, 0.5], [0.3, -0.2], [0.95, -0.65]];
@@ -77,7 +77,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   const techHome = V(-1.15, 0, 0.9);
   W.tech = person(g, 'pad_worker', techHome.clone(), 1.0); W.tech.look = V(0, 1.4, 1.5);
   const helmet = gem ? M.helmet_gemini : M.helmet_apollo;
-  W.crew = crew.map((m, i) => { const [x, z] = HOMES[i]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
+  W.crew = crew.map((m, i) => { const [x, z] = HOMES[Math.max(0, c.order.filter((j) => j < crew.length).indexOf(i))]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
     P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[(seats || c.seats)[i] ?? i]; P.k = 0; return P; });
   // crew who boarded before you came up: already strapped into their couches (aboard: [[model, couch], ...])
   // (laid in exactly as a boarder ends up: on their back, hips on the couch, head toward the hatch wall, hands on the armrests)
@@ -139,7 +139,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
     update?.(dt);
   };
   W.play = async (D) => {
-    for (let n = 0; n < order.length; n++) { W.st.board = n + 1; await D.until(() => W.crew[order[n]].k > (n === order.length - 1 ? 0.99 : 0.62), ch.fast ? 3 : 16); }
+    for (let n = 0; n < order.length; n++) { W.st.board = n + 1; await D.until(() => W.crew[order[n]].k > (n === order.length - 1 ? 0.99 : 0.82), ch.fast ? 3 : 16); }
     await D.wait(ch.fast ? 0.2 : 1.2);
     W.st.hatch = 1; await D.until(() => hinges[0].userData.k < 0.04, ch.fast ? 2 : 6); clank(ch.G, V(0, 1, 1.9), 0.4);
     await D.wait(ch.fast ? 0.3 : 1.6);

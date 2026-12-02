@@ -25,7 +25,8 @@ import { Chapter3, D2R, yawTo, bearing, tvSet } from '../era3/base.js';
 import { person, makeFolk, sit, wear, mccChair } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
-import { commandModule, descentRig } from '../era3/cm.js';
+import { descentRig, fireball } from '../era3/cm.js';
+import { seaKing } from '../era3/recovery.js';
 import { saturnStaging } from '../era3/staging.js';
 import { crewArm } from '../era3/crewarm.js';
 import { Puffs, envMap, cabinRumble, staticBurst, beep, click, clank, applause, quindar, wave } from '../era3/fx.js';
@@ -361,36 +362,10 @@ export default class Apollo8 extends Chapter3 {
 
   // ---------- 9. Coming home: the fireball ----------
   buildReentry() {
-    const g = new THREE.Group();
-    // (the real capsule, heat shield first: js/era3/cm.js)
-    const cm = commandModule(); cm.position.set(0.4, 1.2, -6); cm.rotation.set(0.25, 0.5, -Math.PI / 2 + 0.35); g.add(cm); this.cmR = cm;
-    this.cmRclip = () => {};
-    // the sheath of fire wrapped round it and streaming back
-    this.wake = [0, 1, 2, 3, 4].map((i) => { const p = glowSprite([0xfff0c0, 0xffb050, 0xff7a20, 0xe04a10, 0xa02a08][i], 1, 0); p.scale.set((5 + i * 2.2) * 2.6, 4.2 + i * 1.3, 1); p.material.rotation = 0.19; p.position.set(1.2 + i * 4.4, 1.4 + i * 0.85, -6.3 + i * 0.25); g.add(p); return p; });
-    // the glow round the heat shield, the trail of fire, the sparks streaming back past you
-    this.plasma = [glowSprite(0xff7a20, 9, 0), glowSprite(0xffd090, 4, 0)]; for (const p of this.plasma) { p.position.set(-1.6, 0.5, -6.3); g.add(p); }
-    this.trail = glowPoints(160, { sizeScale: 60 }); g.add(this.trail);
-    this.trailP = Array.from({ length: 160 }, () => ({ p: V(0, -99, 0), v: V(), life: 0 }));
-    const SP = this.SPr = earthSpace(this.G, { earthR: 400 }); SP.earth.position.set(0, -460, -120); SP.earth.rotation.set(0.3, 4.2, 0.1); SP.sunDir.set(0.2, -0.4, -1).normalize();
-    this.addScene('reentry', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
-      update: (dt, t) => {
-        this.cmRclip();
-        SP.earth.rotation.x += dt * 0.03; SP.atmoU.sun.value.copy(SP.sunDir);
-        this.key.position.set(0.6, -3, -8); this.key.target.position.copy(cm.position); this.key.intensity = 1.5;
-        this.flameLight.position.set(-1.2, 1.2, -5.2); this.flameLight.intensity = 30 * (0.8 + 0.2 * Math.sin(t * 25)); this.flameLight.distance = 14;
-        this.plasma[0].material.opacity = 0.75 + 0.25 * Math.sin(t * 19); this.plasma[1].material.opacity = 0.9;
-        this.wake.forEach((p, i) => { p.material.opacity = (0.95 - i * 0.13) * (0.8 + 0.2 * Math.sin(t * (23 - i * 3) + i)); });
-        cm.rotation.y = 0.5 + Math.sin(t * 0.8) * 0.06; cm.rotation.x = 0.25 + Math.sin(t * 1.1) * 0.04;
-        cm.position.x = 0.4 + Math.sin(t * 13) * 0.01;
-        const U = this.trail.userData;
-        this.trailP.forEach((p, i) => {
-          p.life -= dt;
-          if (p.life <= 0) { p.life = 0.5 + Math.random() * 1.2; const a = Math.random() * 6.28, rr = 1.6 + Math.random() * 0.6; p.p.set(-1.5, 0.6 + Math.sin(a) * rr, -6.2 + Math.cos(a) * rr); p.v.set(8 + Math.random() * 12, 1 + Math.random() * 2, (Math.random() - 0.5) * 2); }
-          p.p.addScaledVector(p.v, dt); const k = clamp01(p.life);
-          U.pos.set([p.p.x, p.p.y, p.p.z], i * 3); U.col.set([k, k * 0.5, k * 0.12], i * 3); U.size[i] = 0.5 + k * 1.1;
-        });
-        U.commit();
-      } });
+    // (the real capsule, heat shield first, in its sheath of fire, sparks streaming back past you, the Earth below:
+    // js/era3/cm.js, shared with Apollo 11's return)
+    const F = this.FB = fireball(this.G); this.cmR = F.cm; this.SPr = F.space;
+    this.addScene('reentry', { group: F.group, bounds: 0.4, space: F.space, amb: 0, fogFar: 9000, update: (dt, t) => F.update(dt, t, this) });
   }
 
   // ---------- 9. Splashdown in the dark Pacific ----------
@@ -401,8 +376,9 @@ export default class Apollo8 extends Chapter3 {
     const rig = this.rig8 = descentRig(), cm = rig.group; cm.position.set(-2, 120, -14); g.add(cm); this.cmS = cm;
     this.spray = glowSprite(0xdfe8ff, 12, 0); g.add(this.spray);
     this.beacon = glowSprite(0xffffff, 1.2, 0); this.beacon.position.set(-1.4, 3.6, -8); g.add(this.beacon);
-    // the recovery helicopter's searchlight sweeping toward you, high up
+    // the recovery helicopter (js/era3/recovery.js) coming in out of the dark, its searchlight toward you
     this.heli = glowSprite(0xfff4d0, 3, 0.9); this.heli.position.set(40, 30, -90); g.add(this.heli);
+    this.heliM = seaKing(); g.add(this.heliM.group);
     this.heliBlink = glowSprite(0xff2020, 0.8, 1); g.add(this.heliBlink);
     // the telegram
     this.telegram = picture(0.9, 0.55, (c, w, h) => { c.fillStyle = '#f0e8c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8c040'; c.fillRect(0, 0, w, 62); c.fillStyle = '#1a1a1a'; c.font = 'bold 32px sans-serif'; c.fillText('WESTERN UNION', 24, 43); c.font = 'bold 22px sans-serif'; c.textAlign = 'right'; c.fillText('TELEGRAM', w - 24, 42); c.textAlign = 'left'; c.font = 'bold 34px monospace'; c.fillText('COL FRANK BORMAN', 30, 118); c.fillText('HOUSTON TEX', 30, 158); c.font = 'bold 40px monospace'; c.fillText('THANK YOU APOLLO 8.', 30, 228); c.fillText('YOU SAVED 1968.', 30, 278); }, { frame: 0xd8d0b0, px: 512, basic: true });
@@ -422,7 +398,8 @@ export default class Apollo8 extends Chapter3 {
         if (down && !this.splashed8) { this.splashed8 = true; wave(this.G, cm.position, 0.6); } if (!this.s.chute) this.splashed8 = false;
         this.spray.position.set(-2, 1.2, -20); this.spray.material.opacity = down ? Math.max(0, 0.85 - down * 0.45) : 0; this.spray.scale.setScalar(9 + down * 7);
         this.beacon.position.set(-2, cm.position.y + 3.6, -20); this.beacon.visible = down > 4; this.beacon.material.opacity = (t % 1.2) < 0.12 ? 1 : 0;
-        this.heli.position.set(40 - (t % 60) * 0.4, 30, -90 + (t % 60) * 0.6); this.heliBlink.position.copy(this.heli.position).add(V(0, 1, 0)); this.heliBlink.material.opacity = Math.sin(t * 5) > 0.6 ? 1 : 0;
+        this.heli.position.set(40 - (t % 60) * 0.4, 30, -90 + (t % 60) * 0.6); { const M = this.heliM.group, Y = V(0, 1, 0), HDG = 2.556;   // (flying the way the light moves; the light is in its nose, the red beacon on top of the tail)
+          M.rotation.set(0.05, HDG, 0, 'YXZ'); M.position.copy(this.heli.position).sub(V(0, 1.3, -6.6).applyAxisAngle(Y, HDG)); this.heliBlink.position.copy(M.position).add(V(0, 4.95, 9.98).applyAxisAngle(Y, HDG)); this.heliM.set(t, dt, { rotor: 1 }); } this.heliBlink.material.opacity = Math.sin(t * 5) > 0.6 ? 1 : 0;
         this.lamp.position.set(-2, cm.position.y + 4.0, -19.5); this.lamp.intensity = this.beacon.material.opacity * 3; this.lamp.distance = 8;
         this.lamp2.position.set(cm.position.x + 3, cm.position.y + 5, cm.position.z + 7); this.lamp2.color.setHex(0xd8e0ff); this.lamp2.intensity = 60; this.lamp2.distance = 60;
       } });

@@ -21,7 +21,7 @@ const ASKS = /\b(walk|touch|click|point|turn|pull|grab|ring|hold|press|look|foll
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.addInitScript({ path: require.resolve('iwer/build/iwer.min.js') });
     await page.addInitScript(() => { const d = new IWER.XRDevice(IWER.metaQuest3); d.installRuntime({ forceInstall: true }); window.__xr = d; });
-    await page.goto(`http://localhost:${srv.address().port}/index.html?fast&chapter=${n}${process.env.STEP ? '&step=' + process.env.STEP : ''}`);
+    await page.goto(`http://localhost:${srv.address().port}/index.html?${process.env.REAL ? 'real' : 'fast'}&chapter=${n}${process.env.STEP ? '&step=' + process.env.STEP : ''}`);
     await page.waitForFunction(() => !document.getElementById('vrBtn').disabled, null, { timeout: 20000 });
     await page.click('#vrBtn');
     await page.waitForFunction(() => window.G?.mode === 'vr' && G.director.running, null, { timeout: 90000 });
@@ -29,7 +29,7 @@ const ASKS = /\b(walk|touch|click|point|turn|pull|grab|ring|hold|press|look|foll
     await page.evaluate(() => {
       window.__hints = []; const sh = G.ui.showHint.bind(G.ui);
       G.ui.showHint = (t, s) => { if (t) __hints.push(t); return sh(t, s); };
-      window.__skip = setInterval(() => G.narration.skip(), 200);
+      if (!new URLSearchParams(location.search).has('real')) window.__skip = setInterval(() => G.narration.skip(), 200);   // (REAL=1: real speed with narration, to see timing as a player does)
       if (new URLSearchParams(location.search).has('step')) setInterval(() => { if (G.sky?.starField) G.sky.starField.detail = 0.15; }, 500);   // (STEP runs: thin the star dust too, it is not what is being tested)
       window.__ended = false; G.events.on('chapterEnd', () => { window.__ended = true; });
       window.__line = ''; G.events.on('narrating', (e) => { if (e.on) window.__line = e.id; });   // (the line being or last spoken, for picture names)
