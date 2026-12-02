@@ -344,7 +344,8 @@ export default class A11Morning extends Chapter3 {
     // the shared white room (js/era3/whiteroom.js): Guenter Wendt, his technician, Neil; Buzz and Mike are already in
     const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], aboard: [['aldrin', 0], ['collins', 2]], seats: [1], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
       const s = this.s;
-      this.wendt.pose = s.key === 1 || s.ticket === 2 ? 'hold' : 'idle';   // (never 'talk' here: it spread both his arms out to the sides) if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
+      this.wendt.pose = s.key === 1 || s.ticket === 2 ? 'hold' : 'idle';   // (never 'talk' here: it spread both his arms out to the sides)
+      if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
       this.moonKey.visible = s.key > 0;
       if (s.key === 2 && this.moonKey.parent !== this.neilKeyHand) { dropProp(this.wendt); holdProp(this.neilW, this.moonKey, 'Left', [0, 0.05, 0.03]); this.neilKeyHand = this.moonKey.parent; }
       if (s.ticket === 1 && !this.ticket.visible) { this.ticket.visible = true; holdProp(this.neilW, this.ticket, 'Right', [0, 0.06, 0.03]); }
