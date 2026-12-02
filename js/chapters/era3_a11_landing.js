@@ -6,8 +6,10 @@
 // 2. Program alarm 1202: the yellow light, the master alarm. "Give us a reading..." Houston: Steve
 //    Bales and Jack Garman check; "We're go on that alarm."
 // 3. Low over the ground: the computer is heading for a crater full of boulders. Neil takes over and
-//    flies on past (Adults point at a smooth patch beyond). "Forty feet, down two and a half.
-//    Picking up some dust." Dust streams sideways. "Sixty seconds." "Thirty seconds."
+//    flies on past: from here Eagle is really flown (js/era3/lmflight.js). Adults fly it themselves (right stick
+//    tilts her to drift, left stick is the engine); for Kids, and for an Adult who leaves the sticks alone, Neil
+//    flies it by the same physics. "Sixty seconds." "Forty feet, down two and a half. Picking up some dust."
+//    "Thirty seconds.": each call comes when the fuel or the height really gets there.
 // 4. "Contact light." "Shutdown." Silence; the dust settles.
 // 5. "The Eagle has landed." (The music.) Houston erupts. Kennedy, 1962, over the still grey ground.
 import * as THREE from 'three';
@@ -22,13 +24,16 @@ import { moonGround } from '../era3/worlds.js';
 import { glowSprite } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
 import { rng } from '../shapes.js';
+import { lmFlight } from '../era3/lmflight.js';
 
 const M = await loadAll(['craft/mission_control', 'props/helmet_apollo']);
+const BOULDERS = [-55, 125], _e = new THREE.Euler(), _p = new THREE.Vector3();
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
-const FOOT = 3.6;   // your eyes stand this far above the footpads (the cabin sits high on its legs)
+const SUN = V(0.25, 0.18, 0.95).normalize();   // the Sun low behind you (early morning at Tranquility: long shadows)
+const FOOT = 3.6, SHADOW_K = SUN.y > 0 ? Math.hypot(SUN.x, SUN.z) / SUN.y : 5;   // (a shadow is this many times longer than the thing is tall)   // your eyes stand this far above the footpads (the cabin sits high on its legs)
 
 // The ground beneath: high up, a cratered plain bent round a small sphere (a near horizon); low
 // down, the landing site: West crater and its boulder field on the left, the smooth patch beyond.
@@ -43,14 +48,38 @@ function highGround() {
   const pivot = new THREE.Group(); MG.group.position.y = HI_R; pivot.add(MG.group);
   return pivot;
 }
-// the landing site, in its own space: Eagle comes down at (0, 0); West crater at (-55, 210), its
-// boulders strewn round it; you come in from +z, heading -z
-const WEST = [-60, 120, 48];
+// the landing site, in its own space: the smooth patch is round (0, 0); West crater at (-60, 120), its
+// boulders strewn round it; you come in from +z, heading -z. AREA: the ground Eagle may be flown over.
+const CRATERS = [];
+const WEST = [-60, 120, 48], AREA = { x0: -170, x1: 170, z0: -130, z1: 560 }, START = { x: -55, z: 440, h: 106, vx: 0, vz: -14, vy: -1.6 };
 function siteGround() {
   const r = rng(73), boulders = [];
   for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = WEST[2] * (0.4 + r() * 1.3); boulders.push([WEST[0] + Math.cos(a) * d, WEST[1] + Math.sin(a) * d, 1.4 + Math.pow(r(), 2) * 3.4]); }
   const craters = [[WEST[0], WEST[1], WEST[2], 9], [70, 330, 30, 6], [-150, 60, 22, 4.5], [110, 120, 14, 3], [-30, -120, 18, 3.5], [40, -260, 34, 6], [-12, -18, 6, 1]];
+  CRATERS.push(...craters.filter((c) => c[2] > 10).map(([x, z, R]) => [x, z, R * 1.2]));   // (no landing down in the big ones)
   return moonGround({ size: 1600, seg: 240, seed: 73, craters, flatten: [[0, 0, 14]], boulders, rocks: 1400 });
+}
+
+// Eagle's own shadow on the ground ahead (the Sun is low behind her, so it is long): her shape as the Sun sees it
+function shadowTex() {
+  return canvasTex(128, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.filter = 'blur(2px)'; c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineCap = 'round';
+    const X = (m) => w / 2 + m * w / 10.4, Y = (m) => h - 6 - m * (h - 12) / 7;   // metres across, metres up (feet at the bottom)
+    c.lineWidth = 5; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(X(sx * 2.1), Y(2.6)); c.lineTo(X(sx * 4.4), Y(0.15)); c.stroke(); c.beginPath(); c.moveTo(X(sx * 2.1), Y(1.5)); c.lineTo(X(sx * 4.0), Y(0.6)); c.stroke(); c.beginPath(); c.ellipse(X(sx * 4.4), Y(0.1), 7, 5, 0, 0, 7); c.fill(); }
+    c.beginPath(); c.moveTo(X(0), Y(2.2)); c.lineTo(X(0), Y(0.15)); c.stroke(); c.beginPath(); c.ellipse(X(0), Y(0.1), 7, 5, 0, 0, 7); c.fill();   // the leg toward you, and its pad
+    c.fillRect(X(-2.1), Y(3.2), X(2.1) - X(-2.1), Y(1.5) - Y(3.2));   // the descent stage
+    c.beginPath(); c.moveTo(X(-0.7), Y(1.6)); c.lineTo(X(0.7), Y(1.6)); c.lineTo(X(0.5), Y(0.7)); c.lineTo(X(-0.5), Y(0.7)); c.fill();   // its engine bell
+    c.beginPath(); c.moveTo(X(-2.0), Y(3.2)); c.lineTo(X(-2.1), Y(5.0)); c.lineTo(X(-1.2), Y(6.1)); c.lineTo(X(1.2), Y(6.1)); c.lineTo(X(2.1), Y(5.0)); c.lineTo(X(2.0), Y(3.2)); c.fill();   // the cabin on top
+    c.lineWidth = 3; c.beginPath(); c.moveTo(X(0.9), Y(6.0)); c.lineTo(X(1.3), Y(6.9)); c.stroke(); c.beginPath(); c.arc(X(-0.9), Y(6.5), 5, 0, 7); c.fill();   // aerial and dish
+  });
+}
+// The landing readout on the post between the windows: height, sink rate and fuel, big enough to read at a glance
+function drawReadout(c, w, h, F, on, mine) {
+  c.fillStyle = '#0a0d0c'; c.fillRect(0, 0, w, h); c.strokeStyle = mine ? '#f8c040' : '#3a3d3c'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+  const ft = Math.max(0, Math.round(F.h * 3.281)), dn = F.landed ? 0 : -F.vy * 3.281, fu = F.burn || F.landed, rows = [['HEIGHT', on ? String(ft) : '---', 'feet', '#9af0a0'], [dn < -0.5 ? 'CLIMB' : 'SINK', on ? Math.abs(dn).toFixed(Math.abs(dn) > 9.95 ? 0 : 1) : '---', 'feet a second', dn > 9 ? '#f8c040' : '#9af0a0'], ['FUEL', on && fu ? String(Math.round(F.fuel)) : '---', 'seconds', fu && F.fuel < 31 ? '#ff6040' : fu && F.fuel < 61 ? '#f8c040' : '#9af0a0']];
+  rows.forEach(([a, b, u, col], i) => { const y = 14 + i * (h - 28) / 3; c.textAlign = 'center';
+    c.fillStyle = '#9aaaa4'; c.font = 'bold 26px sans-serif'; c.fillText(a, w / 2, y + 30); c.fillStyle = col; c.font = 'bold 76px monospace'; c.fillText(b, w / 2, y + 98); c.fillStyle = '#7a8a84'; c.font = '20px sans-serif'; c.fillText(u, w / 2, y + 124);
+    if (i) { c.fillStyle = '#2a2d2c'; c.fillRect(16, y, w - 32, 2); } });
 }
 
 // Houston's big screen during the descent: altitude and speed, falling
@@ -72,7 +101,7 @@ export default class A11Landing extends Chapter3 {
   constructor(G) {
     super(G, 26);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { phase: 'hi', engine: 0, alarm: 0, take: 0, low: 0, landed: 0, cheer: 0, dust: 0 });
+    Object.assign(this.s, { phase: 'hi', engine: 0, alarm: 0, take: 0, low: 0, landed: 0, cheer: 0, dust: 0, fly: 0 });
     this.buildLM(); this.buildMCC();
     Object.assign(G.narration.radio, { ch26_06: 'nasa', ch26_07: 'nasa', ch26_12: 'nasa', ch26_13: 'nasa', ch26_17: 'nasa', ch26_18: 'tv' });
   }
@@ -99,17 +128,31 @@ export default class A11Landing extends Chapter3 {
     const streak = canvasTex(512, 512, (c, w, h) => { const r = rng(4); c.translate(w / 2, h / 2);
       for (let i = 0; i < 260; i++) { const a = r() * 6.28, r0 = w * (0.08 + r() * 0.2), r1 = r0 + w * (0.1 + r() * 0.25); c.strokeStyle = `rgba(225,218,205,${0.08 + r() * 0.25})`; c.lineWidth = 1 + r() * 4; c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke(); } });
     this.sheets = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ map: streak, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; g.add(m); return m; });
-    // the smooth patch to aim for (Adults point at it)
-    this.patch = glowSprite(0x9adcff, 16, 0); this.site.group.add(this.patch); this.patch.position.set(0, 1, 0);
-    this.spotIt = this.touchable('spot', this.patch, { hint: 'Point out of the window at the glowing smooth patch, past the boulders', deskHint: 'Click the glowing smooth patch past the boulders', r: 14, grab: false });
+    // the smooth patch to aim for: a soft glow on the ground past the boulders
+    this.patch = glowSprite(0x9adcff, 26, 0); this.site.group.add(this.patch); this.patch.position.set(0, 1, 0);
+    // Eagle's shadow, lying on the ground ahead and to the left (the Sun is behind and to the right)
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 7 * SHADOW_K).rotateX(-Math.PI / 2).translate(0, 0, -3.5 * SHADOW_K), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    this.shadow.rotation.order = 'YXZ'; this.shadow.renderOrder = 1; this.shadow.visible = false; g.add(this.shadow);
+    // the flight itself (js/era3/lmflight.js): the same ground, and every rock too big to land on
+    { const im = this.site.rocks, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), hz = [];
+      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); m.decompose(p, q, sc); hz.push([p.x, p.z, sc.x]); }
+      this.fl = lmFlight({ height: this.site.height, hazards: hz, avoid: CRATERS, bounds: AREA, home: [0, 0], fuel: 85 }).reset(START); }
+    this.inp = { sx: 0, sy: 0, thr: 0 }; this.pin = { sx: 0, sy: 0, thr: 0 };
+    // the landing readout, on the face of the post between the windows, just under your line of sight
+    this.readTex = canvasTex(256, 416, (c, w, h) => drawReadout(c, w, h, this.fl, false));
+    this.readout = new THREE.Mesh(new THREE.PlaneGeometry(0.118, 0.192), new THREE.MeshBasicMaterial({ map: this.readTex, toneMapped: false })); C.group.add(this.readout);
+    { C.group.updateMatrixWorld(true); const hit = C.shell ? new THREE.Raycaster(C.group.localToWorld(V(0, 1.24, 0)), V(0, 0, -1), 0, 1.5).intersectObject(C.shell, true)[0] : null;
+      this.readout.position.set(0, 1.24, (hit ? C.group.worldToLocal(hit.point.clone()).z : -0.7) + 0.012); }
+    // a glow on the hand controller when it is yours to fly
+    this.stickGlow = glowSprite(0xffd060, 0.16, 0); this.stickGlow.visible = false; C.group.add(this.stickGlow);
     this.addScene('lm', { group: g, bounds: 0.15, amb: 0, fogFar: 9000, airless: true,
       enter: () => { C.lights(true, 0.6); this.G.sky.set(100, -60); },
+      exit: () => this.freeze(false), dispose: () => this.freeze(false),
       update: (dt, t) => this.updateLM(dt, t) });
   }
   updateLM(dt, t) {
     const s = this.s, G = this.G, C = this.C;
-    // the Sun low behind you (early morning at Tranquility: long shadows)
-    const sd = V(0.25, 0.18, 0.95).normalize();
+    const sd = SUN, F = this.fl;
     this.key.position.copy(sd).multiplyScalar(300); this.key.target.position.set(0, -40, -200); this.key.intensity = 2.6;
     // the descent: high (sliding by fast, falling), then low over the site (slowing, sinking)
     this.hi.visible = s.phase === 'hi'; this.site.group.visible = s.phase !== 'hi';
@@ -118,30 +161,41 @@ export default class A11Landing extends Chapter3 {
       const h = Math.max(300, 430 - this.hiK * 3);
       this.hi.position.set(0, EYE.y - h - HI_R, 0); this.hi.rotation.x = -0.3 + this.hiK * 30 / HI_R;
     } else {
-      // d: how far ahead the landing spot is; h: your eyes above the ground there
-      const rate = s.take ? 9 : 14;
-      if (!s.landed) {
-        this.siteD = Math.max(0, (this.siteD ?? 520) - dt * this.F * rate * clamp01((this.siteD ?? 520) / 60 + 0.15));
-        this.siteH = s.low ? Math.max(FOOT, (this.siteH ?? 120) - dt * this.F * lerp(1.2, 3.5, clamp01((this.siteH ?? 120) / 120))) : Math.max(40, (this.siteH ?? 120) - dt * this.F * 1.6);
-        if (s.low && this.siteD < 0.5 && this.siteH <= FOOT + 0.01) s.touch = 1;
+      // Low over the site: Eagle is flown (js/era3/lmflight.js) by the computer, then by you or by Neil
+      if (s.fly && !F.landed) {
+        const inp = this.whoFlies(dt);
+        for (let left = Math.min(dt * this.F, 0.6); left > 1e-4; left -= 0.05) F.step(Math.min(left, 0.05), inp);
       }
-      // the computer's target (in the boulders) until Neil takes over; then the smooth patch
-      const tx = s.take ? 0 : WEST[0] * 0.6;
-      this.site.group.position.set(-tx * clamp01(this.siteD / 400), EYE.y - this.siteH - this.site.height(0, 0), -this.siteD);
-      this.patch.material.opacity = s.want === 'spot' || s.showPatch ? 0.35 + 0.2 * Math.sin(t * 4) : 0;
+      // the ground slides by beneath: you stay put, the Moon moves
+      const SG = this.site.group, gy = EYE.y - FOOT - F.y + this.site.height(F.x, F.z);   // (gy: the ground right under you)
+      SG.position.set(-F.x, EYE.y - FOOT - F.y, -F.z);
+      this.patch.material.opacity = s.showPatch ? 0.55 + 0.25 * Math.sin(t * 4) : 0;
+      // her shadow on the ground, coming in to meet her as she sinks
+      { const sh = this.shadow, k = clamp01((45 - F.h) / 15), L = Math.hypot(sd.x, sd.z), dx = -sd.x / L, dz = -sd.z / L;
+        sh.visible = k > 0.01;
+        if (sh.visible) { const nx = F.x + dx * F.h * SHADOW_K, nz = F.z + dz * F.h * SHADOW_K, yN = this.site.height(nx, nz), yF = this.site.height(nx + dx * 7 * SHADOW_K, nz + dz * 7 * SHADOW_K);
+          sh.position.set(nx - F.x, SG.position.y + yN + 0.08, nz - F.z); sh.rotation.set(Math.atan2(yF - yN, 7 * SHADOW_K), Math.atan2(sd.x, sd.z), 0); sh.material.opacity = 0.6 * k; } }
       // dust streaming out sideways, low and fast, once you're under 40 feet; settling after shutdown
-      const dustOn = !s.landed && this.siteH < 14;
+      const dustOn = !s.landed && F.h < 11;
       if (dustOn) {
-        const n = Math.round(dt * 260), gy = this.site.group.position.y + 0.15;
-        for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r0 = 1 + Math.random() * 3, sp = 18 + Math.random() * 14; this.dust.emit(Math.cos(a) * r0, gy, -this.siteD + Math.sin(a) * r0, Math.cos(a) * sp, 0.15, Math.sin(a) * sp, 0.8, 6, 1.8, 0xd8d0c0, 0.5 * clamp01((14 - this.siteH) / 8), 0.1); }
+        const n = Math.round(dt * 260);
+        for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r0 = 1 + Math.random() * 3, sp = 18 + Math.random() * 14; this.dust.emit(Math.cos(a) * r0, gy + 0.15, Math.sin(a) * r0, Math.cos(a) * sp, 0.15, Math.sin(a) * sp, 0.8, 6, 1.8, 0xd8d0c0, 0.5 * clamp01((11 - F.h) / 8), 0.1); }
       }
       this.sheetK = dustOn ? Math.min(1, (this.sheetK || 0) + dt * 0.8) : Math.max(0, (this.sheetK || 0) - dt * 0.25);
-      this.sheets.forEach((m, i) => { const ph = (t * 0.9 + i * 0.5) % 1; m.scale.setScalar(0.35 + ph * 1.1); m.rotation.z = i * 1.3; m.position.set(0, this.site.group.position.y + 0.3 + i * 0.05, -this.siteD); m.material.opacity = this.sheetK * Math.sin(ph * Math.PI) * 0.55 * clamp01((16 - this.siteH) / 8 + (s.landed ? 1 : 0)); });
+      this.sheets.forEach((m, i) => { const ph = (t * 0.9 + i * 0.5) % 1; m.scale.setScalar(0.35 + ph * 1.1); m.rotation.z = i * 1.3; m.position.set(0, gy + 0.3 + i * 0.05, 0); m.material.opacity = this.sheetK * Math.sin(ph * Math.PI) * 0.55 * clamp01((13 - F.h) / 8 + (s.landed ? 1 : 0)); });
       this.dust.update(G, dt);
     }
+    if (s.phase === 'hi') this.shadow.visible = false;
+    // the readout (a few times a second), the hand controller leaning the way she is tilted, and its glow when it is yours
+    if ((this.readT = (this.readT || 0) - dt) <= 0) { this.readT = 0.2; drawReadout(this.readTex.image.getContext('2d'), 256, 416, F, s.phase !== 'hi', this.mine && !F.landed); this.readTex.needsUpdate = true; }
+    const tx = s.phase === 'hi' || F.landed ? 0 : F.tx, tz = s.phase === 'hi' || F.landed ? 0 : F.tz, hc = C.handController;
+    if (hc) { if (!this.stickQ0) this.stickQ0 = hc.quaternion.clone(); hc.quaternion.setFromEuler(_e.set(-tz * 0.38, 0, -tx * 0.38)).multiply(this.stickQ0);
+      this.stickGlow.visible = !!this.cue; if (this.cue) { this.stickGlow.position.copy(hc.position); this.stickGlow.position.y += 0.1; this.stickGlow.material.opacity = 0.45 + 0.3 * Math.sin(t * 6); } }
+    // the cabin leans a little with her (about your chest, so the windows swing and you do not)
+    C.group.rotation.set(-tz * 0.06, 0, -tx * 0.06); _p.set(0, 1.3, 0).applyEuler(C.group.rotation); const lx = -_p.x, ly = 1.3 - _p.y, lz = -_p.z;
     // the engine: a hum and a slight shake while it burns
-    if (s.engine) { this.humT = (this.humT || 0) - dt; if (this.humT <= 0) { this.humT = 5; cabinRumble(G, 7, 0.09); } C.group.position.set((Math.random() - 0.5) * 0.002, (Math.random() - 0.5) * 0.002, 0); }
-    else C.group.position.set(0, 0, 0);
+    if (s.engine) { this.humT = (this.humT || 0) - dt; if (this.humT <= 0) { this.humT = 5; cabinRumble(G, 7, 0.09); } C.group.position.set(lx + (Math.random() - 0.5) * 0.002, ly + (Math.random() - 0.5) * 0.002, lz); }
+    else C.group.position.set(lx, ly, lz);
     // breathing in the helmets now and then
     if (!s.landed && s.engine) { this.brT = (this.brT || 4) - dt; if (this.brT <= 0) { this.brT = 6 + Math.random() * 4; breath(G, 0.05, 3.2); } }
     // the lights
@@ -152,6 +206,24 @@ export default class A11Landing extends Chapter3 {
     // the crew look out of their windows (Buzz down at his panel when calling numbers)
     this.neil.look = C.group.localToWorld(EYE.clone().addScaledVector(this.winL, 3)); this.buzz.look = s.low && !s.landed ? C.group.localToWorld(V(0.15, 1.3, -0.7)) : C.group.localToWorld(EYE.clone().addScaledVector(this.winR, 3));
   }
+
+  // Who is flying, and what they ask of her: { sx: tilt right, sy: tilt forward, thr: engine up } each -1..1.
+  // Before Neil takes over the computer flies for the boulders. Then Neil flies for the smooth patch, until an Adult
+  // moves a stick: from then on she is theirs (right stick tilts, left stick up/down is the engine; keys on a desktop).
+  whoFlies(dt) {
+    const s = this.s, G = this.G, F = this.fl, pl = G.player, I = this.pin;
+    if (s.fly < 2) return F.pilot(BOULDERS, { speed: 14, glide: 0.12, base: 66, floorH: 60 }, this.inp);
+    I.sx = I.sy = I.thr = 0;
+    if (!G.kids && !F.contact) {
+      if (G.mode === 'vr') { for (const h of pl.hands) { const ax = h.src && h.gp ? h.gp.axes : null; if (!ax) continue; const x = ax.length >= 4 ? ax[2] : ax[0] || 0, y = ax.length >= 4 ? ax[3] : ax[1] || 0; if (h.side === 'left') I.thr -= y; else { I.sx += x; I.sy -= y; } } }
+      else { const k = pl.keys || {}; I.sx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); I.sy = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); I.thr = (k.KeyR ? 1 : 0) - (k.KeyF ? 1 : 0); }
+      for (const a of ['sx', 'sy', 'thr']) I[a] = Math.abs(I[a]) < 0.18 ? 0 : (I[a] - Math.sign(I[a]) * 0.18) / 0.82;   // (a stick at rest is never quite at zero)
+      if (!this.mine && (I.sx || I.sy || I.thr)) { this.mine = true; this.cue = 0; G.audio.chime?.(null, 0.3); for (const h of pl.hands || []) pl.haptic(h, 0.5, 120); }
+      if (!G.paused) { pl.frozen = true; this.froze = true; }   // (the sticks fly Eagle now: they do not walk or turn you)
+    }
+    return this.mine ? I : F.pilot(F.home, {}, this.inp);
+  }
+  freeze(on) { if (!on && this.froze) { this.froze = false; if (!this.G.paused) this.G.player.frozen = false; } }
 
   // ---------- Houston ----------
   buildMCC() {
@@ -171,7 +243,7 @@ export default class A11Landing extends Chapter3 {
       exit: () => { this.lamp2.color.setHex(0xfff0dc); },
       update: (dt, t) => {
         const s = this.s;
-        if ((this.pAcc = (this.pAcc || 0) + dt) > 0.25) { this.pAcc = 0; drawPDI(this.pdiTex.image.getContext('2d'), 1024, 384, s.phase === 'hi' ? 11800 : s.landed ? 0 : (this.siteH || 160) * 3, s.landed ? 17 : s.phase === 'hi' ? 999 : 90, s.alarm ? 1202 : 0); this.pdiTex.needsUpdate = true; }
+        if ((this.pAcc = (this.pAcc || 0) + dt) > 0.25) { this.pAcc = 0; drawPDI(this.pdiTex.image.getContext('2d'), 1024, 384, s.phase === 'hi' ? 11800 : s.landed ? 0 : this.fl.h, s.phase === 'hi' ? 999 : Math.round(this.fl.fuel), s.alarm ? 1202 : 0); this.pdiTex.needsUpdate = true; }
         const cheer = s.cheer ? 'cheer' : 'idle';
         for (const P of this.ctl) P.pose = cheer;
         this.kranz.pose = cheer; this.duke.pose = s.cheer ? 'cheer' : 'talk';
@@ -189,8 +261,9 @@ export default class A11Landing extends Chapter3 {
     const G = this.G, s = this.s, fast = this.fast;
     const blip = () => { staticBurst(G, 0.25 + Math.random() * 0.3, 0.12); };
     // 1. Inside Eagle, high up; the engine lights
-    Object.assign(s, { phase: 'hi', engine: 0, alarm: 0, take: 0, low: 0, landed: 0, cheer: 0, touch: 0, showPatch: 0 });
-    this.hiK = 0; this.siteD = 520; this.siteH = 120; this.clockT = 0;
+    Object.assign(s, { phase: 'hi', engine: 0, alarm: 0, take: 0, low: 0, landed: 0, cheer: 0, fly: 0, showPatch: 0 });
+    const F = this.fl.reset(START); this.mine = false; this.cue = 0;
+    this.hiK = 0; this.clockT = 0;
     await this.go(D, 'lm', 0, 0.1, { x: 0, z: 0 });
     s.guide = [0, 2.3, -0.5];
     await D.say('ch26_01');
@@ -209,31 +282,41 @@ export default class A11Landing extends Chapter3 {
     s.alarm = 0;
     await D.say('ch26_07');
     // 3. Low over the site: the boulders ahead
-    s.phase = 'low'; this.siteD = 520; this.siteH = 120;
+    s.phase = 'low'; F.reset(START); s.fly = 1;
     await this.go(D, 'lm', 0, 0.6, { x: 0, z: 0 });
     s.guide = [0.2, 2.3, -0.5];
     this.guideTo(this.site.group.localToWorld(V(WEST[0], 10, WEST[1])), 2, 0);
     await D.say('ch26_08');
-    s.take = 1;
-    await D.say('ch26_09');
+    // Neil takes over: from here she is flown by hand. Neil flies for the smooth patch; an Adult who moves a stick
+    // has her from then on (and one who never does is flown down by Neil, as Kids are)
+    s.take = 1; s.low = 1; s.fly = 2; F.burn = true; s.showPatch = 1; s.guide = [0.2, 2.3, -0.5];
     if (!D.kids) {
-      await D.say('ch26_10');
-      await this.ask(D, 'spot', { hint: this.spotIt.hint, deskHint: this.spotIt.deskHint, after: 1, timeout: 15 });
+      this.cue = 1;
+      D.hint(G.mode === 'desktop' ? 'You have control. W A S D: tilt Eagle to fly forward, left, back, right. R: more engine (slow the fall). F: less (sink faster). Fly past the boulders and set her down on smooth ground'
+        : 'You have control. RIGHT stick: tilt Eagle to fly forward, back, left, right. LEFT stick: push up to slow the fall, pull down to sink faster. Fly past the boulders and set her down on smooth ground', 14);
     }
-    s.showPatch = 1;
-    s.low = 1; s.guide = [0.2, 2.3, -0.5];
-    await D.until(() => this.siteH < 16 || fast);
-    await D.say('ch26_11');
-    s.showPatch = 0;
-    await D.say('ch26_12');
-    await D.until(() => this.siteH < 8 || fast);
-    await D.say('ch26_13');
-    await D.until(() => s.touch || fast, 40);
-    this.siteD = 0; this.siteH = FOOT;
+    const l9 = D.sayAsync('ch26_09'), t9 = G.t;
+    // the call-outs come when she really gets there: sixty and thirty seconds of fuel, forty feet up
+    const said = {}, calls = [['ch26_12', () => F.fuel < 60.5], ['ch26_11', () => F.h < 12.2], ['ch26_13', () => F.fuel < 30.5]];
+    let told = '', nudged = false;
+    await l9;
+    while (!F.contact && !F.landed) {
+      const c = calls.find(([id, when]) => !said[id] && when());
+      if (c) { said[c[0]] = 1; if (c[0] === 'ch26_11') s.showPatch = 0; await D.say(c[0]); continue; }
+      if (!D.kids) {
+        if (!this.mine && !nudged && G.t - t9 > (fast ? 3 : 20)) { nudged = true; this.cue = 0; D.hint(G.mode === 'desktop' ? 'Neil is flying her down. Press W A S D any time to take over' : 'Neil is flying her down. Move the RIGHT stick any time to take over', 6); }
+        if (F.assist && F.assist !== told && this.mine) { told = F.assist; D.hint(told === 'fuel' ? 'Fuel is low: Eagle is coming down now. You can still steer a little' : 'Too rocky to land here: Eagle is sliding over to smooth ground', 5); }
+      }
+      await D.until(() => F.contact || F.landed || calls.some(([id, when]) => !said[id] && when()), 0.5);
+      if (G.t - t9 > 240) F.drop();   // (cannot happen: the fuel brings her down long before; but the story must never stick here)
+    }
+    this.cue = 0; s.showPatch = 0;
     // 4. Contact; shutdown; the dust settles
     beep(G, null, 0.1, 900, 0.3);
     await D.say('ch26_14');
-    s.landed = 1; this.shake(0.01, 0.5); click(G, null, 0.25);
+    await D.until(() => F.landed, 6); if (!F.landed) F.drop();
+    s.landed = 1; s.fly = 0; F.burn = false; this.freeze(false); this.shake(0.01, 0.5); click(G, null, 0.25);
+    if (this.mine) D.hint('Touchdown! You landed the Eagle', 6);
     await D.say('ch26_15');
     s.engine = 0;
     await D.wait(fast ? 0.5 : 3.5);
