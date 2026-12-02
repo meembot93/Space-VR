@@ -80,7 +80,11 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   W.crew = crew.map((m, i) => { const [x, z] = HOMES[i]; const P = person(g, m, V(x, 0, z), i ? 0.3 : Math.PI / 2 + 0.2); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.look = V(0.85, 1.7, 0.45); P.home = V(x, 0, z); P.yaw0 = P.g.rotation.y;
     P.rim = rims[Math.min(gem ? i : 0, rims.length - 1)]; P.spot = C.crew[(seats || c.seats)[i] ?? i]; P.k = 0; return P; });
   // crew who boarded before you came up: already strapped into their couches (aboard: [[model, couch], ...])
-  W.aboard = aboard.map(([m, i]) => { const P = C.seat(person(C.group, m, C.crew[i].pos.clone(), Math.PI), i); wear(P, copy(helmet), { lift: -0.05, size: 1 }); return P; });
+  // (laid in exactly as a boarder ends up: on their back, hips on the couch, head toward the hatch wall, hands on the armrests)
+  W.aboard = aboard.map(([m, i]) => { const P = person(g, m, V(0, 0, 0), 0); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.spot = C.crew[i]; return P; });
+  const layIn = (P) => { const fin = P.spot.pos.clone().add(V(0, 0.57, 0)); C.group.localToWorld(fin); g.worldToLocal(fin);
+    P.pose = 'idle'; P.look = null; P.sitting = true; P.sitK = 1; P.seatH = 0.57; P.g.rotation.order = 'YXZ'; P.g.rotation.set(-Math.PI / 2, 0, 0); P.g.position.set(fin.x, fin.y, fin.z + 0.57);
+    if (P.spot.rests && !P.ik) P.ik = { LeftHand: { to: P.spot.rests[0], k: 1, ease: 3 }, RightHand: { to: P.spot.rests[1], k: 1, ease: 3 } }; };
   ch.people.push(...W.aboard);
   ch.people.push(W.wendt, W.tech, ...W.crew);
   // the order they board in (Apollo: the commander to the far couch, then the other side, the middle one last)
@@ -91,6 +95,7 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   W.update = (dt) => {
     const F = ch.F || 1;
     g.updateMatrixWorld(true);
+    W.aboard.forEach(layIn);
     order.forEach((ci, n) => {
       const P = W.crew[ci]; if (W.st.board <= n || !P.spot) return;
       P.k = Math.min(1, P.k + dt * F / 11); P.look = null;
