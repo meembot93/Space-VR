@@ -174,7 +174,7 @@ export default class A11Liftoff extends Chapter3 {
     for (const P of [this.neil, this.mike]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.neil, this.mike);
     // the boost cover over the windows until the escape tower pulls it away
-    this.covers = C.windows.map((w) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshLambertMaterial({ color: 0x2a2826 })); q.position.copy(w.local).multiplyScalar(1.04).add(EYE); q.lookAt(EYE); g.add(q); return q; });
+    this.covers = C.windows.map((w) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshLambertMaterial({ color: 0x2a2826 })); q.position.copy(w.local).multiplyScalar(1.12).add(EYE); q.lookAt(EYE); g.add(q); return q; });
     // the felt pen, floating up off the panel in orbit
     const pk = new Kit(); pk.cyl(0.006, 0.006, 0.13, 8, 0x1a1a1a, [0, 0, 0]); pk.cyl(0.0065, 0.0065, 0.035, 8, 0xe8e8e8, [0, 0.05, 0]);
     this.pen = pk.mesh(FLAT); this.pen.position.set(0.12, 1.25, -0.6); this.pen.rotation.z = Math.PI / 2; g.add(this.pen);

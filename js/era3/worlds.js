@@ -21,8 +21,12 @@ export const CITIES = [[55.7, 37.6], [59.9, 30.3], [51.5, -0.1], [48.9, 2.3], [5
 // ---------- The Earth from space ----------
 // A Space (js/wow/space.js) with city lights on the night side and a drifting cloud layer.
 // opts: { earthR (m), cities (true), clouds (true) }
+// Every Earth a chapter makes is remembered, so the chapter can take them all away when it ends (one left
+// showing stayed in the sky of every later chapter: a second, dark Earth)
+let MADE = [];
+export function trackSpaces() { return (MADE = []); }
 export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {}) {
-  const SP = new Space(G, { earthR });
+  const SP = new Space(G, { earthR }); MADE.push(SP);
   // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
   // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
   const T = earthMaps();

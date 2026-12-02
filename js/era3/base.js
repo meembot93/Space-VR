@@ -16,6 +16,7 @@ import { Life } from '../life.js';
 import { canvasTex, damp } from '../util.js';
 import { animate, folkReset } from './folk.js';
 import { beep, click } from './fx.js';
+import { trackSpaces } from './worlds.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export const D2R = Math.PI / 180;
@@ -26,6 +27,7 @@ export class Chapter3 {
   constructor(G, n) {
     this.G = G; this.n = n;
     this.root = new THREE.Group(); G.scene.add(this.root);
+    this.spaces = trackSpaces();   // every Earth this chapter makes (see dispose)
     this.scenes = {}; this.cur = null;
     this.s = { scene: null, phase: 'start', guide: null, journal: 0, want: null, done: {}, shake: 0 };
     this.t = 0; this.F = G.params.has('fast') ? 4 : 1; this.fast = G.params.has('fast');
@@ -192,6 +194,7 @@ export class Chapter3 {
     this.G.world.center = null; this.G.sky.indoors = false;
     const G = this.G;
     for (const S of Object.values(this.scenes)) { S.space?.dispose(); S.dispose?.(); }
+    for (const SP of this.spaces) SP.dispose();
     this.G.ui.near = 1;
     this.film.dispose();
     G.scene.remove(this.root);
