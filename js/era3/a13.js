@@ -14,6 +14,7 @@ import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
 import { person, sit, mccChair } from './folk.js';
 import { copy } from './craft.js';
+import { eagle, seatLM } from './dock.js';
 import { envMap } from './fx.js';
 import { room, surfMat, table, chair, picture } from './sets.js';
 import { moonGround } from './worlds.js';
@@ -263,9 +264,10 @@ export function docked(M, env, { damaged = true } = {}) {
   const csm = new THREE.Group(); const o = copy(M.apollo_csm, env, 1.1); csm.add(o); g.add(csm);
   const ex = new THREE.Box3().setFromObject(o); const nose = ex.max.y;
   // the LM hangs upside down off the CM's nose: its top hatch on the probe
-  const lm = new THREE.Group(); lm.add(copy(M.lm_descent, env, 1.0)); const as = copy(M.lm_ascent, env, 1.0); as.position.y = 2.62; lm.add(as);
-  const lmTop = 2.62 + (M.lm_ascent?.size.y || 4.2);
-  lm.rotation.z = Math.PI; lm.position.y = nose + 0.15 + lmTop; g.add(lm);
+  // (joined ring to drogue by js/era3/dock.js, the one place that knows how; lmTop is kept so that
+  // `nose + 0.15 + lmTop` is still the docked height for chapters that move the lander away)
+  const lm = seatLM(eagle(M, env, 1.0), M, { flip: 'z' }); g.add(lm);
+  const lmTop = lm.position.y - nose - 0.15;
   // the blown-out bay on the Service Module: a dark gash with torn foil and a hanging panel
   let smHole = null;
   if (damaged) {

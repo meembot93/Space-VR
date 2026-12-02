@@ -6,9 +6,10 @@
 //    the rocket open like a flower, and there's Eagle in its gold foil (the music starts).
 // 3. Inside Columbia with Mike Collins: the docking target in the window, closer, closer... docked.
 //    (Adults take the hand controller.) Then outside again: Eagle pulled free of the rocket.
-// 4. Three days coasting: the crew floating, bacon cubes, sleeping bags; the slow barbecue roll,
-//    sunlight sweeping from window to window.
-// 5. The Earth, smaller every time you look. (Adults hold up a thumb and cover it.)
+// 4. Three days coasting. First from outside: Columbia and Eagle, joined nose to nose, turning slowly about
+//    their long axis (the barbecue roll) as the Earth falls behind. Then inside: the crew floating, bacon
+//    cubes, sleeping bags; the roll carries the Sun past the windows one by one, and then the Earth.
+// 5. The Earth, smaller every time you look: a real lit globe in the left window. (Adults hold up a thumb and cover it.)
 import * as THREE from 'three';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R } from '../era3/base.js';
@@ -17,6 +18,7 @@ import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { envMap, flameMesh, cabinRumble, clank, hiss, beep } from '../era3/fx.js';
 import { earthSpace, spaceSun } from '../era3/worlds.js';
+import { eagle, csmOnLM, dockedStack } from '../era3/dock.js';
 import { SAT_Y } from '../era3/saturn.js';
 import { glowSprite } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
@@ -37,25 +39,18 @@ const SLA_H = CSM0 - 6.9 - SLA0, SLA_R0 = 3.3, SLA_R1 = 1.95;
 // the CM's heat shield is its origin: how far is the probe's tip, and the top of Eagle's drogue?
 function extent(o) { const b = new THREE.Box3().setFromObject(o); return b; }
 
-// The Earth's view as a small disc for the hatch window (cheap, and always lit right)
-function earthDisc() {
-  const tex = canvasTex(256, 256, (c, w, h) => {
-    const g = c.createRadialGradient(w * 0.4, h * 0.4, 4, w / 2, h / 2, w / 2); g.addColorStop(0, '#6aa8e8'); g.addColorStop(0.8, '#2a5aa8'); g.addColorStop(1, '#0a1a3a');
-    c.fillStyle = g; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, 7); c.fill();
-    const r = rng(9); c.fillStyle = 'rgba(255,255,255,0.75)'; for (let i = 0; i < 40; i++) { c.beginPath(); c.ellipse(r() * w, r() * h, 6 + r() * 26, 3 + r() * 8, r() * 3, 0, 7); c.fill(); }
-    c.fillStyle = 'rgba(150,120,70,0.8)'; c.beginPath(); c.ellipse(w * 0.55, h * 0.5, 30, 50, 0.4, 0, 7); c.fill();
-    c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, 7); c.fill();
-    c.globalCompositeOperation = 'source-over'; const s = c.createLinearGradient(0, 0, w, 0); s.addColorStop(0.55, 'rgba(0,0,0,0)'); s.addColorStop(0.85, 'rgba(0,0,10,0.85)'); c.fillStyle = s; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 1, 0, 7); c.fill();
-  });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false })); sp.userData.earth = true; return sp;
-}
+// The barbecue roll (passive thermal control): the real ship turned three times an hour; ours turns fast enough to see
+const ROLL = 11 * D2R, TAU = Math.PI * 2;
+const AXIS = V(0, 0, -1);            // the cabin's long axis, towards the nose
+const LM_K = 0.82;                   // Eagle inside the rocket's adapter (its legs are folded there; the model's are out)
+const smooth = (a, b, x) => ease((x - a) / (b - a));
 
 export default class A11TLC extends Chapter3 {
   constructor(G) {
     super(G, 24);
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { burn: 0, sep: 0, open: 0, dock: 0, pull: 0, approach: 0, ptc: 0, shrink: 0 });
-    this.buildSpace(); this.buildDock(); this.buildCoast();
+    this.buildSpace(); this.buildDock(); this.buildCruise(); this.buildCoast();
     Object.assign(G.narration.radio, { ch24_02: 'nasa' });
   }
 
@@ -81,9 +76,9 @@ export default class A11TLC extends Chapter3 {
       return hinge;
     });
     // Eagle inside, legs folded close (the model's legs are out: it's hidden until the panels open)
-    const lm = this.lmS = new THREE.Group(); lm.add(copy(M.lm_descent, envMap('space'), 1.0)); const as = copy(M.lm_ascent, envMap('space'), 1.0); as.position.y = LM_TOP_DECK; lm.add(as);
-    lm.position.y = LM0; lm.scale.setScalar(0.82); st.add(lm);
-    this.lmTop = LM0 + (LM_TOP_DECK + (M.lm_ascent?.size.y || 4.2)) * 0.82;
+    // (its docking drogue, which is 15 cm off the model's middle, is put on the stack's axis: Columbia comes straight down onto it)
+    const lm = this.lmS = eagle(M, envMap('space'), 1.0); lm.scale.setScalar(LM_K); lm.position.set(0, LM0, -lm.userData.drogue.z * LM_K); st.add(lm);
+    this.dockY = csmOnLM(M, lm).y;   // Columbia's place when docked: its docking ring on the rim of Eagle's drogue (js/era3/dock.js)
     // Columbia: a group pivoting round its middle, so it can turn end over end
     const csm = this.csmS = new THREE.Group(); const cm = copy(M.apollo_csm, envMap('space'), 1.1); csm.add(cm); st.add(csm);
     const ex = extent(cm); this.noseLen = ex.max.y; this.smLen = -ex.min.y;
@@ -117,8 +112,7 @@ export default class A11TLC extends Chapter3 {
     const csm = this.csmS, upK = ease(k / 0.45), turnK = ease((k - 0.45) / 0.55);
     const outY = CSM0 + 18 * upK;
     csm.rotation.set(0, 0, Math.PI * turnK);
-    // flipped, the nose points down at Eagle: the heat shield (origin) must sit noseLen above the drogue
-    this.dockY = this.lmTop + this.noseLen - 0.5;   // (the probe goes INTO Eagle's drogue: measured, +0.2 left a 40 cm gap of daylight between the ships)
+    // flipped, the nose points down at Eagle; docked, its ring sits on Eagle's drogue (this.dockY, from js/era3/dock.js)
     const hold = lerp(outY, this.dockY + 14, turnK);
     csm.position.set(0, lerp(hold, this.dockY, ease(d)), 0);
   }
@@ -136,7 +130,7 @@ export default class A11TLC extends Chapter3 {
     this.winD = C.dirOf('rdvL');
     // Eagle, still in the rocket's adapter ring, with the docking target on its top, coming closer
     const tgt = new THREE.Group();
-    const lm = new THREE.Group(); lm.add(copy(M.lm_descent, envMap('space'), 1.0)); const as = copy(M.lm_ascent, envMap('space'), 1.0); as.position.y = LM_TOP_DECK; lm.add(as);
+    const lm = eagle(M, envMap('space'), 1.0);
     const top = LM_TOP_DECK + (M.lm_ascent?.size.y || 4.2);
     lm.position.y = -top; tgt.add(lm);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 1.2, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8d8d4, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide })); ring.position.y = -top - 0.5; tgt.add(ring);
@@ -167,7 +161,31 @@ export default class A11TLC extends Chapter3 {
       } });
   }
 
-  // ---------- 4 & 5. Coasting ----------
+  // ---------- 4. Coasting, from outside: the barbecue roll ----------
+  // Columbia and Eagle alone in deep space, joined nose to nose, engine bell back towards the Earth they came from,
+  // turning slowly about their long axis so the Sun warms every side in turn; the Earth already small, and shrinking.
+  buildCruise() {
+    const g = new THREE.Group();
+    const SP = this.SPc = earthSpace(this.G, { earthR: 30, cities: false, air: 1.03 }); SP.low = false;
+    const EARTH = V(-0.85, -0.13, -0.5).normalize(), SUN = V(-0.15, 0.5, 0.85).normalize(), NOSE = V(0.86, 0.16, 0.44).normalize();
+    this.sunCr = spaceSun(60); g.add(this.sunCr);
+    const S = this.cruise = dockedStack(M, envMap('space'));
+    const hold = this.cruiseG = new THREE.Group(); hold.quaternion.setFromUnitVectors(V(0, 1, 0), NOSE); g.add(hold);
+    S.group.position.y = -(S.top + S.smBottom) / 2; hold.add(S.group);   // (it turns about its own middle)
+    this.addScene('cruise', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
+      enter: () => { this.cruT = 0; SP.sun.intensity = 3.2; SP.fill.intensity = 0.35; },
+      update: (dt, t) => {
+        const T = this.cruT = (this.cruT || 0) + dt * this.F;
+        SP.sunDir.copy(SUN); SP.atmoU.sun.value.copy(SUN); this.sunCr.position.copy(SUN).multiplyScalar(1400).add(EYE);
+        // the Earth falls behind: 9 degrees across, down to 6
+        SP.earth.position.copy(EARTH).multiplyScalar(lerp(380, 600, ease(T / 14))).add(EYE); SP.face(8, 18);
+        this.key.position.copy(SUN).multiplyScalar(80); this.key.target.position.copy(hold.position); this.key.intensity = 2.4;
+        hold.position.set(0.3, 1.5, -17.5).addScaledVector(NOSE, -1.5 + Math.min(T, 30) * 0.2);
+        S.group.rotation.y = 0.9 + (this.s.ptc ? T : 0) * ROLL * 1.2;
+      } });
+  }
+
+  // ---------- 4 & 5. Coasting, inside ----------
   buildCoast() {
     const g = new THREE.Group();
     const C = this.Cc = cabin('apollo', { seat: 'center' }); g.add(C.group);
@@ -195,23 +213,47 @@ export default class A11TLC extends Chapter3 {
     const bag = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: pouchT, roughness: 0.35, metalness: 0.05 })); bag.position.set(0.32, 1.42, -0.5); bag.rotation.set(0.3, -0.4, 0.2); C.group.add(bag); this.foodBag = bag;
     fk.cyl(0.25, 0.25, 1.6, 12, 0x6a7a6a, [-0.45, 0.25, 0.75], [0, 0, Math.PI / 2]);
     C.group.add(fk.mesh(FLAT));
-    // the Earth, small in the hatch window; the sunbeam that sweeps round as the ship rolls
+    // The sky outside turns about the ship's long axis as the ship rolls: the real Earth (the same globe as in the
+    // cruise shot: day side, clouds, blue air, lit from where the Sun really is), the Sun, and the glow in each window
+    // as the Sun comes past it. At roll 0 the Earth is in the middle of the left rendezvous window; the Sun is half a
+    // turn round and nearly square to the axis, so it sweeps the side and hatch windows and leaves the Earth three-quarters lit.
     this.winC = C.dirOf('rdvL');
-    this.earthC = earthDisc(); g.add(this.earthC);
-    this.beams = C.windows.map((w) => { const s = glowSprite(0xfff4d8, 0.5, 0); s.position.copy(w.local).multiplyScalar(0.98).add(EYE); g.add(s); return { s, a: Math.atan2(w.local.x, w.local.y) }; });
+    const SP = this.SPc;
+    this.earth0 = this.winC.clone();
+    { const along = this.earth0.dot(AXIS), perp = this.earth0.clone().addScaledVector(AXIS, -along).normalize().negate();
+      this.sun0 = AXIS.clone().multiplyScalar(Math.cos(82 * D2R)).addScaledVector(perp, Math.sin(82 * D2R)); }
+    SP.earth.position.copy(this.earth0).multiplyScalar(700).add(EYE); SP.face(8, 18); this.earthQ0 = SP.earth.quaternion.clone();   // Africa and Arabia, as in the crew's own pictures on the way out
+    this.sunIn = spaceSun(70); g.add(this.sunIn);
+    this.rollC = 0; this.rollRate = 0; this.rollQ = new THREE.Quaternion();
+    this.beams = C.windows.map((w) => { const s = glowSprite(0xfff4d8, 0.5, 0); s.position.copy(w.local).multiplyScalar(0.98).add(EYE); g.add(s); return { s, dir: w.local.clone().normalize() }; });
     this.thumbIt = this.touchable('thumb', () => C.group.localToWorld(EYE.clone().addScaledVector(this.winC, 0.42)), { hint: 'Hold up your hand in front of the window, and hide the Earth behind your thumb', deskHint: 'Click the little blue Earth in the window', r: 0.09, grab: false });
-    this.addScene('coast', { group: g, bounds: 0.25, indoors: true, airless: true, amb: 0, fogFar: 9000,
-      enter: () => { C.lights(true); this.G.sky.set(200, -40); },
+    this.addScene('coast', { group: g, bounds: 0.25, indoors: true, airless: true, space: SP, amb: 0, fogFar: 9000,
+      enter: () => { C.lights(true); this.G.sky.set(200, -40); SP.sun.intensity = 0; SP.fill.intensity = 0; },   // (the cabin is lit by its own lamps and by the Sun in the windows, below)
+      exit: () => { this.G.sky.group.quaternion.identity(); }, dispose: () => { this.G.sky.group.quaternion.identity(); },   // (the stars turn with the roll: put the sky back)
       update: (dt, t) => {
         const s = this.s;
-        // the roll: the light swings round, the sunbeam glows in each window in turn
-        const roll = s.ptc ? t * 0.35 : 0;
-        this.key.position.set(Math.sin(roll) * 6, 1.6 + Math.cos(roll) * 6, -2); this.key.target.position.set(0, 1.4, 0); this.key.intensity = 1.6;
-        this.beams.forEach((b) => { b.s.material.opacity = s.ptc ? Math.max(0, Math.cos(roll - b.a)) ** 6 * 0.9 : 0; });
-        // the Earth: further and smaller
+        // The roll. It runs steadily; `left` is how far the ship still has to turn before the Earth is in the middle of your
+        // window. For "the Earth is smaller" (s.shrink) the Earth is brought to the window and all but held there, creeping
+        // across the pane; if it gets to the window's edge early, it waits there.
+        const left = ((-this.rollC % TAU) + TAU) % TAU;
+        let want = 0;
+        if (s.ptc) {
+          if (s.shrink) { if (!this.arrived && (left < 0.01 || left > TAU - 0.02)) this.arrived = true; want = this.arrived ? ROLL * 0.03 : Math.min(left > 1.6 ? ROLL * 2.5 : ROLL, Math.max(ROLL * 0.05, left * 0.8)); }
+          else want = left < 9 * D2R ? ROLL * 0.06 : ROLL;
+        }
+        this.rollRate = damp(this.rollRate, want, 2.5, dt); this.rollC += this.rollRate * dt * this.F;
+        const Q = this.rollQ.setFromAxisAngle(AXIS, this.rollC), sun = _a.copy(this.sun0).applyQuaternion(Q);
+        // the Sun: its disc out in the sky, a glow in whichever window it shines through, and its light in the cabin
+        this.sunIn.position.copy(sun).multiplyScalar(1400).add(EYE);
+        let shine = 0; this.beams.forEach((b) => { const k = smooth(0.9, 0.99, b.dir.dot(sun)); b.s.material.opacity = k * 0.9; shine = Math.max(shine, k); });
+        this.key.position.copy(sun).multiplyScalar(6).add(EYE); this.key.target.position.set(0, 1.4, 0); this.key.intensity = 0.25 + 1.5 * shine;
+        // the Earth: further and smaller (about 5 degrees across a day out, 2 by the third day: thumb-sized)
         this.shK = clamp01((this.shK || 0) + (s.shrink ? dt * this.F / 14 : 0));
-        this.earthC.position.copy(this.winC).multiplyScalar(60).add(EYE);
-        this.earthC.scale.setScalar(lerp(5.5, 2.2, ease(this.shK)));
+        const across = lerp(5.2, 2.0, ease(this.shK)) * D2R;
+        SP.earth.position.copy(this.earth0).applyQuaternion(Q).multiplyScalar(SP.R / Math.tan(across / 2)).add(EYE);
+        SP.earth.quaternion.copy(Q).multiply(this.earthQ0);
+        SP.sunDir.copy(sun); SP.atmoU.sun.value.copy(sun);
+        this.G.sky.group.quaternion.copy(Q);   // the stars go round with the Earth and the Sun
         // floating: slow drift and turn
         this.neilC.g.position.y = 0.45 + Math.sin(t * 0.5) * 0.04; this.neilC.g.rotation.z = 0.12 + Math.sin(t * 0.3) * 0.05;
         this.buzzC.g.position.y = 0.3 + Math.sin(t * 0.45 + 1) * 0.05; this.buzzC.g.rotation.x = 0.1 + Math.sin(t * 0.27) * 0.06;
@@ -268,16 +310,23 @@ export default class A11TLC extends Chapter3 {
     s.guide = [-3, 2.6, -6];
     await D.wait(fast ? 0.2 : 0.6); s.pull = 1;
     await D.wait(fast ? 1 : 7);
-    // 4. Coasting
-    s.ptc = 0; s.shrink = 0; this.shK = 0;
-    await this.go(D, 'coast', 0, 1.0, { x: 0, z: 0 });
+    // 4. Coasting. From outside first: the two ships joined, turning slowly as the Earth falls behind
+    s.ptc = 1; s.shrink = 0; this.shK = 0; this.arrived = false; this.rollRate = ROLL;
+    this.rollC = -240 * D2R;   // inside, the Sun is just coming to the left side window; the Earth reaches yours about 22 seconds on
+    await this.go(D, 'cruise', 0, 1.0, { x: 0, z: 0 });
+    s.guide = [-1.6, 3.3, -6];
+    await D.wait(fast ? 0.3 : 4);
+    const l7 = D.sayAsync('ch24_07');
+    await D.cue('The crew');
+    // inside: the Sun goes from window to window, then the Earth comes round
+    await this.go(D, 'coast', 0, 0.8, { x: 0, z: 0 });
     s.guide = [0.3, 2.2, -1.0];
-    await D.say('ch24_07');
-    s.ptc = 1;
+    await l7;
     await D.say('ch24_08');
     await D.wait(fast ? 0.3 : 3);
     // 5. The Earth behind your thumb
     s.shrink = 1;
+    if (!fast) await D.until(() => this.arrived, 9);
     await D.say('ch24_09');
     if (!D.kids) {
       await D.say('ch24_10');

@@ -20,12 +20,13 @@ export const CITIES = [[55.7, 37.6], [59.9, 30.3], [51.5, -0.1], [48.9, 2.3], [5
 
 // ---------- The Earth from space ----------
 // A Space (js/wow/space.js) with city lights on the night side and a drifting cloud layer.
-// opts: { earthR (m), cities (true), clouds (true) }
+// opts: { earthR (m), cities (true), clouds (true), air (1.014: how far out the shell of blue air stands, in radii;
+//         a little more, 1.03, keeps the blue edge alive when the whole Earth is only a few degrees across) }
 // Every Earth a chapter makes is remembered, so the chapter can take them all away when it ends (one left
 // showing stayed in the sky of every later chapter: a second, dark Earth)
 let MADE = [];
 export function trackSpaces() { return (MADE = []); }
-export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {}) {
+export function earthSpace(G, { earthR = 400, cities = true, clouds = true, air = 1.014 } = {}) {
   const SP = new Space(G, { earthR }); MADE.push(SP);
   // the real Earth: NASA's Blue Marble by day, the city lights of the Black Marble by night, real
   // weather over it, sunlight glinting off the seas, and blue air thickening toward the edge
@@ -37,7 +38,7 @@ export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {
   SP.cities = new THREE.Group(); SP.clouds = new THREE.Group(); SP.earth.add(SP.cities, SP.clouds);   // (kept for chapters that show or hide them)
   const up = SP.update.bind(SP);
   // the air is a thin bright line at the edge of the world, not a thick glow
-  SP.atmo.scale.setScalar(1.014 / 1.035); SP.atmo2.visible = false;
+  SP.atmo.scale.setScalar(air / 1.035); SP.atmo2.visible = false;
   // In low orbit the Earth fills the view and its edge is almost straight. Chapters put its middle about
   // 1.15 radii away (which looks like 950 km up); when you're that close, the ball grows so you're 9%
   // of its radius up, the look of a real orbit (SP.low = false keeps the ball as placed).
@@ -48,7 +49,7 @@ export function earthSpace(G, { earthR = 400, cities = true, clouds = true } = {
   SP.update = (dt) => { up(dt); if (SP.on) {
     U.drift.value = (U.drift.value + dt * 0.0003) % 1; U.lights.value = cities && SP.cities.visible ? 1 : 0;
     const d = G.camera.getWorldPosition(_c).distanceTo(SP.earth.getWorldPosition(_e)) / (earthR * SP.earth.scale.x), close = SP.low && d > 1.02 && d < 1.7;
-    const k = close ? Math.max(1, d / 1.09) : 1; SP.ball.scale.setScalar(k); SP.atmo.scale.setScalar(k * 1.014 / 1.035); U.near.value = close ? 1 : 0;
+    const k = close ? Math.max(1, d / 1.09) : 1; SP.ball.scale.setScalar(k); SP.atmo.scale.setScalar(k * air / 1.035); U.near.value = close ? 1 : 0;
   } };
   return SP;
 }
