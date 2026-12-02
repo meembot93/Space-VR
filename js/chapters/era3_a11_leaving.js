@@ -71,13 +71,13 @@ export default class A11Leaving extends Chapter3 {
     const sk = new Kit(); sk.box(0.02, 0.012, 0.045, 0x1a1a1a, [0, 0.006, 0]); sk.cyl(0.004, 0.004, 0.02, 6, 0xd8d8d0, [0, 0.016, 0.02], [Math.PI / 2, 0, 0]);
     this.switchM = sk.mesh(FLAT); this.switchM.position.set(0.28, 0.01, -0.35); this.switchM.rotation.y = 0.6; C.group.add(this.switchM);
     this.swGlow = glowSprite(0xffe0a0, 0.18, 0); this.swGlow.position.set(0.28, 0.06, -0.35); C.group.add(this.swGlow);
-    // (the hole is in the breaker panel on Buzz's side wall, where it really was: one breaker in the second row)
-    this.hole = new THREE.Mesh(new THREE.CircleGeometry(0.013, 12), new THREE.MeshBasicMaterial({ color: 0x000000 })); this.hole.position.set(1.07, 1.367, -0.331); this.hole.rotation.set(0, -Math.PI / 2, 0); C.group.add(this.hole);
+    // (the hole is in the breaker panel on Buzz's side wall, where it really was: one breaker in the top row, well forward so you can see past him to it)
+    this.hole = new THREE.Mesh(new THREE.CircleGeometry(0.013, 12), new THREE.MeshBasicMaterial({ color: 0x000000 })); this.hole.position.set(1.07, 1.485, -0.619); this.hole.rotation.set(0, -Math.PI / 2, 0); C.group.add(this.hole);
     // the felt-tip pen in Buzz's hand
     const pk = new Kit(); pk.cyl(0.006, 0.006, 0.13, 8, 0x1a1a1a, [0, 0.065, 0]); pk.cyl(0.0065, 0.0065, 0.035, 8, 0xe8e8e0, [0, 0.11, 0]); this.pen = pk.mesh(FLAT);
     holdProp(this.buzz, this.pen, 'Right', [0, 0.06, 0.03]);
     // ... and where that hand goes to push it in (his arm reaches for the breaker: IK, eased on when he does it)
-    this.penAt = new THREE.Object3D(); this.penAt.position.set(0.97, 1.36, -0.33); C.group.add(this.penAt);
+    this.penAt = new THREE.Object3D(); this.penAt.position.set(0.975, 1.47, -0.6); C.group.add(this.penAt);
     this.buzz.ik.RightHand = { to: this.penAt, k: 0, ease: 3 };
     // outside the windows: the grey ground, still
     const MG = this.MGc = moonGround({ size: 500, seed: 19, flatten: [[0, 0, 8]], rocks: 600 }); MG.group.position.y = 1.6 - 3.6 - MG.height(0, 0); g.add(MG.group);
@@ -188,12 +188,15 @@ export default class A11Leaving extends Chapter3 {
     // the shoulder of Columbia's docking collar (y = 2.81 up the CSM's own axis: tools/blender/apollo_csm.py), roof to nose
     // and the probe inside the tunnel, so there is no gap. Worked out from the two models' own frames.
     csm.updateMatrix();
-    const dock = new THREE.Matrix4().copy(csm.matrix).multiply(new THREE.Matrix4().makeTranslation(0, LM_PORT.csm, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI)).multiply(new THREE.Matrix4().makeRotationY(2.2)).multiply(new THREE.Matrix4().makeTranslation(0, -LM_PORT.y, -LM_PORT.z));
-    this.dockP = V(0, 0, 0); this.dockQ = new THREE.Quaternion(); dock.decompose(this.dockP, this.dockQ, V(1, 1, 1));
+    // (rolled about that axis so that her face, the windows and hatch, is turned as nearly toward you as it can be)
+    this.dockP = V(0, 0, 0); this.dockQ = new THREE.Quaternion();
+    { const M4 = (f, ...a) => new THREE.Matrix4()[f](...a), q = new THREE.Quaternion(), p = V(0, 0, 0), sc = V(1, 1, 1), f = V(0, 0, 0); let best = -9;
+      for (let i = 0; i < 72; i++) { M4('copy', csm.matrix).multiply(M4('makeTranslation', 0, LM_PORT.csm, 0)).multiply(M4('makeRotationX', Math.PI)).multiply(M4('makeRotationY', i * Math.PI / 36)).multiply(M4('makeTranslation', 0, -LM_PORT.y, -LM_PORT.z)).decompose(p, q, sc);
+        const d = f.set(0, 0, 1).applyQuaternion(q).dot(V(0, 1.6, 0).sub(p).normalize()); if (d > best) { best = d; this.dockP.copy(p); this.dockQ.copy(q); } } }
     this.noseDir = V(0, 1, 0).applyQuaternion(csm.quaternion);
     // where she is for the photograph: 15 m off, below you against the grey Moon, face and roof toward you, the Earth
     // just over the horizon above her (as in the real picture)
-    this.photoP = V(0.09, -0.47, -1).normalize().multiplyScalar(15).add(EYE); this.photoQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.2, 0.06));
+    this.photoP = V(0.06, -0.66, -1).normalize().multiplyScalar(15).add(EYE); this.photoQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.2, 0.06));
     this.riseP = V(16, -52, -85); this.riseQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.15, -0.9, 0.0));
     const SP = this.SPm = earthSpace(this.G, { earthR: 42, cities: false });
     this.sunM = spaceSun(60); g.add(this.sunM);
@@ -211,7 +214,7 @@ export default class A11Leaving extends Chapter3 {
         const s = this.s, sd = V(0.7, 0.35, 0.6).normalize();
         SP.sunDir.copy(sd); SP.atmoU.sun.value.copy(sd); SP.earth.rotation.y += dt * 0.01;
         // the Earth just over the Moon's edge ahead (the edge lies 20 degrees below level from this high), Eagle rising in front of it
-        SP.earth.position.copy(V(0.1, -0.24, -1).normalize().multiplyScalar(1300));
+        SP.earth.position.copy(V(0.12, -0.2, -1).normalize().multiplyScalar(1300));
         this.sunM.position.copy(sd).multiplyScalar(1400); this.key.position.copy(sd).multiplyScalar(60); this.key.target.position.set(0, -2, -12); this.key.intensity = 2.4;
         moon.userData.slide(dt * this.F, 5);
         // 1. up from the Moon to where the picture is taken;  2. round, roof toward Columbia's nose, and in along her axis
@@ -274,7 +277,7 @@ export default class A11Leaving extends Chapter3 {
     await D.until(() => this.lT > 7 || fast, 6);
     // 5. Eagle rises to meet Columbia, the Earth behind
     await this.go(D, 'meet', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [0.6, -1.2, -6]; s.rise = 1;
+    s.guide = [0.5, -1.8, -6]; s.rise = 1;
     const l8 = D.sayAsync('ch28_08');
     await D.cue('photograph'); await D.until(() => this.mK > 0.9 || fast, 6);
     this.snapT = 0; click(G, null, 0.25);

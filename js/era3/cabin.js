@@ -758,7 +758,7 @@ export async function dressCabin(C, { stick = 'middle' } = {}) {
       C.group.updateMatrixWorld(true); const from = C.group.localToWorld(new THREE.Vector3(x, EYE - 0.15, z)), hit = C.shell ? new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, 1.2).intersectObject(C.shell, true)[0] : null;
       const piv = new THREE.Group(); piv.position.set(x, hit ? C.group.worldToLocal(hit.point.clone()).y : stick === 'commander' ? 1.07 : EYE - 0.62, z); C.group.add(piv);
       h.rotation.y = Math.PI * 1.25; /* the model's trigger side sits 45 degrees off its own axes: this turn points it straight ahead */ piv.add(h); C.handController = piv;
-      C.stickGrip = new THREE.Object3D(); C.stickGrip.position.set(0.01, 0.15, 0.055); piv.add(C.stickGrip); }
+      C.stickGrip = new THREE.Object3D(); C.stickGrip.position.set(0, 0.085, 0.1); piv.add(C.stickGrip); }
   }
 }
 function fit(o, M, size) { const s = size / Math.max(M.size.x, M.size.y, M.size.z); o.scale.setScalar(s); }
