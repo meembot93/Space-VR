@@ -249,6 +249,7 @@ function lookHead(P, dt) {
     yaw = Math.max(-1.1, Math.min(1.1, Math.atan2(_d.x, _d.z)));
     pitch = Math.max(-0.5, Math.min(0.75, Math.atan2(_d.y, Math.hypot(_d.x, _d.z))));
     if (Math.abs(Math.atan2(_d.x, _d.z)) > 2.2) yaw = pitch = 0;   // right behind them: don't twist
+    if (P.helmet?.visible) pitch = Math.max(-0.15, Math.min(0.15, pitch));   // inside a locked helmet (wear in era3/folk.js) there is only room for a small nod
   }
   const k = 1 - Math.exp(-dt * 4);
   P.hYaw = (P.hYaw || 0) + (yaw - (P.hYaw || 0)) * k;

@@ -16,8 +16,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // They ride along in the Kit you pass: kit.mesh() gets them as a child mesh (one per texture).
 const FURN = new Map();
 if (!new URLSearchParams(location.search).has('noset')) {
-  const gl = await loadGLB('sets/furniture.glb').catch(() => null);
-  if (gl) { gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); FURN.set(o.name, { g, map: o.material.map }); } }); }
+  // (crewroom.glb, tools/blender/crewroom.py: the Apollo crew's bed, blankets, nightstand, wardrobe and the suit room's recliner)
+  for (const gl of await Promise.all(['sets/furniture.glb', 'sets/crewroom.glb'].map((f) => loadGLB(f).catch(() => null)))) {
+    if (gl) { gl.scene.updateMatrixWorld(true); gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); FURN.set(o.name, { g, map: o.material.map, mesh: o }); } }); }
+  }
 }
 const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fy = new THREE.Vector3(0, 1, 0);
 export function furn(k, name, x, y, z, yaw, sx = 1, sy = 1, sz = 1, tint = null) {
@@ -273,11 +275,45 @@ export function bus(k, x, z, yaw = 0, { col = 0x3a6a9a, roof = 0xe8e4d8 } = {}) 
   for (const sx of [-1, 1]) for (const sz of [-2.8, 2.8]) k.add(new THREE.CylinderGeometry(0.48, 0.48, 0.3, 12), 0x1a1a1a, R(sx * 1.1, 0.48, sz), [0, yaw, Math.PI / 2]);
   for (const sx of [-0.8, 0.8]) k.cyl(0.12, 0.12, 0.05, 8, 0xfff8d0, R(sx, 0.9, 4.27), [Math.PI / 2, yaw, 0]);
 }
-// A plain wooden or iron bed with a blanket (head toward -z local)
-export function bed(k, x, z, yaw = 0, { blanket = 0x6a4a3a, frame = 0x3a3a3a } = {}) {
+// A wooden bed (head toward -z local), built in Blender (tools/blender/crewroom.py): frame, mattress, a pillow with
+// the dent of a head. thrown: a blanket of that colour thrown back toward the foot (an empty bed).
+// BED: the top of the mattress, and where a sleeper's hips go (along the bed from its middle, - toward the head) so
+// the head lands on the pillow; someone lying on their back has their middle line `lie` above the mattress.
+export const BED = { top: 0.50, hip: -0.02, lie: 0.155 };
+const WOOL = 0xa4a4a0;   // the Blender blanket's own grey
+export function bed(k, x, z, yaw = 0, { thrown = null, frame = 0x3a3a3a } = {}) {
+  if (furn(k, 'bed', x, 0, z, yaw)) { if (thrown != null) furn(k, 'blanket_off', x, 0, z, yaw, 1, 1, 1, tintFor(thrown, WOOL)); return; }
   const R = (lx, ly, lz) => rot(x, z, yaw, lx, ly, lz), r = [0, yaw, 0];
   k.box(0.9, 0.2, 2.0, frame, R(0, 0.35, 0), r); for (const sz of [-1, 1]) k.box(0.9, sz < 0 ? 0.9 : 0.6, 0.05, frame, R(0, sz < 0 ? 0.45 : 0.3, sz * 1.0), r);
-  k.box(0.86, 0.14, 1.94, 0xe8e4dc, R(0, 0.52, 0), r); k.box(0.6, 0.1, 0.36, 0xf0ece4, R(0, 0.64, -0.75), r);
+  k.box(0.86, 0.1, 1.94, 0xe8e4dc, R(0, 0.45, 0), r); k.box(0.6, 0.1, 0.36, 0xf0ece4, R(0, 0.55, -0.75), r);
+}
+// The blanket drawn over someone asleep in that bed, as its own mesh (add it to the room): sheet turned down at the
+// chest, shaped over the body and the feet, hanging over both sides. m.off(0..1) pushes it down into the sleeper's
+// lap as they sit up (the Blender model's shape key).
+export function bedBlanket(x, z, yaw = 0, col = 0x5a6a8a) {
+  const p = FURN.get('blanket'); if (!p) return null;
+  const m = new THREE.Mesh(p.mesh.geometry, new THREE.MeshStandardMaterial({ map: p.map, color: tintFor(col, WOOL), roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
+  m.position.set(x, 0, z); m.rotation.y = yaw; m.frustumCulled = false;
+  m.off = (k) => { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = k; };
+  return m;
+}
+// A bedside table with its lamp, alarm clock and book; a two-door wardrobe (front +z local); the suit room's
+// recliner (feet toward +z local). All Blender (crewroom.py); plain boxes stand in without the models.
+export function nightstand(k, x, z, yaw = 0) {
+  if (furn(k, 'nightstand', x, 0, z, yaw)) return;
+  k.box(0.45, 0.55, 0.4, 0x5a4030, [x, 0.275, z], [0, yaw, 0]);
+}
+export function wardrobe(k, x, z, yaw = 0) {
+  if (furn(k, 'wardrobe', x, 0, z, yaw)) return;
+  k.box(0.6, 1.9, 0.52, 0x6a5038, [x, 0.95, z], [0, yaw, 0]);
+}
+// LOUNGE: someone lying back in the recliner has their hip joint `hip` up over its origin, leaning back by `lean`
+// (radians); the leg rest's and the arms' tops are at `rest` and `arm`.
+export const LOUNGE = { hip: 0.48, lean: 0.61, rest: 0.325, arm: 0.52 };
+export function lounge(k, x, z, yaw = 0, { col = null } = {}) {
+  if (furn(k, 'recliner', x, 0, z, yaw, 1, 1, 1, col == null ? null : tintFor(col, 0x6a4630))) return;
+  const R = (lx, ly, lz) => rot(x, z, yaw, lx, ly, lz), r = [0, yaw, 0];
+  k.box(0.7, 0.32, 1.25, col ?? 0x6a4630, R(0, 0.16, 0.38), r); k.box(0.56, 0.7, 0.14, col ?? 0x6a4630, R(0, 0.6, -0.42), [-0.61, yaw, 0]);
 }
 
 // ---------- The Mobile Quarantine Facility (Apollo 11's silver trailer on the Hornet's hangar deck) ----------

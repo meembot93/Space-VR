@@ -1,13 +1,13 @@
 // Screenshot a moment of a chapter on desktop: node shot.js <chapter> <line id> <secs after it starts> <az> <el> <out.png> [fov] [extra query]
 // Lines before <line id> are skipped. PAIR=1 also saves the Graphics High version (see below). Used to check the wow moments and sky figures.
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const [n, line, secs, az, el, out, fov = '75', q = ''] = process.argv.slice(2);
 (async () => {
   const srv = await new Promise((ok) => { const s = http.createServer((req, res) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res); }).listen(0, () => ok(s)); });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
   const small = process.env.SMALL ? { width: 400, height: 256 } : null;
   if (small) await page.setViewportSize(small);

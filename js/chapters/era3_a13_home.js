@@ -40,7 +40,7 @@ function earthDisc() {
     c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, 7); c.fill();
     c.globalCompositeOperation = 'source-over'; const s = c.createLinearGradient(0, 0, w, 0); s.addColorStop(0.5, 'rgba(0,0,0,0)'); s.addColorStop(0.62, 'rgba(0,0,10,0.97)'); c.fillStyle = s; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 1, 0, 7); c.fill();
   });
-  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false })); sp.userData.earth = true; return sp;
 }
 // The big screen in Mission Control during the blackout: the clock counting up, and nothing else
 function drawLOS(c, w, h, secs, contact) {
@@ -93,7 +93,7 @@ export default class A13Home extends Apollo13 {
         this.earthA.position.copy(this.wdir).add(drift).normalize().multiplyScalar(d).add(EYE).add(V(R * 0.9, 0, 0));
         this.key.position.set(-6, 3, -3); this.key.target.position.set(0, 1.4, 0); this.key.intensity = 0.3;
         this.burnGlow.material.opacity = s.burn ? 0.15 + 0.1 * Math.sin(t * 30) : 0;
-        if (C.handController) { this.hcGlow.position.copy(C.handController.position).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'aim' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }
+        if (C.handController) { this.hcGlow.position.copy(C.group.worldToLocal(C.handController.getWorldPosition(new THREE.Vector3()))).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'aim' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }
         this.lovA.look = C.group.localToWorld(this.reticle.position.clone()); this.lovA.pose = s.aim ? 'work' : 'idle';
         this.haiA.pose = s.aim ? 'work' : 'idle'; this.swiA.pose = s.burn ? 'point' : 'idle'; this.swiA.look = V(0, 1.4, -0.5);
       } });

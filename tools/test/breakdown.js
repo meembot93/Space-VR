@@ -4,11 +4,11 @@
 // sea meshes), plants and trees (instanced grass and anything mostly green), and everything else
 // (buildings, stones, props, effects). The split of the last three is a best guess from shape and colour.
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../..'));
 (async () => {
   const srv = await new Promise((ok) => { const s = http.createServer((req, res) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': p.endsWith('.js') ? 'text/javascript' : p.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); fs.createReadStream(p).pipe(res); }).listen(0, () => ok(s)); });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   for (const n of process.argv.slice(2).map(Number)) {
     const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
     await page.goto(`http://localhost:${srv.address().port}/index.html?fast&fulldetail&rating=kids&chapter=${n}`);

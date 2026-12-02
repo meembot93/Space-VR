@@ -1,7 +1,7 @@
 // A contact sheet of every place in a chapter: four views (ahead, right, behind, left) from where you stand in each.
 //   [ONLY=mill,office] node scene-sheet.js <n> <out dir>     → <out dir>/ch<n>_<k>.jpg (4 places per sheet), tri counts on stdout
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 const ROOT = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const [n, out] = process.argv.slice(2);
@@ -10,7 +10,7 @@ const [n, out] = process.argv.slice(2);
   const file = fs.readFileSync(path.join(ROOT, 'js/chapters.js'), 'utf8').match(new RegExp(`n: ${n},[^\\n]*import\\('\\./(chapters/[^']+)'`))[1];
   const src = fs.readFileSync(path.join(ROOT, 'js', file), 'utf8'), stops = [], seen = new Set();
   for (const m of src.matchAll(/this\.go\(D, '(\w+)'(?:, [^,]+, [^,]+, \{ x: ([-\d.]+), z: ([-\d.]+) \})?/g)) if (!seen.has(m[1])) { seen.add(m[1]); stops.push({ name: m[1], x: Number(m[2] || 0), z: Number(m[3] || 0) }); }
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   const W = 480, H = 270, page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.goto(`http://localhost:${srv.address().port}/index.html?autostart&chapter=${n}${process.env.Q || ''}`);

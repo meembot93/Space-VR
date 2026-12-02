@@ -28,6 +28,15 @@
 - Apollo returns use `js/era3/cm.js` (`commandModule`, `descentRig`: drogues, three mains, splash, uprighting bags). Saturn V
   climbs show staging and the burn for the Moon from outside with `saturnStaging` (`js/era3/staging.js`).
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.
+- **Tests and filming run on Meem's MacBook, not in the cloud** (Remote Control on the folder "Game Development Space Project",
+  clone at `Space-VR/`, `GPU=1`, up to 4 at once, results in `_check/`): push the branch, run there, look at the pictures. It is about
+  six times faster. Use the cloud only when the Mac cannot be reached within 2 minutes, and say so. Workers follow this too.
+  On the Mac one command does a round: `tools/test/mac-run.sh <branch> <label> <chapters...>` (fetches and checks out the branch,
+  4 chapters at a time, back to the old branch after; `_check/<label>/summary.txt` + contact sheets in `sheets/`). Every test
+  script starts its browser through `tools/test/launch.js` (`GPU=1` = Mac GPU, unset = cloud software GL), so no local patch.
+  kids-test.js checks by itself what used to need eyes: two Earths in view at once (tag new Earths `userData.earth = true`),
+  T-poses, people inside each other (`tools/test/scene-check.js`); pictures come at every scene and narration line, named
+  `<n>_<order>_<scene>@<line>.jpg`. Still look at the pictures for anything else.
 - Meem has no game-dev background: give click-by-click steps for anything they must do.
 - Sky (js/sky.js + js/stars.js, real catalog in data/): in a chapter's constructor call
   `G.sky.setPlace({ lat, year, sunLon })` (year negative = BC, sunLon 0 spring / 90 midsummer /

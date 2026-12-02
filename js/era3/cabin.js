@@ -555,7 +555,7 @@ export function cabin(kind, opts = {}) {
   const seatName = { apollo: 'apollo_couch', gemini: 'gemini_seat', mercury: 'mercury_couch', vostok: 'vostok_seat' }[kind];
   if (seatName && !seats) seats = [0];
   const mine = opts.all ? 99 : -inner.position.x, rests = [];   // (all: nobody's seat is yours, every one is listed in crew)
-  let body = null;
+  let body = null, myStick = null;   // (myStick: the hand controller at your own right hand, if your couch has one)
   if (seatName && couchPiece(seatName)) {
     for (const x of seats) {
       const m = couchPiece(seatName); m.position.set(x, EYE, 0); couch.add(m);
@@ -563,7 +563,10 @@ export function cabin(kind, opts = {}) {
       const R = [-1, 1].map((sx) => { const o = new THREE.Object3D(); o.position.set(x + sx * (kind === 'apollo' ? 0.335 : 0.3), EYE - (kind === 'apollo' ? 0.445 : 0.43), -0.2); couch.add(o); return o; });
       rests.push(R);
       if (Math.abs(x - mine) > 0.1) crew.push({ pos: new THREE.Vector3(x + inner.position.x, SIT_Y + up, SIT_Z), yaw: Math.PI, rests: R });
-      if (kind === 'apollo') { const c = couchPiece(x > 0.1 ? 'apollo_rhc' : x < -0.1 ? 'apollo_thc' : 'apollo_rhc'); c.position.set(x + (x < -0.1 ? -0.335 : 0.335), EYE - 0.478, -0.25); couch.add(c); }
+      if (kind === 'apollo') { const c = couchPiece(x > 0.1 ? 'apollo_rhc' : x < -0.1 ? 'apollo_thc' : 'apollo_rhc'); c.position.set(x + (x < -0.1 ? -0.335 : 0.335), EYE - 0.478, -0.25); couch.add(c);
+        // the left couch flies the ship: the translation handle at its left hand AND a rotation stick at its right
+        const c2 = x < -0.1 ? couchPiece('apollo_rhc') : null; if (c2) { c2.position.set(x + 0.335, EYE - 0.478, -0.25); couch.add(c2); }
+        if (Math.abs(x - mine) < 0.1) myStick = c2 || (x >= -0.1 ? c : null); }
     }
     if (kind === 'apollo') { const f = couchPiece('apollo_frame'); f.position.set(0, EYE, 0); couch.add(f); }
     // you: a suited body in your own couch (no head: you are looking out of it), hands on the armrests
@@ -597,7 +600,7 @@ export function cabin(kind, opts = {}) {
   const row = { mercury: [5, 0.307, 0.684, 0.109], gemini: [5, 0.08, 0.42, 0.06], apollo: [6, 0.5 - (inner.position.x / 2.3) - 0.12, 0.5 - (inner.position.x / 2.3) + 0.12, 0.06], lm: [5, 0.26, 0.74, 0.07] }[kind];
   const buttons = kind === 'vostok' ? fit.keys.map((K) => ({ mesh: K.mesh, press: () => K.press() })) : row ? pushButtons(P, ...row) : [];
   let bodyT = 0;
-  const C = {
+  const C = { handController: myStick,
     body, rests, open: !!opts.open,
     // Float up out of your couch to a window (weightless): the whole cabin turns and slides round you until that window
     // is `dist` in front of your eyes, a little above level. floatTo(null) puts you back in the couch. Returns the

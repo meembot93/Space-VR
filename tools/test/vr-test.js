@@ -7,7 +7,7 @@
 //
 // Needs Playwright with Chromium (preinstalled in Claude's cloud machines).
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { launch } = require('./launch');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SHOTS = process.argv.includes('--shots');
@@ -29,7 +29,7 @@ const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); i
 
 (async () => {
   const srv = await serve(), port = srv.address().port;
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launch(['--autoplay-policy=no-user-gesture-required']);
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

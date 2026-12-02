@@ -47,7 +47,7 @@ function earthDisc() {
     c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 2, 0, 7); c.fill();
     c.globalCompositeOperation = 'source-over'; const s = c.createLinearGradient(0, 0, w, 0); s.addColorStop(0.55, 'rgba(0,0,0,0)'); s.addColorStop(0.85, 'rgba(0,0,10,0.85)'); c.fillStyle = s; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 1, 0, 7); c.fill();
   });
-  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false })); sp.userData.earth = true; return sp;
 }
 
 export default class A11TLC extends Chapter3 {
@@ -74,7 +74,7 @@ export default class A11TLC extends Chapter3 {
     const pm = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide, envMap: envMap('space') });
     this.panels = [0, 1, 2, 3].map((i) => {
       const hinge = new THREE.Group(), a = i * Math.PI / 2 + Math.PI / 4;
-      hinge.position.set(Math.sin(a) * SLA_R0, SLA0, Math.cos(a) * SLA_R0); hinge.rotation.y = a; st.add(hinge);
+      hinge.position.set(Math.sin(a) * SLA_R0, SLA0, Math.cos(a) * SLA_R0); hinge.rotation.set(0, a, 0, 'YXZ'); hinge.userData.a = a; st.add(hinge);
       const geo = new THREE.CylinderGeometry(SLA_R1, SLA_R0, SLA_H, 18, 1, true, -Math.PI / 4, Math.PI / 2);
       geo.translate(0, SLA_H / 2, 0);
       const m = new THREE.Mesh(geo, pm); m.position.set(0, 0, -SLA_R0); hinge.add(m);
@@ -102,8 +102,10 @@ export default class A11TLC extends Chapter3 {
         this.dockK = clamp01((this.dockK || 0) + (s.dock ? dt * this.F / 1.5 : 0));
         this.pullK = clamp01((this.pullK || 0) + (s.pull ? dt * this.F / 14 : 0));
         if (!s.dock) this.placeCsm(this.sepK, 0); else this.placeCsm(1, this.dockK);
-        this.panels.forEach((h, i) => { const k = this.openK; h.rotation.x = 0; h.children[0].rotation.x = -ease(k / 0.6) * 0.9; const away = clamp01((k - 0.55) / 0.45);
-          h.children[0].position.set(0, -away * 6, -SLA_R0 - away * 14); h.children[0].rotation.x -= away * 0.8; h.visible = k < 0.999; });
+        // each panel swings OUT about its hinge at the bottom edge (never through the lander), then is sprung away and drifts off behind
+        this.panels.forEach((h, i) => { const k = this.openK, away = clamp01((k - 0.55) / 0.45), a = h.userData.a;
+          h.rotation.set(ease(k / 0.6) * 0.8 + away * 0.5, a, 0, 'YXZ');
+          h.position.set(Math.sin(a) * (SLA_R0 + away * 16), SLA0 - away * 7, Math.cos(a) * (SLA_R0 + away * 16)); h.visible = k < 0.999; });
         this.lmS.visible = this.openK > 0.05;
         if (this.pullK > 0) { const d = ease(this.pullK) * 22; this.lmS.position.y = LM0 + d; this.csmS.position.y = this.dockY + d; }
         const thr = s.sep && this.sepK < 1 || s.pull && this.pullK < 1;
@@ -116,7 +118,7 @@ export default class A11TLC extends Chapter3 {
     const outY = CSM0 + 18 * upK;
     csm.rotation.set(0, 0, Math.PI * turnK);
     // flipped, the nose points down at Eagle: the heat shield (origin) must sit noseLen above the drogue
-    this.dockY = this.lmTop + this.noseLen + 0.2;
+    this.dockY = this.lmTop + this.noseLen - 0.5;   // (the probe goes INTO Eagle's drogue: measured, +0.2 left a 40 cm gap of daylight between the ships)
     const hold = lerp(outY, this.dockY + 14, turnK);
     csm.position.set(0, lerp(hold, this.dockY, ease(d)), 0);
   }
@@ -146,7 +148,7 @@ export default class A11TLC extends Chapter3 {
     g.add(tgt); this.tgt = tgt;
     // the sight (COAS): a glowing cross in the window
     const coas = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (c, w, h) => { c.strokeStyle = 'rgba(255,170,60,0.95)'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, 8); c.lineTo(w / 2, h - 8); c.moveTo(8, h / 2); c.lineTo(w - 8, h / 2); c.stroke(); c.beginPath(); c.arc(w / 2, h / 2, 26, 0, 7); c.stroke(); }) }));
-    coas.position.copy(this.winD).multiplyScalar(0.45).add(EYE).add(V(0.68, 0, 0)); coas.lookAt(EYE.clone().add(V(0.68, 0, 0))); C.group.add(coas);
+    coas.position.copy(this.winD).multiplyScalar(0.45).add(EYE); coas.lookAt(EYE); C.group.add(coas);
     this.coas = coas;
     this.hcIt = this.touchable('dock', () => (C.handController ? C.handController.getWorldPosition(new THREE.Vector3()) : C.group.localToWorld(V(0.32, 0.98, -0.32))), { hint: 'Grip the hand controller by your right hand, and fly in', deskHint: 'Click the hand controller by your right hand', r: 0.2 });
     this.hcGlow = glowSprite(0x80c0ff, 0.25, 0); C.group.add(this.hcGlow);
@@ -156,12 +158,12 @@ export default class A11TLC extends Chapter3 {
         const s = this.s;
         // the approach: from 30 m to touching, the cross creeping onto the target
         this.apK = clamp01((this.apK || 0) + (s.approach ? dt * this.F / 18 : 0));
-        const dist = lerp(32, 1.3, ease(this.apK)), off = (1 - ease(this.apK)) * 0.9;
+        const dist = lerp(32, 2.3, ease(this.apK)), off = (1 - ease(this.apK)) * 0.9;
         const eye = C.group.localToWorld(EYE.clone().add(V(0, 0, 0)));
         this.tgt.position.copy(this.winD).multiplyScalar(dist).add(eye).add(V(off, off * 0.4, 0));
         this.tgt.quaternion.setFromUnitVectors(V(0, 1, 0), this.winD.clone().negate());
         this.key.position.set(40, 60, 30); this.key.target.position.copy(this.tgt.position); this.key.intensity = 2.2;
-        if (C.handController) { this.hcGlow.position.copy(C.handController.position).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'dock' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }
+        if (C.handController) { this.hcGlow.position.copy(C.group.worldToLocal(C.handController.getWorldPosition(new THREE.Vector3()))).add(V(0, 0.08, 0)); this.hcGlow.material.opacity = s.want === 'dock' ? 0.5 + 0.4 * Math.sin(t * 6) : 0; }
       } });
   }
 

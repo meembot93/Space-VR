@@ -15,18 +15,20 @@ import * as THREE from 'three';
 import { outlook } from '../era3/outlook.js';
 import { wallArt, hang, filingCabinets, coatRack, waterCooler, extinguisher, rackBank } from '../era3/dressing.js';
 import { whiteRoom } from '../era3/whiteroom.js';
+import { msobSet, MSOB, ventilator } from '../era3/msob.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo, bearing } from '../era3/base.js';
 import { person, makeFolk, sit, wear } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { Puffs, envMap, hiss, clank, flashPop, applause, click, beep } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
-import { room, surfMat, quad, chair, table, bed, picture, floodTower, lattice, deskLamp, shelf } from '../era3/sets.js';
-import { riceStadium, capeDressing, kscDressing } from '../era3/places.js';
+import { room, surfMat, quad, chair, table, bed, picture, floodTower, lattice, deskLamp, shelf, bedBlanket, nightstand, wardrobe, lounge, BED, LOUNGE } from '../era3/sets.js';
+import { capeDressing, kscDressing } from '../era3/places.js';
 import { SATURN, saturnStack, PAD_Y, CREW_ARM_Y, TOWER } from '../era3/saturn.js';
 import { crewArm } from '../era3/crewarm.js';
 import { holdProp, dropProp, makePerson } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
+import { prop3 } from '../era3/props3.js';
 import { canvasTex, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 
@@ -61,7 +63,7 @@ export default class A11Morning extends Chapter3 {
     this.start = { pos: V(0, 0, 0), yaw: 0 };
     Object.assign(this.s, { door: 0, up: 0, wake: 0, hiss: 0, walk: 0, flashes: 0, liftGo: 0, lift: 0, at: 'ground', sun: 0, key: 0, ticket: 0, inside: 0, hatch: 0 });
     this.buildQuarters(); this.buildMess(); this.buildSuitRoom(); this.buildVan(); this.buildPad();
-    riceStadium(this, 'stadium'); this.buildWhiteRoom();
+    this.buildWhiteRoom();
   }
 
   // ---------- 1. The crew quarters, 4:15 a.m. ----------
@@ -69,12 +71,12 @@ export default class A11Morning extends Chapter3 {
     const R = room(4.4, 4.0, 2.6, { floor: surfMat('lino', '#7a7466'), wall: surfMat('plaster', '#d4ccb4'), ceil: surfMat('acoustic'),
       windows: [{ side: 'w', at: 0.4, y: 1.0, w: 1.0, h: 1.0 }], doors: [{ side: 's', at: -1.3, w: 0.9, h: 2.05 }] });   // (the south wall counts from the other end: this puts the doorway at x = +1.3)
     const g = R.group, k = new Kit();
-    bed(k, -0.9, -0.85, 0, { blanket: 0x5a6a8a }); bed(k, 1.2, -0.85, 0, { blanket: 0x6a5a4a });
-    k.box(0.82, 0.1, 1.2, 0x5a6a8a, [-0.9, 0.66, -0.3]);              // Collins's blanket, over him
-    k.box(0.5, 0.1, 1.3, 0x6a5a4a, [1.4, 0.64, -0.75], [0, 0.04, 0]);   // Neil's, thrown back
-    k.box(0.45, 0.55, 0.4, 0x5a4030, [0.15, 0.275, -1.6]);             // the nightstand
-    k.box(0.5, 1.9, 0.55, 0x6a5038, [-1.85, 0.95, 1.4]);               // a wardrobe
-    k.box(0.3, 0.04, 0.22, 0x2a2a2a, [0.15, 0.57, -1.6]);
+    // two beds (Blender, tools/blender/crewroom.py): Neil's, its blanket thrown back, and Collins's with him still in it
+    const MBX = 1.2, MBZ = -0.85;
+    bed(k, -0.9, -0.85, 0, { thrown: 0x6a5a4a }); bed(k, MBX, MBZ, 0);
+    this.mikeBlanket = bedBlanket(MBX, MBZ, 0, 0x5a6a8a); if (this.mikeBlanket) g.add(this.mikeBlanket);
+    nightstand(k, 0.15, -1.6, 0);                                      // between the beds, with the lamp
+    wardrobe(k, -1.9, 1.45, Math.PI / 2);
     shelf(k, 1.95, 0.9, -Math.PI / 2, { w: 0.9, h: 1.1, seed: 9 });
     g.add(k.mesh(FLAT));
     // the clock: 4:15
@@ -96,10 +98,17 @@ export default class A11Morning extends Chapter3 {
       hk.box(0.8, 2.0, 0.04, 0x7a5a3a, [X + 0.9, 1.0, 3.68]); hk.ball(0.03, 0, 0xc8b070, [X + 0.6, 1.0, 3.64]); hk.box(0.7, 0.5, 0.03, 0x9a7a4a, [X - 0.1, 1.6, 3.68]); for (let i = 0; i < 4; i++) hk.box(0.14, 0.18, 0.01, 0xf0ece0, [X - 0.32 + (i % 2) * 0.3, 1.5 + Math.floor(i / 2) * 0.22, 3.66]); hk.box(2.4, 0.12, 0.04, 0x5a4a34, [X + 0.6, 0.06, 3.69]);
       const hm = hk.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(hm); }
     this.hallLight = new THREE.SpotLight(0xffe8c0, 0, 9, 0.7, 0.6, 1.2); this.hallLight.position.set(1.3, 2.1, 2.4); this.hallLight.target.position.set(0.4, 0, -0.5); g.add(this.hallLight, this.hallLight.target);
-    // Neil sitting up on his bed; Mike asleep under his blanket; Deke at the door
-    this.neilQ = person(g, 'armstrong_casual', V(0.45, 0, 0.15), 0.4); this.neilQ.look = V(1.3, 1.7, 2);
-    this.mikeQ = person(g, 'collins_casual', V(-0.9, 0.56, 0.5), 0); this.mikeQ.g.rotation.set(-Math.PI / 2, 0, 0); this.mikeQ.g.position.set(-0.9, 0.63, 0.75);
-    this.dekeQ = person(g, 'slayton', V(1.3, 0, 2.7), Math.PI); this.dekeQ.look = V(0, 1.2, -0.5);
+    // Neil up already, by the lamp between the beds; Mike asleep on his back under his blanket; Deke at the door
+    this.neilQ = person(g, 'armstrong_casual', V(0.2, 0, -1.0), 0.35); this.neilQ.look = V(1.3, 1.7, 2);
+    // (Mike hangs from his hips in a pivot: he lies with them on the mattress, head on the pillow, and at "Rise and
+    //  shine" sits up about them, his legs staying where they lie under the blanket: feet held there by IK)
+    const piv = this.mikePiv = new THREE.Group(); piv.position.set(MBX, BED.top + BED.lie, MBZ + BED.hip); piv.rotation.set(-Math.PI / 2, 0, 0); g.add(piv);
+    this.mikeQ = person(piv, 'collins_casual', V(0, -0.9, 0), 0);
+    const spot = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); g.add(o); return o; };
+    this.mikeFeet = [1, -1].map((sx) => spot(MBX + sx * 0.13, BED.top + 0.12, MBZ + BED.hip + 0.77));
+    this.mikeHands = [1, -1].map((sx) => spot(MBX + sx * 0.16, BED.top + 0.36, MBZ + BED.hip + 0.27));   // sat up: his hands on the blanket in his lap
+    this.mikeLooks = [V(MBX, BED.top + 4.2, MBZ + 0.5), V(1.3, 1.6, 1.9)];   // asleep: chin a little down on the pillow; awake: at Deke
+    this.dekeQ = person(g, 'slayton', V(1.3, 0, 2.7), Math.PI); this.dekeQ.look = V(MBX, 1.0, MBZ);
     this.people.push(this.neilQ, this.mikeQ, this.dekeQ);
     this.addScene('quarters', { group: g, bounds: 0.6, indoors: true, place: { lat: 28.5, year: 1969, sunLon: 114 }, amb: 0.02, fogFar: 200,
       sky: () => { this.G.sky.set(SUN_AZ, -24); this.lamp.position.set(0.15, 0.9, -1.4); this.lamp.intensity = 0.5 + 1.2 * (this.s.door ? 0 : 1) * 0; this.lamp.distance = 6; this.lamp.color.setHex(0xffd8a0); },
@@ -109,9 +118,23 @@ export default class A11Morning extends Chapter3 {
         this.hallLight.intensity = this.doorK * 9;
         this.lamp.intensity = s.wake ? 1.6 : 0.25;                       // the bedside lamp clicks on
         this.dekeQ.g.position.z = 2.7 - this.doorK * 0.85;
-        this.dekeQ.pose = s.door && !s.wake ? 'wave' : 'talk';
+        this.dekeQ.pose = s.door && !s.wake ? 'wave' : 'idle';
         this.neilQ.pose = 'idle';
-        this.mikeQ.g.rotation.z = s.wake ? Math.sin(this.t * 2) * 0.03 : 0;
+        // Mike: asleep, then pushes the blanket down and sits up in bed, looking at Deke
+        const P = this.mikeQ, B = P.rig?.bones;
+        if (B?.Hips && B.LeftFoot && B.RightFoot && !P.ik) {   // (once his model is in: hung by his own hips, and his ankles noted where they lie)
+          P.g.updateWorldMatrix(true, true);
+          const h = P.g.worldToLocal(B.Hips.getWorldPosition(V(0, 0, 0)));
+          [B.LeftFoot, B.RightFoot].forEach((f, i) => { const d = P.g.worldToLocal(f.getWorldPosition(V(0, 0, 0))).sub(h); this.mikeFeet[i].position.set(MBX + d.x, BED.top + BED.lie + d.z, MBZ + BED.hip - d.y); });
+          P.g.position.copy(h).negate();
+          P.ik = { LeftFoot: { to: this.mikeFeet[0], k: 1 }, RightFoot: { to: this.mikeFeet[1], k: 1 }, LeftHand: { to: this.mikeHands[0], k: 0 }, RightHand: { to: this.mikeHands[1], k: 0 } };
+        }
+        this.wakeK = clamp01((this.wakeK || 0) + (s.wake ? dt / 2.6 : -dt * 3));
+        const up = ease((this.wakeK - 0.18) / 0.82);
+        this.mikePiv.rotation.x = -Math.PI / 2 + (Math.PI / 2 - 0.16) * up; this.mikePiv.position.y = BED.top + BED.lie - 0.045 * up;
+        this.mikeBlanket?.off(ease(this.wakeK / 0.5));
+        if (P.ik) P.ik.LeftHand.k = P.ik.RightHand.k = up;
+        P.look = this.mikeLooks[this.wakeK > 0.3 ? 1 : 0]; P.pose = 'idle';
       } });
   }
 
@@ -167,8 +190,9 @@ export default class A11Morning extends Chapter3 {
   buildSuitRoom() {
     const R = room(6.4, 5.0, 2.8, { floor: surfMat('tiles', '#d8dcd8'), wall: surfMat('plaster', '#e4e6e0'), ceil: surfMat('acoustic') });
     const g = R.group, k = new Kit();
-    // three reclining lounge chairs in a row
-    this.lounges = [-1.6, 0, 1.6].map((x) => { k.box(0.7, 0.4, 1.6, 0x5a6a7a, [x, 0.2, -0.8]); k.box(0.66, 0.08, 0.9, 0x3a4a5a, [x, 0.44, -0.55]); k.box(0.66, 0.9, 0.12, 0x3a4a5a, [x, 0.8, -1.45], [-0.35, 0, 0]); return x; });
+    // three reclining lounge chairs in a row (Blender, tools/blender/crewroom.py), leg rests out toward you
+    const LZ = -0.75;   // where the crew's hips are
+    this.lounges = [-1.6, 0, 1.6].map((x) => { lounge(k, x, LZ, 0); return x; });
     // the suit lockers, a bench, the oxygen carts, a wall chart
     for (let i = 0; i < 6; i++) k.box(0.55, 2.0, 0.5, i % 2 ? 0x8a9aa8 : 0x7a8a98, [-3.0 + 0.28, 1.0, -1.8 + i * 0.58]);
     k.box(2.0, 0.45, 0.4, 0x6a5a48, [1.5, 0.225, 2.2]);
@@ -186,70 +210,68 @@ export default class A11Morning extends Chapter3 {
     const sign = picture(1.6, 0.4, (c, w, h) => { c.fillStyle = '#e8e4d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2a5a'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText('SUIT ROOM  ·  MSOB', w / 2, h * 0.68); }, { frame: 0x5a5a5a, px: 512 });
     sign.position.set(0, 2.2, -2.47); g.add(sign);
     // the crew, suited, lying back in the lounges; helmets going on
-    this.suited = ['collins', 'armstrong', 'aldrin'].map((m, i) => { const x = this.lounges[i]; const P = person(g, m, V(x, 0.1, -0.55), 0); sit(P); P.look = V(0, 1.6, 2); return P; });
+    // (each hangs from his hips in a pivot leaned back with the chair's back; IK lays his legs out along the leg rest,
+    //  heels on it, and his forearms on the chair's arms: nothing passes through the chair)
+    const spot = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); g.add(o); return o; };
+    this.suited = ['collins', 'armstrong', 'aldrin'].map((m, i) => {
+      const x = this.lounges[i], piv = new THREE.Group(); piv.position.set(x, LOUNGE.hip, LZ); piv.rotation.set(-LOUNGE.lean, 0, 0); g.add(piv);
+      const P = person(piv, m, V(0, -0.87, 0), 0); P.look = V(0, 1.6, 2);
+      const foot = (sx) => ({ to: spot(x + sx * 0.14, LOUNGE.rest + 0.12, LZ + 0.72), k: 1 }), hand = (sx) => ({ to: spot(x + sx * 0.345, LOUNGE.arm + 0.05, LZ - 0.02), k: 1 });
+      P.lie = { LeftFoot: foot(1), RightFoot: foot(-1), LeftHand: hand(1), RightHand: hand(-1) };
+      return P; });
     this.suitHelmets = this.suited.map((P) => { const h = wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); h.visible = false; return h; });
     // suit technicians (Joe Schmitt at Neil's side)
-    this.techs = [0, 1, 2].map((i) => { const T = i === 1 ? makePerson({ model: 'joe_schmitt', seed: 2210 }) : makeFolk({ kind: 'coverall', coat: 0xf0f0ec, hat: 'cap', seed: 2210 + i }); T.g.position.set(this.lounges[i] + 0.62, 0, -0.95); T.g.rotation.y = -Math.PI / 2 + 0.5; g.add(T.g); T.look = V(this.lounges[i], 1.2, -0.6); return T; });
+    this.techs = [0, 1, 2].map((i) => { const T = i === 1 ? makePerson({ model: 'joe_schmitt', seed: 2210 }) : makeFolk({ kind: 'coverall', coat: 0xf0f0ec, hat: 'cap', seed: 2210 + i }); T.g.position.set(this.lounges[i] + 0.72, 0, LZ - 0.3); T.g.rotation.y = -Math.PI / 2 + 0.3; g.add(T.g); T.look = V(this.lounges[i], 1.2, LZ - 0.4); return T; });
     this.people.push(...this.suited, ...this.techs);
     this.addScene('suitroom', { group: g, bounds: 0.6, indoors: true, place: { lat: 28.5, year: 1969, sunLon: 114 }, amb: 0.03, fogFar: 200,
       sky: () => { this.G.sky.set(SUN_AZ, -14); this.lamp.position.set(0, 2.6, 0); this.lamp.intensity = 2.6; this.lamp.distance = 9; this.lamp.color.setHex(0xf0f4ff); },
-      update: () => { const s = this.s; this.suitHelmets.forEach((h, i) => { h.visible = s.helmets > i; }); this.techs.forEach((T, i) => { T.pose = s.helmets === i + 1 && !s.hiss ? 'work' : 'idle'; }); } });
+      update: () => { const s = this.s; this.suitHelmets.forEach((h, i) => { h.visible = s.helmets > i; });
+        for (const P of this.suited) { const B = P.rig?.bones; if (!B?.Hips || P.ik) continue; P.g.updateWorldMatrix(true, true); P.g.position.copy(P.g.worldToLocal(B.Hips.getWorldPosition(V(0, 0, 0)))).negate(); P.ik = P.lie; }   // (once his model is in: hung by his own hips)
+        this.techs.forEach((T, i) => { T.pose = s.helmets === i + 1 && !s.hiss ? 'work' : 'idle'; }); } });
   }
 
   // ---------- 4. Out to the van ----------
   buildVan() {
-    const g = new THREE.Group(), k = new Kit(), N = noise2(41);
-    g.add(groundPlane({ size: 1200, seg: 60, h: () => 0, color: (x, z, c) => { const m = N(x / 6, z / 6); if (Math.abs(x) < 18 && z > -14 && z < 30) c.setRGB(0.44 + m * 0.05, 0.44 + m * 0.05, 0.43); else c.setRGB(0.2 + m * 0.06, 0.3 + m * 0.06, 0.16); } }));
-    // the Manned Spacecraft Operations Building: a long pale block with a lit doorway
-    k.box(60, 14, 16, 0xc8c4b8, [0, 7, -22]);
-    for (let i = 0; i < 18; i++) for (let j = 0; j < 3; j++) k.box(1.6, 1.2, 0.05, (i * 7 + j * 3) % 5 === 0 ? 0xf0e0a8 : 0x2a3038, [-27 + i * 3.2, 3 + j * 3.6, -13.97]);
-    k.box(5, 3.4, 0.4, 0x8a8478, [0, 1.7, -13.9]); k.box(4.4, 0.2, 2.6, 0x9a968c, [0, 3.3, -12.6]);
-    for (const s of [-1, 1]) k.box(0.15, 3.2, 0.15, 0x7a766c, [s * 2.0, 1.6, -11.4]);
-    // the van: a white motor coach with a blue stripe, door open
-    const vx = 3.6, vz = -6.5;
-    k.box(2.4, 2.5, 8.0, 0xf0f0ea, [vx, 1.55, vz - 1]); k.box(2.42, 0.35, 8.02, 0x2a4a8a, [vx, 1.4, vz - 1]); k.box(2.2, 0.15, 7.8, 0xd8d8d0, [vx, 2.85, vz - 1]);
-    for (let i = 0; i < 5; i++) k.box(0.03, 0.6, 1.0, 0x1a2a3a, [vx - 1.21, 2.2, vz - 4 + i * 1.5]);
-    k.box(2.2, 0.8, 0.05, 0x1a2a3a, [vx, 2.15, vz + 3.02]);
-    k.box(0.05, 2.0, 0.9, 0x2a2a2e, [vx - 1.21, 1.3, vz + 1.6]);
-    for (const [ox, oz] of [[-1.1, 2.2], [1.1, 2.2], [-1.1, -3.6], [1.1, -3.6]]) k.cyl(0.45, 0.45, 0.3, 14, 0x1a1a1a, [vx + ox, 0.45, vz + oz], [0, 0, Math.PI / 2]);
-    // security cars and a fence, floodlights
-    for (const [x, z] of [[9, -2], [-8, 4]]) { k.box(1.9, 0.8, 4.6, 0xe8e8e0, [x, 0.7, z]); k.box(1.7, 0.55, 2.4, 0x1a2a3a, [x, 1.35, z - 0.2]); k.box(0.4, 0.1, 0.2, 0xc02020, [x, 1.66, z - 0.2]); }
-    for (let i = 0; i < 16; i++) k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, -12 + i * 2.6]);
-    floodTower(k, -14, -8, 0.9, 12); floodTower(k, 14, 6, -2.3, 12);
-    // the rest of the industrial area: the building's roof plant and wings, the headquarters block across the
-    // road, a car park of press and staff cars, street lamps, the fence with its gate, palms and scrub beyond
-    k.box(62, 0.6, 17, 0xa8a498, [0, 14.3, -22]); for (let i = 0; i < 6; i++) k.box(4, 2.2, 3, 0x9a968c, [-24 + i * 9.5, 15.6, -24]); k.box(24, 9, 14, 0xc0bcb0, [-42, 4.5, -24]); k.box(24, 9, 14, 0xc0bcb0, [42, 4.5, -24]);
-    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) k.box(1.6, 1.2, 0.05, (i + j) % 4 === 0 ? 0xf0e0a8 : 0x2a3038, [sx * (32.5 + i * 3.4), 2.6 + j * 3.4, -16.97]);
-    k.box(70, 10, 14, 0xb8b4a8, [10, 5, 74]); for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) k.box(1.8, 1.3, 0.05, (i * 3 + j) % 5 === 0 ? 0xf0e0a8 : 0x2a3038, [-22 + i * 3.4, 3 + j * 3.6, 66.97]);
-    for (let i = 0; i < 28; i++) { const x = 24 + (i % 7) * 3.0, z = -6 + Math.floor(i / 7) * 7; const col = [0x7a2a2a, 0x2a4a6a, 0xd8d4c4, 0x3a5a4a, 0x1a1a1e, 0x8ab0c0, 0xc8a848][i % 7]; k.box(1.8, 0.7, 4.3, col, [x, 0.6, z]); k.box(1.6, 0.5, 2.2, 0x1a2a3a, [x, 1.2, z - 0.2]); }
-    for (let i = 0; i < 10; i++) { const x = -30 + i * 10; if (Math.abs(x) < 8) continue; k.cyl(0.07, 0.1, 6, 6, 0x6a6e72, [x, 3, 34]); k.box(1.4, 0.08, 0.08, 0x6a6e72, [x, 6, 33.4]); k.box(0.5, 0.12, 0.3, 0xfff0c0, [x, 5.92, 32.9]); }
-    k.box(200, 0.06, 8, 0x3a3a3c, [0, 0.03, 40]); for (let i = 0; i < 24; i++) k.box(2.4, 0.07, 0.16, 0xd8d0a0, [-92 + i * 8, 0.04, 40]);
-    for (let i = 0; i < 50; i++) { const z = -12 + i * 2.6; if (i > 15) { k.cyl(0.04, 0.04, 1.8, 4, 0x7a7a7a, [-16, 0.9, z]); } } k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 1.75, 53]); k.box(0.03, 0.03, 130, 0x8a8a8a, [-16, 0.9, 53]);
-    g.add(capeDressing({ at: { x: 0, z: 10 }, r: 46, seaX: 3000, road: null, gear: false, seed: 22, keep: [{ x: 0, z: -24, r: 60 }, { x: 10, z: 74, r: 44 }, { x: 36, z: 6, r: 22 }] }));
-    g.add(k.mesh(FLAT));
-    // the crew walking out, carrying their portable air conditioners; workers and photographers either side
-    const box = () => { const b = new Kit(); b.box(0.28, 0.2, 0.14, 0xc8ccd0, [0, -0.1, 0]); b.box(0.06, 0.04, 0.02, 0x2a2a2a, [0, 0.02, 0]); return b.mesh(FLAT); };
-    this.walkers = ['armstrong', 'collins', 'aldrin'].map((m, i) => { const P = person(g, m, V(0, 0, -12.5 - i * 1.3), Math.PI); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); holdProp(P, box(), 'Right', [0, 0.1, 0.05]); P.look = V(2, 1.6, 0); return P; });
-    this.walkers.forEach((P, i) => { P.g.rotation.y = 0; P.g.position.set(-0.4 + i * 0.4, 0, -11.6 - i * 1.4); });
+    // the forecourt of the Manned Spacecraft Operations Building: all of it a Blender set with baked light
+    // (tools/blender/msob.py → js/era3/msob.js): the entrance and lobby, the transfer van, security cars, car park, road
+    // The set and everyone in it stand in `st`, moved so the walk passes close by the player's spot (x 5.5, z 1).
+    const g = new THREE.Group(), st = new THREE.Group(), N = noise2(41), OX = 2, OZ = 2;
+    st.position.set(OX, 0, OZ); g.add(st);
+    g.add(groundPlane({ size: 1200, seg: 60, h: () => -0.06, color: (x, z, c) => { const m = N(x / 6, z / 6); c.setRGB(0.2 + m * 0.06, 0.3 + m * 0.06, 0.16); } }));
+    st.add(msobSet());
+    g.add(capeDressing({ at: { x: 0, z: 10 }, r: 46, seaX: 3000, road: null, gear: false, seed: 22, keep: [{ x: 0, z: -24, r: 60 }, { x: 10, z: 74, r: 44 }, { x: 36, z: 6, r: 22 }, ...[-62, -46, -30, 44, 60, 76, 92].map((x) => ({ x, z: 39, r: 12 }))].map((c) => ({ x: c.x + OX, z: c.z + OZ, r: c.r })) }));
+    // the crew walking out, carrying their portable air conditioners; workers and photographers behind the ropes either side
+    this.walkers = ['armstrong', 'collins', 'aldrin'].map((m, i) => { const P = person(st, m, V(0, 0, -12.5 - i * 1.3), Math.PI); wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 }); holdProp(P, ventilator(), 'Left', [0, 0.1, 0.05]); P.look = V(5.5 - OX, 1.6, 1 - OZ); return P; });
+    this.walkers.forEach((P, i) => {
+      // out of the door, down the ramp, along the roped way, then across to the van's open door, up its step and inside
+      const pts = [V(-0.4 + i * 0.4, 0, -11.6 - i * 1.4), V(-0.1 + i * 0.15, 0, -10.4), V(0.25, 0, -6.6), V(-0.5, 0, MSOB.door.z), V(MSOB.door.x - 0.35, 0, MSOB.door.z), V(MSOB.inside.x, 0, MSOB.inside.z + i * 0.2)];
+      const len = [0]; for (let j = 1; j < pts.length; j++) len.push(len[j - 1] + pts[j].distanceTo(pts[j - 1]));
+      P.way = { pts, len }; P.k = 0;
+      P.g.rotation.set(0, 0, 0); P.g.position.copy(pts[0]).setY(MSOB.pathY(pts[0].x, pts[0].z));
+    });
+    const spots = [[-2.25, -10.4], [2.2, -10.2], [-2.15, -9.35], [2.15, -9.0], [-2.95, -9.9], [2.9, -9.6], [-3.6, -9.3], [2.2, -7.7], [-2.5, -8.75], [2.95, -8.3]];
     const seeds = [2231, 2232, 2233, 2234, 2235, 2236, 2237, 2238, 2239, 2240];
-    this.crowdV = seeds.map((sd, i) => { const side = i % 2 ? 1 : -1; const P = makeFolk({ kind: ['shirt', 'coverall', 'suit', 'shirt', 'jacket'][i % 5], coat: [0xf0f0ea, 0xe8e8e0, 0x4a4a52, 0xc8d8e8, 0x6a5a40][i % 5], hat: i % 3 === 0 ? 'hardhat' : 'none', tie: i % 4 === 1 ? 0x2a2a4a : undefined, seed: sd }); P.g.position.set(side * (2.4 + (i % 3) * 0.6) - (side > 0 ? 0 : 0), 0, -10 + Math.floor(i / 2) * 1.6); P.g.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; P.look = V(0, 1.6, -6); g.add(P.g); return P; });
-    this.flashes = [0, 1, 2, 3].map(() => { const f = glowSprite(0xffffff, 1.2, 0); g.add(f); return f; });
+    this.crowdV = seeds.map((sd, i) => { const side = i % 2 ? 1 : -1; const P = makeFolk({ kind: ['shirt', 'coverall', 'suit', 'shirt', 'jacket'][i % 5], coat: [0xf0f0ea, 0xe8e8e0, 0x4a4a52, 0xc8d8e8, 0x6a5a40][i % 5], hat: i % 3 === 0 ? 'hardhat' : 'none', tie: i % 4 === 1 ? 0x2a2a4a : undefined, seed: sd }); P.g.position.set(spots[i][0], 0, spots[i][1]); P.g.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); P.look = V(0, 1.6, -6); st.add(P.g); return P; });
+    this.flashes = [0, 1, 2, 3].map(() => { const f = glowSprite(0xffffff, 1.2, 0); st.add(f); return f; });
     this.people.push(...this.walkers, ...this.crowdV);
     this.addScene('van', { group: g, bounds: 0.6, place: { lat: 28.5, year: 1969, sunLon: 114 }, amb: 0.3, fogFar: 1500, mist: 0.1,
-      sky: () => { this.G.sky.set(SUN_AZ, -9); this.G.sky.setMoon(250, 30, 1, 0.12); this.key.position.set(-10, 12, -6); this.key.target.position.set(0, 0, -8); this.key.intensity = 1.3; this.key.color.setHex(0xfff0d0);
-        this.lamp.position.set(0, 3.0, -12.5); this.lamp.intensity = 4; this.lamp.distance = 14; this.lamp.color.setHex(0xfff0d0); this.lamp2.position.set(2, 3, -4); this.lamp2.intensity = 2; this.lamp2.distance = 12; this.lamp2.color.setHex(0xe8f0ff); },
+      sky: () => { this.G.sky.set(SUN_AZ, -9); this.G.sky.setMoon(250, 30, 1, 0.12); this.key.position.set(-10 + OX, 12, -6 + OZ); this.key.target.position.set(OX, 0, -8 + OZ); this.key.intensity = 1.3; this.key.color.setHex(0xfff0d0);
+        this.lamp.position.set(OX, 3.0, -12.5 + OZ); this.lamp.intensity = 4; this.lamp.distance = 14; this.lamp.color.setHex(0xfff0d0); this.lamp2.position.set(1.5 + OX, 2.6, -6.5 + OZ); this.lamp2.intensity = 2; this.lamp2.distance = 12; this.lamp2.color.setHex(0xfff0e0); },
       exit: () => { this.key.color.setHex(0xffffff); },
       update: (dt, t) => {
         const s = this.s;
         this.walkers.forEach((P, i) => {
           if (!s.walk) { P.pose = 'idle'; return; }
-          const path = [V(-0.4 + i * 0.4, 0, -11.6 - i * 1.4), V(0.5, 0, -3.6), V(2.2, 0, -4.9)];
-          P.k = Math.min(1, (P.k || 0) + dt * this.F / 11);
-          const kk = clamp01(P.k * 1.15 - i * 0.08), seg = kk < 0.75 ? 0 : 1, f = seg === 0 ? kk / 0.75 : (kk - 0.75) / 0.25;
-          const a = path[seg], b = path[seg + 1]; P.g.position.lerpVectors(a, b, f);
-          P.g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); P.pose = kk < 1 ? 'walk' : 'idle';
-          if (kk >= 1) P.g.visible = false;
-          if (kk > 0.4 && kk < 0.8) P.pose = 'wave';
+          const { pts, len } = P.way, total = len[len.length - 1];
+          P.k = Math.min(1, (P.k || 0) + dt * this.F / 13);
+          const kk = clamp01(P.k * 1.2 - i * 0.1), d = kk * total;
+          let j = 1; while (j < pts.length - 1 && len[j] < d) j++;
+          const a = pts[j - 1], b = pts[j]; P.g.position.lerpVectors(a, b, clamp01((d - len[j - 1]) / (len[j] - len[j - 1])));
+          P.g.position.y = MSOB.pathY(P.g.position.x, P.g.position.z);
+          const yaw = Math.atan2(b.x - a.x, b.z - a.z); let dy = yaw - P.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          P.g.rotation.set(0, P.g.rotation.y + dy * Math.min(1, dt * 6), 0);
+          P.pose = kk > 0.25 && kk < 0.5 ? 'wave' : kk < 1 ? 'walk' : 'idle';
+          if (kk >= 1) P.g.visible = false;                 // (inside the van, round the corner from its door)
         });
         this.crowdV.forEach((P, i) => { P.pose = s.walk ? (i % 3 === 0 ? 'cheer' : i % 3 === 1 ? 'wave' : 'hold') : 'idle'; P.look = this.walkers[0].g.position.clone().setY(1.6); });
         // flashbulbs popping now and then
@@ -352,9 +374,10 @@ export default class A11Morning extends Chapter3 {
   // ---------- 8. The white room ----------
   buildWhiteRoom() {
     // the shared white room (js/era3/whiteroom.js): Guenter Wendt, his technician, Neil; Buzz and Mike are already in
-    const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
+    const W = this.W = whiteRoom(this, { name: 'white', crew: ['armstrong'], aboard: [['aldrin', 0], ['collins', 2]], seats: [1], place: { lat: 28.6, year: 1969, sunLon: 114 }, sunAz: SUN_AZ, update: () => {
       const s = this.s;
-      this.wendt.pose = s.key === 1 ? 'hold' : 'talk'; if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
+      this.wendt.pose = s.key === 1 || s.ticket === 2 ? 'hold' : 'idle';   // (never 'talk' here: it spread both his arms out to the sides)
+      if (!W.st.board) this.neilW.pose = s.ticket === 1 ? 'hold' : 'idle';
       this.moonKey.visible = s.key > 0;
       if (s.key === 2 && this.moonKey.parent !== this.neilKeyHand) { dropProp(this.wendt); holdProp(this.neilW, this.moonKey, 'Left', [0, 0.05, 0.03]); this.neilKeyHand = this.moonKey.parent; }
       if (s.ticket === 1 && !this.ticket.visible) { this.ticket.visible = true; holdProp(this.neilW, this.ticket, 'Right', [0, 0.06, 0.03]); }
@@ -362,13 +385,13 @@ export default class A11Morning extends Chapter3 {
       W.st.board = s.inside ? 1 : 0; W.st.hatch = s.hatch ? 1 : 0;
     } });
     this.wendt = W.wendt; this.tech2 = W.tech; this.neilW = W.crew[0];
-    // the key to the Moon: a big foam key with a crescent Moon on its bow
-    const kk = new Kit(); kk.cyl(0.018, 0.018, 0.38, 8, 0xe8e4d8, [0, 0.19, 0]); kk.box(0.07, 0.03, 0.02, 0xe8e4d8, [0.035, 0.02, 0]); kk.box(0.05, 0.03, 0.02, 0xe8e4d8, [0.025, 0.07, 0]);
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), new THREE.MeshLambertMaterial({ color: 0xe8e4d8 })); bow.position.y = 0.45;
-    const key = this.moonKey = new THREE.Group(); key.add(kk.mesh(FLAT)); key.add(bow);
-    const cres = new THREE.Mesh(new THREE.CircleGeometry(0.05, 20, 0.6, 4.4), new THREE.MeshLambertMaterial({ color: 0xd8b040, side: THREE.DoubleSide })); cres.position.set(0, 0.45, 0.02); key.add(cres);
+    // the key to the Moon (a big foil-wrapped key, a crescent Moon for its bow) and the space taxi ticket: Blender props
+    const key = this.moonKey = new THREE.Group(); { const m = prop3('moonkey', { scale: 0.8 }); if (m) key.add(m); }
     holdProp(this.wendt, key, 'Right', [0, 0.05, 0.03]); key.visible = false;
-    this.ticket = picture(0.16, 0.08, (c, w, h) => { c.fillStyle = '#f0e8c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('SPACE TAXI', w / 2, h * 0.36); c.font = '13px sans-serif'; c.fillText('Good between', w / 2, h * 0.62); c.fillText('any two planets', w / 2, h * 0.84); }, { frame: 0xd8c890, px: 256 });
+    this.ticket = new THREE.Group(); { const m = prop3('taxi_ticket'); if (m) this.ticket.add(m);
+      const words = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.095), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 286, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#1c2c5c'; c.textAlign = 'center';
+        c.font = 'bold 74px Georgia, serif'; c.fillText('SPACE TAXI', w / 2, h * 0.38); c.font = 'italic 38px Georgia, serif'; c.fillText('Good between', w / 2, h * 0.64); c.fillText('any two planets', w / 2, h * 0.84); }) }));
+      words.position.set(-0.03, 0, 0.0032); this.ticket.add(words); }
     this.ticket.visible = false;
   }
 
@@ -446,13 +469,9 @@ export default class A11Morning extends Chapter3 {
     await D.say('ch22_10');
     this.guideTo(V(300, ARM_Y - 20, 120), 0, 0);
     await D.wait(fast ? 0.3 : 3);
-    // 7. Rice Stadium, 1962
-    s.film = 1;
-    await this.go(D, 'stadium', 0, 0.8, { x: 0, z: 0 });
-    s.guide = [-6, 4.5, -4]; s.kennedy = 1;
+    // 7. Kennedy's words from Rice Stadium, 1962, over the view from the top of the rocket: the crowds below (no cut away)
     await D.say('ch22_11');
-    s.kennedy = 0; s.applause = 1; await D.wait(fast ? 0.3 : 1.2); s.applause = 0;
-    s.film = 0;
+    await D.wait(fast ? 0.3 : 1.2);
     // 8. The white room
     s.key = 0; s.ticket = 0; s.inside = 0; s.hatch = 0; this.W.reset(); this.neilW.look = V(0.85, 1.7, 0.45);
     await this.go(D, 'white', yawTo(120), 0.8, { x: -1.25, z: -1.1 });
