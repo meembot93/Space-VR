@@ -359,7 +359,7 @@ export const LINES = {
   ch23_04: "...we ask God's blessing on the most hazardous and dangerous and greatest adventure on which man has ever embarked.",
   ch23_05: "Twelve, eleven, ten, nine, ignition sequence start.",
   ch23_06: "Six, five, four, three, two, one, zero. All engines running.",
-  ch23_07: "Liftoff! We have a liftoff! Liftoff on Apollo 11!",
+  ch23_07: "Liftoff! We have a liftoff, thirty-two minutes past the hour. Liftoff on Apollo 11!",
   ch23_08: "We're on the beach, five kilometers away. See the fire? But listen. Nothing yet. Sound is slower than light. Wait for it...",
   ch23_09: "There it is!",
   ch23_10: "Roll program.",
@@ -401,7 +401,7 @@ export const LINES = {
   ch26_13: "Thirty seconds.",
   ch26_14: "Contact light.",
   ch26_15: "Shutdown.",
-  ch26_16: "Houston, Tranquility Base here. The Eagle has landed.",
+  ch26_16: "Tranquility Base here. The Eagle has landed.",
   ch26_17: "Roger, Tranquility, we copy you on the ground. You got a bunch of guys about to turn blue. We're breathing again. Thanks a lot.",
   ch26_18: "We choose to go to the Moon. We choose to go to the Moon. We choose to go to the Moon in this decade and do the other things, not because they are easy, but because they are hard.",
   ch26_19: "He didn't live to see this day. But his promise was kept, with five months to spare.",
@@ -414,13 +414,14 @@ export const LINES = {
   ch27_06: "Look down. That's his footprint. And look up. That small blue ball is the Earth. Everyone you've ever known is up there.",
   ch27_07: "Beautiful view.",
   ch27_08: "Isn't that something?",
-  ch27_09: "Magnificent desolation.",
+  ch27_09: "Magnificent sight out here. Magnificent desolation.",
   ch27_10: "Buzz tries out different ways to move. A kangaroo hop. A loping run. Everything weighs one sixth of what it does at home.",
   ch27_11: "Hop with him! Hold the stick down for a long, slow Moon jump.",
   ch27_12: "They plant the flag. The ground is hard just under the dust, and the pole won't go in very far.",
   ch27_13: "Here men from the planet Earth first set foot upon the Moon, July 1969 A.D. We came in peace for all mankind.",
   ch27_14: "Then, a phone call. From the President of the United States.",
-  ch27_15: "Neil and Buzz, I am talking to you by telephone from the Oval Room at the White House. For one priceless moment in the whole history of man, all the people on this Earth are truly one.",
+  ch27_15: "Hello, Neil and Buzz. I'm talking to you by telephone from the Oval Room at the White House. For one priceless moment in the whole history of man, all the people on this Earth are truly one: one in their pride in what you have done, and one in our prayers that you will return safely to Earth.",
+  ch27_15b: "Thank you, Mr. President. It's a great honor and privilege for us to be here, representing not only the United States, but men of peace of all nations.",
   ch27_16: "They set up experiments. One listens for moonquakes. One catches tiny particles from the Sun. And this one is a mirror, so scientists can bounce lasers off it. They still do, today.",
   ch27_17: "Fire the laser from Earth, and count. The light goes all the way to the Moon and back in about two and a half seconds.",
   ch27_18: "Buzz leaves a little packet on the ground: a patch for the Apollo 1 crew, and medals honouring Yuri Gagarin and Vladimir Komarov. The rivals remembered each other.",
@@ -523,7 +524,7 @@ export const LINES = {
 
 // Lines spoken by someone other than Astra (a different voice in the recording)
 export const SPEAKERS = { ch7_09: 'Aristarchus', ch9_02: 'Tycho', ch11_07: 'Galileo', ch13_06: 'Goddard', ch14_07: 'Engineer',
-  ch15_03: 'Gazenko', ch15_05: 'Korolev', ch15_11: 'von Braun', ch16_03: 'Korolev', ch16_07: 'Gagarin', ch16_09: 'Korolev', ch16_10: 'Gagarin', ch16_14: 'Gagarin', ch16_21: 'Gagarin', ch16_24: 'von Braun', ch17_04: 'Shepard', ch17_08: 'Kennedy', ch17_11: 'Glenn', ch17_16: 'Carpenter', ch17_18: 'Glenn', ch17_21: 'Glenn', ch17_24: 'Kennedy', ch17_26: 'Kennedy', ch18_04: 'Tereshkova', ch18_06: 'Tereshkova', ch18_09: 'Korolev', ch18_12: 'Leonov', ch18_15: 'Leonov', ch19_01: 'Kennedy', ch19_07: 'Ed White', ch19_13: 'Stafford', ch19_17: 'Scott', ch20_10: 'Kennedy', ch20_14: 'Cronkite', ch21_05: 'Collins', ch21_09: 'Lovell', ch21_11: 'Borman', ch21_12: 'Anders', ch21_16: 'Anders', ch21_17: 'Borman', ch21_19: 'Lovell', ch21_20: 'Kennedy', ch22_02: 'Slayton', ch22_11: 'Kennedy', ch22_13: 'Wendt', ch22_14: 'Armstrong', ch23_02: 'von Braun', ch23_04: 'Kennedy', ch23_05: 'Jack King', ch23_06: 'Jack King', ch23_07: 'Jack King', ch23_10: 'Armstrong', ch24_02: 'Duke', ch24_05: 'Collins', ch25_03: 'Aldrin', ch25_07: 'Armstrong', ch25_09: 'Collins', ch26_03: 'Armstrong', ch26_04: 'Armstrong', ch26_06: 'Bales', ch26_07: 'Duke', ch26_11: 'Aldrin', ch26_12: 'Duke', ch26_13: 'Duke', ch26_14: 'Aldrin', ch26_15: 'Armstrong', ch26_16: 'Armstrong', ch26_17: 'Duke', ch26_18: 'Kennedy', ch27_03: 'Armstrong', ch27_04: 'Armstrong', ch27_05: 'Cronkite', ch27_07: 'Aldrin', ch27_08: 'Armstrong', ch27_09: 'Aldrin', ch27_13: 'Armstrong', ch27_15: 'Nixon', ch28_03: 'Aldrin', ch28_06: 'Collins', ch29_02: 'Collins', ch29_07: 'Nixon', ch30_03: 'Mattingly', ch30_07: 'Lovell', ch31_03: 'Swigert', ch31_04: 'Lovell', ch31_06: 'Kranz', ch31_08: 'Lovell', ch31_09: 'Liebergot', ch32_04: 'Kranz', ch32_08: 'Lovell', ch32_12: 'Haise', ch33_04: 'Smylie', ch33_07: 'Swigert', ch34_07: 'Aaron', ch34_08: 'Mattingly', ch34_11: 'Lovell', ch34_13: 'Kerwin', ch34_15: 'Swigert', ch35_02: 'Cernan', ch35_07: 'Slayton', ch35_09: 'Stafford', ch35_10: 'Leonov', ch35_15: 'Leonov', ch35_16: 'von Braun' };
+  ch15_03: 'Gazenko', ch15_05: 'Korolev', ch15_11: 'von Braun', ch16_03: 'Korolev', ch16_07: 'Gagarin', ch16_09: 'Korolev', ch16_10: 'Gagarin', ch16_14: 'Gagarin', ch16_21: 'Gagarin', ch16_24: 'von Braun', ch17_04: 'Shepard', ch17_08: 'Kennedy', ch17_11: 'Glenn', ch17_16: 'Carpenter', ch17_18: 'Glenn', ch17_21: 'Glenn', ch17_24: 'Kennedy', ch17_26: 'Kennedy', ch18_04: 'Tereshkova', ch18_06: 'Tereshkova', ch18_09: 'Korolev', ch18_12: 'Leonov', ch18_15: 'Leonov', ch19_01: 'Kennedy', ch19_07: 'Ed White', ch19_13: 'Stafford', ch19_17: 'Scott', ch20_10: 'Kennedy', ch20_14: 'Cronkite', ch21_05: 'Collins', ch21_09: 'Lovell', ch21_11: 'Borman', ch21_12: 'Anders', ch21_16: 'Anders', ch21_17: 'Borman', ch21_19: 'Lovell', ch21_20: 'Kennedy', ch22_02: 'Slayton', ch22_11: 'Kennedy', ch22_13: 'Wendt', ch22_14: 'Armstrong', ch23_02: 'von Braun', ch23_04: 'Kennedy', ch23_05: 'Jack King', ch23_06: 'Jack King', ch23_07: 'Jack King', ch23_10: 'Armstrong', ch24_02: 'Duke', ch24_05: 'Collins', ch25_03: 'Aldrin', ch25_07: 'Armstrong', ch25_09: 'Collins', ch26_03: 'Armstrong', ch26_04: 'Armstrong', ch26_06: 'Bales', ch26_07: 'Duke', ch26_11: 'Aldrin', ch26_12: 'Duke', ch26_13: 'Duke', ch26_14: 'Aldrin', ch26_15: 'Armstrong', ch26_16: 'Armstrong', ch26_17: 'Duke', ch26_18: 'Kennedy', ch27_03: 'Armstrong', ch27_04: 'Armstrong', ch27_05: 'Cronkite', ch27_07: 'Aldrin', ch27_08: 'Armstrong', ch27_09: 'Aldrin', ch27_13: 'Armstrong', ch27_15: 'Nixon', ch27_15b: 'Armstrong', ch28_03: 'Aldrin', ch28_06: 'Collins', ch29_02: 'Collins', ch29_07: 'Nixon', ch30_03: 'Mattingly', ch30_07: 'Lovell', ch31_03: 'Swigert', ch31_04: 'Lovell', ch31_06: 'Kranz', ch31_08: 'Lovell', ch31_09: 'Liebergot', ch32_04: 'Kranz', ch32_08: 'Lovell', ch32_12: 'Haise', ch33_04: 'Smylie', ch33_07: 'Swigert', ch34_07: 'Aaron', ch34_08: 'Mattingly', ch34_11: 'Lovell', ch34_13: 'Kerwin', ch34_15: 'Swigert', ch35_02: 'Cernan', ch35_07: 'Slayton', ch35_09: 'Stafford', ch35_10: 'Leonov', ch35_15: 'Leonov', ch35_16: 'von Braun' };
 
 // Era 3 lines spoken in another language (Astra gives the meaning right after)
 export const RUSSIAN = new Set(["ch16_10", "ch18_04", "ch35_09"]);
