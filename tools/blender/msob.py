@@ -10,7 +10,7 @@
 #   far       the rest of the building and its wings, headquarters across the road, parked cars, lamps, masts, fence
 #   vent      the portable ventilator an astronaut carries (lit in the game, not baked in place)
 #   fence_mesh  the fence's wire panels (plain quads, u/v in metres: the game gives them a see-through wire picture)
-#   python3 -I tools/blender/msob.py            writes models/sets/msob.glb (about 15 min)
+#   python3 -I tools/blender/msob.py            writes models/sets/msob.glb (about 15 min; OUT=path writes elsewhere)
 #   python3 -I tools/blender/msob.py preview [dir]   quick renders from the player's spot instead (no bake)
 #   SIZE=512 SAMPLES=8 ...                      a fast rough bake
 import math, os, random, sys
@@ -22,9 +22,9 @@ from setkit import Piece, M, MAT, srgb
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'models', 'sets', 'msob.glb')
+OUT = os.environ.get('OUT') or os.path.join(HERE, '..', '..', 'models', 'sets', 'msob.glb')
 PREVIEW = 'preview' in sys.argv
-SIZE = int(os.environ.get('SIZE', 2048)); SAMPLES = int(os.environ.get('SAMPLES', 48))
+SIZE = int(os.environ.get('SIZE', 2048)); SAMPLES = int(os.environ.get('SAMPLES', 24))
 K.reset()
 rnd = random.Random(1969)
 
