@@ -1,24 +1,28 @@
 // Era 3, Apollo 11 part 8 (n 29): Homecoming. 21-24 July 1969.
 //
 // 1. Behind the Moon one last time, the engine fires for home. "Time to open up the LRL doors, Charlie."
-// 2. Reentry: the window glows orange, then blazing white, then black.
+// 2. Reentry: from your couch the windows glow orange, then blazing white, then black; then the same fall seen from
+//    outside, the capsule heat shield first in its sheath of fire (the view built for Apollo 8: js/era3/cm.js).
 // 3. Three red-and-white parachutes bloom against the blue Pacific sky (the music starts and plays
-//    to the end). Splashdown, 24 July; Navy swimmers in the water.
+//    to the end). Splashdown, 24 July. Then the recovery: the flotation collar on, the swimmers' rafts, Helicopter 66
+//    hovering over them and the first of the crew going up in the rescue net (js/era3/recovery.js).
 // 4. On USS Hornet: the crew wave through the window of the sealed trailer; the President greets them.
 // 5. Huntsville, Alabama: the crowd lifts Wernher von Braun onto their shoulders.
 import * as THREE from 'three';
 import { streetFronts } from '../era3/outlook.js';
 import { grove } from '../trees.js';
 import { shipPiece } from '../era3/ships.js';
+import { seaKing, hoistLine, raft, afloat, rotorWash, RAFT } from '../era3/recovery.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, D2R, yawTo } from '../era3/base.js';
 import { person, sit, wear, Crowd } from '../era3/folk.js';
 import { loadAll, copy } from '../era3/craft.js';
 import { cabin, dressCabin } from '../era3/cabin.js';
-import { descentRig } from '../era3/cm.js';
+import { descentRig, fireball, windowFire } from '../era3/cm.js';
 import { envMap, flameMesh, cabinRumble, clank, beep, wave } from '../era3/fx.js';
 import { moonGround, spaceSun, sea, groundPlane } from '../era3/worlds.js';
-import { picture, quarantineTrailer } from '../era3/sets.js';
+import { picture } from '../era3/sets.js';
+import { quarantineTrailer } from '../era3/mqf.js';
 import { glowSprite, glowPoints, rumble, whoosh } from '../wow/fx.js';
 import { canvasTex, damp, lerp } from '../util.js';
 import { rng } from '../shapes.js';
@@ -28,7 +32,7 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
-const _a = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c1 = new THREE.Color(), _c2 = new THREE.Color();
 
 // the Moon's far side from orbit, dark (as in parts 4 and 7)
 function orbitGround(seed, R = 3000, H = 190) {
@@ -66,8 +70,8 @@ export default class A11Home extends Chapter3 {
     super(G, 29);
     G.renderer.localClippingEnabled = true;
     this.start = { pos: V(0, 0, 0), yaw: 0 };
-    Object.assign(this.s, { tei: 0, heat: 0, chutes: 0, splash: 0, lift: 0 });
-    this.buildTEI(); this.buildReentry(); this.buildSea(); this.buildHornet(); this.buildHuntsville();
+    Object.assign(this.s, { tei: 0, heat: 0, chutes: 0, splash: 0, lift: 0, rec: 0 });
+    this.buildTEI(); this.buildReentry(); this.buildFireball(); this.buildSea(); this.buildHornet(); this.buildHuntsville();
     Object.assign(G.narration.radio, { ch29_02: 'nasa', ch29_07: 'tv' });
   }
 
@@ -100,65 +104,96 @@ export default class A11Home extends Chapter3 {
     this.mikeR = C.seat(person(C.group, 'collins', C.crew[1].pos.clone(), Math.PI), 1);
     for (const P of [this.neilR, this.mikeR]) wear(P, copy(M.helmet_apollo), { lift: -0.05, size: 1 });
     this.people.push(this.neilR, this.mikeR);
-    // the fire outside every window: a glow filling the glass
-    this.fire = C.windows.map((w) => { const s = glowSprite(0xff8030, 0.9, 0); s.position.copy(w.local).multiplyScalar(1.05).add(EYE); C.group.add(s); return s; });
+    // the fire outside every window: plasma streaming past the glass (js/era3/cm.js)
+    const WF = this.winFire = windowFire(); g.add(WF.mesh);
     this.addScene('reentry', { group: g, bounds: 0.2, indoors: true, airless: true, amb: 0, fogFar: 9000,
       enter: () => { C.lights(true, 0.6); this.G.sky.set(200, -70); },
       update: (dt, t) => {
         const s = this.s;
-        this.hK = s.heat ? (this.hK || 0) + dt * this.F / 14 : 0;
-        const k = this.hK, glow = k < 0.15 ? k / 0.15 : k < 0.8 ? 1 : Math.max(0, 1 - (k - 0.8) / 0.15);
-        const col = new THREE.Color(0xff6a20).lerp(new THREE.Color(0xfff4e0), clamp01((k - 0.25) / 0.3) * (k < 0.7 ? 1 : 0.4));
-        this.fire.forEach((f, i) => { f.material.color.copy(col); f.material.opacity = glow * (0.8 + 0.2 * Math.sin(t * 23 + i)); f.scale.setScalar(0.9 + glow * 0.5); });
-        this.lamp.position.set(0, 2.2, -1.0); this.lamp.color.copy(col); this.lamp.intensity = glow * 3.5; this.lamp.distance = 4;
+        // ten seconds: orange by 1.5 s, blazing white from 3 to 5.5 s, dying away to black from 8 s (the narration's own pace)
+        this.hK = s.heat ? (this.hK || 0) + dt * this.F / 10 : 0;
+        const k = this.hK, glow = k < 0.15 ? k / 0.15 : k < 0.8 ? 1 : Math.max(0, 1 - (k - 0.8) / 0.15), white = ease((k - 0.3) / 0.25) * (1 - 0.7 * ease((k - 0.7) / 0.2));
+        const col = _c1.setHex(0xff6a20).lerp(_c2.setHex(0xfff4e0), white);
+        WF.set(t, s.heat ? glow : 0, white);
+        this.lamp.position.set(0, 2.2, -1.0); this.lamp.color.copy(col); this.lamp.intensity = glow * (3.5 + 2.5 * white); this.lamp.distance = 4;
         if (s.heat && glow > 0.3) C.group.position.set((Math.random() - 0.5) * 0.006 * glow, (Math.random() - 0.5) * 0.006 * glow, 0); else C.group.position.set(0, 0, 0);
         if (s.heat && (this.rT = (this.rT || 0) - dt) <= 0) { this.rT = 3; cabinRumble(this.G, 4, 0.18 * glow + 0.02); }
       },
       exit: () => { this.lamp.color.setHex(0xffe8c8); } });
   }
 
-  // ---------- 3. Parachutes and splashdown ----------
+  // ---------- 2b. The same fall from outside (the Apollo 8 view, js/era3/cm.js) ----------
+  buildFireball() {
+    const F = this.FB = fireball(this.G);
+    this.addScene('fireball', { group: F.group, bounds: 0.4, space: F.space, amb: 0, fogFar: 9000, update: (dt, t) => F.update(dt, t, this) });
+  }
+
+  // ---------- 3. Parachutes, splashdown, and the recovery ----------
   buildSea() {
     const g = new THREE.Group();
     const S = this.seaM = sea({ size: 6000, col: 0x1a4a7a, sky: 0x8ab8e8, sun: V(0.4, 0.7, -0.4) }); S.position.y = -0.3; g.add(S);
-    // the capsule under its three parachutes (js/era3/cm.js)
-    const rig = this.rig = descentRig(), cm = this.cmS = rig.group; g.add(cm); this.cmClip = () => {}; this.chutes = [];
-    // the splash, and the swimmers' raft beside the floating capsule
+    // the capsule under its three parachutes (js/era3/cm.js); afloat, its hatch is turned toward you
+    const rig = this.rig = descentRig({ wind: 0 }), cm = this.cmS = rig.group; g.add(cm);   // (wind 0: the parachutes are carried off behind it, away from you)
+    const YAW = -2.62, CX = -3, CZ = -16, hx = -Math.sin(YAW), hz = -Math.cos(YAW);      // (hx, hz): the way the hatch faces
     this.splash = glowSprite(0xffffff, 14, 0); g.add(this.splash);
-    const rk = new Kit(); rk.cyl(1.6, 1.6, 0.35, 20, 0xd8a020, [0, 0, 0]); rk.cyl(1.2, 1.2, 0.36, 20, 0x8a6a1a, [0, 0.01, 0]);
-    this.raft = rk.mesh(FLAT); g.add(this.raft);
-    this.swim = ['frogman', 'frogman', 'frogman'].map((w, i) => { const P = person(g, w, V(0, -99, 0), 0); return P; });
-    this.people.push(...this.swim);
-    this.heli = new THREE.Group(); const hk = new Kit(); hk.ball(1.4, 1, 0x3a4a5a, [0, 0, 0], 0, [1.6, 1, 1]); hk.cyl(0.25, 0.15, 5, 6, 0x3a4a5a, [0, 0.2, 4], [Math.PI / 2, 0, 0]); hk.box(9, 0.06, 0.4, 0x222222, [0, 1.6, 0]); hk.box(0.4, 0.06, 9, 0x222222, [0, 1.6, 0]);
-    { const sk = shipPiece('sea_king', { y: -2.4 }); this.heli.add(sk || hk.mesh(FLAT)); } g.add(this.heli);
+    // ---- the recovery (js/era3/recovery.js): Helicopter 66 with its hoist and rescue net, the downwash, two rafts
+    const H = this.heli = seaKing(); g.add(H.group);
+    const W = this.hoist = hoistLine(H); g.add(W.group); W.group.visible = false;
+    const wash = this.wash = rotorWash(S); g.add(wash.group);
+    const r1 = this.raft1 = raft(), r2 = this.raft2 = raft(); g.add(r1, r2); r1.visible = r2.visible = false;
+    const R1 = { x: CX + hx * 3.42, z: CZ + hz * 3.42, yaw: Math.atan2(hz, -hx) }, R2 = { x: CX + 6.3, z: CZ - 1.4, yaw: 0.5 };
+    const PICK = this.pick = V(R1.x + hx * 1.75, 0, R1.z + hz * 1.75);                 // where the net comes down, beside the crew's raft
+    const HYAW = -1.92, HOVER = 10.6;                                                   // the helicopter's heading in the hover (its open door toward you), its wheels' height
+    const hov = V(1.66, 0, -0.12).applyAxisAngle(V(0, 1, 0), HYAW), HP = V(PICK.x - hov.x, HOVER, PICK.z - hov.z);
+    // the swimmers: one sitting on the collar by the hatch, one in each raft (each his own build and suit shade)
+    const seatOn = (P, h) => { sit(P); P.seatH = h; return P; };
+    this.swim = [seatOn(person(rig.cm, 'frogman', V(1.64, 0.44, -1.38), 2.27), 0.5), seatOn(person(r1, 'frogman', V(0.6, RAFT.floor, -1.05), -Math.PI / 2), RAFT.tube - RAFT.floor),
+      seatOn(person(r2, 'frogman', V(0.6, RAFT.floor, 0.35), -Math.PI / 2), RAFT.tube - RAFT.floor)];
+    // the crew, in their grey-green isolation garments, hoods up: two waiting on the raft's thwart, the first going up in the net
+    this.crewS = [seatOn(person(W.net, 'armstrong_casual', V(-0.14, 0.03, 0), Math.PI / 2), 0.36), seatOn(person(r1, 'aldrin_casual', V(-0.3, RAFT.floor, 0.05), Math.PI), 0.46), seatOn(person(r1, 'collins_casual', V(0.28, RAFT.floor, 0.05), Math.PI), 0.46)];
+    this.people.push(...this.swim, ...this.crewS);
+    for (const P of [...this.swim, ...this.crewS]) P.g.visible = false;
     this.addScene('sea', { group: g, bounds: 0.6, place: { lat: 13.3, year: 1969, sunLon: 121 }, amb: 0.5, fogFar: 4000, mist: 0.05,
       height: () => 0.6,
       sky: () => { this.G.sky.set(80, 42); this.key.position.set(40, 70, -30); this.key.target.position.set(0, 0, -30); this.key.intensity = 2.6; },
       update: (dt, t) => {
-        const s = this.s;
-        this.seaM.userData.update?.(t);
-        // descending: from 70 m up, ahead of you, to the water
+        const s = this.s, sea_ = S.userData;
+        sea_.update?.(t);
+        // descending: from 58 m up, far ahead of you, down a long slant to the water (so the whole fall is in view)
         this.dK = s.chutes ? clamp01((this.dK || 0) + dt * this.F / 26) : 0;
-        const y = lerp(58, 0.2, this.dK), base = V(lerp(-13, -3, this.dK), y, lerp(-64, -16, this.dK));   // (down a long slant from far ahead, so the whole fall is in view)
-        if (this.dK < 1) { cm.position.copy(base); cm.rotation.set(0, 0, 0); }
-        else { cm.position.set(base.x, -0.6 + Math.sin(t * 0.9) * 0.2, base.z); cm.rotation.set(Math.sin(t * 0.7) * 0.06, 0.4, Math.cos(t * 0.8) * 0.06); }
-        rig.set(t, dt, { drogue: s.chutes ? 1 : 0, mains: s.chutes ? clamp01((this.dK - 0.08) * 3) : 0, down: this.dK >= 1 ? (this.spT || 0.01) : 0 });
-        this.chutes.forEach((c, i) => {
-          const open = s.chutes ? clamp01((this.dK - i * 0.02) * 12) : 0;
-          c.visible = open > 0 && this.dK < 1.0;
-          c.position.copy(cm.position).add(c.userData.off.clone().multiplyScalar(lerp(0.6, 1, open))).add(V(Math.sin(t * 0.6 + i) * 0.4, 0, Math.cos(t * 0.5 + i) * 0.4));
-          c.scale.set(lerp(0.2, 1, ease(open)), lerp(1.4, 1, ease(open)), lerp(0.2, 1, ease(open)));
-          c.lookAt(cm.position.clone().add(V(0, -40, 0))); c.rotateX(-Math.PI / 2);
-        });
-        if (this.dK >= 1 && !this.splashed) { this.splashed = true; this.spT = 0; wave(this.G, cm.position, 0.5); }
-        if (this.spT != null) { this.spT += dt; this.splash.position.copy(cm.position).add(V(0, 1.5, 0)); this.splash.material.opacity = Math.max(0, 0.9 - this.spT * 0.5); this.splash.scale.setScalar(10 + this.spT * 6); }
-        // the swimmers and the raft, once it's down
-        const down = this.dK >= 1;
-        this.raft.visible = down; this.raft.position.set(cm.position.x + 3.6, -0.2 + Math.sin(t * 1.1) * 0.15, cm.position.z + 1.5);
-        // three different swimmers: each his own build and suit shade, and his own job
+        const down = this.dK >= 1, bx = lerp(-13, CX, this.dK), bz = lerp(-64, CZ, this.dK);
+        if (!down) { cm.position.set(bx, lerp(58, 0.2, this.dK), bz); cm.rotation.set(0, YAW, 0); }
+        else afloat(cm, S, CX, CZ, { yaw: YAW, sink: 0.32, len: 3.4, wid: 3.4, k: 0.55 });            // afloat: it rides the swell
+        if (down && !this.splashed) { this.splashed = true; this.spT = 0; wave(this.G, cm.position, 0.5); sea_.splash?.(CX, CZ, 1.25); }
+        if (this.spT != null) this.spT += dt;
+        const spT = this.spT || 0, rec = !!s.rec && down;
+        if (rec) this.recT = (this.recT || 0) + dt; else this.recT = 0;
+        rig.set(t, dt, { drogue: s.chutes ? 1 : 0, mains: s.chutes ? clamp01((this.dK - 0.08) * 3) : 0, down: down ? (rec ? 20 : spT || 0.01) : 0 });
+        rig.collar(rec);
+        this.splash.position.copy(cm.position).add(_a.set(0, 1.5, 0)); this.splash.material.opacity = down ? Math.max(0, 0.7 - spT * 0.6) : 0; this.splash.scale.setScalar(8 + spT * 6);
+        // foam round the capsule, and its green dye marker spreading down the swell
+        sea_.wake?.(CX, CZ, down ? (rec ? 3.9 : 3.0) : 0, 0.75); sea_.dye?.(CX - 3.5, CZ - 5, down ? Math.min(11, 3 + (rec ? 30 : spT) * 0.5) : 0, 0.7 * clamp01(spT / 5));
+        // the swimmers and the crew, each his own build and suit shade; the rafts on the swell
         this.swim.forEach((P, i) => { if (!P.own && P.rig) { P.own = true; P.g.scale.multiplyScalar([1, 0.94, 1.05][i]); const tint = new THREE.Color([0xffffff, 0xffd2b0, 0xb8c8e8][i]); P.g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(tint); } }); } });
-        this.swim.forEach((P, i) => { P.g.visible = down; P.g.position.set(cm.position.x + 2.6 + i * 0.8, -1.1 + Math.sin(t * 1.2 + i) * 0.1, cm.position.z + 2.4 - i * 0.6); P.g.rotation.y = [-1.2, 0.2, -2.3][i]; P.pose = ['work', 'wave', 'hold'][i]; });
-        this.heli.position.set(cm.position.x + 30 - (t % 40) * 0.3, 28, cm.position.z - 20); this.heli.rotation.y = 1.2;
+        this.crewS.forEach((P) => { if (!P.own && P.rig) { P.own = true; const tint = new THREE.Color(0x8f9a86); P.g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(tint); } }); } });
+        r1.visible = r2.visible = W.group.visible = rec; for (const P of [...this.swim, ...this.crewS]) P.g.visible = rec;
+        if (rec) {
+          afloat(r1, S, R1.x, R1.z, { yaw: R1.yaw, sink: 0, len: 3.0, wid: 1.5 }); afloat(r2, S, R2.x, R2.z, { yaw: R2.yaw, sink: 0, len: 3.0, wid: 1.5 });
+          const [fa, fb, fc] = this.swim; fa.pose = 'wave'; fb.pose = 'idle'; fc.pose = 'idle';
+          W.floor(_b); _b.y += 1.2; for (const P of [fa, fb, fc, this.crewS[1], this.crewS[2]]) P.look = _b;
+        }
+        // Helicopter 66: standing off in a wide circle while the capsule comes down, then in the hover over the raft
+        const T = this.recT;
+        if (!rec) { const a = t * 0.11 + 0.6; H.group.position.set(CX + 10 + Math.cos(a) * 85, 34 + Math.sin(t * 0.3) * 1.5, CZ - 70 + Math.sin(a) * 34); H.group.rotation.set(0.06, -a, -0.1, 'YXZ'); wash.set(t, dt, 0, 0, 0); }
+        else {
+          H.group.position.set(HP.x + Math.sin(t * 0.43) * 0.25, HP.y + Math.sin(t * 0.6) * 0.18, HP.z + Math.cos(t * 0.37) * 0.22);
+          H.group.rotation.set(Math.sin(t * 0.5) * 0.012 - 0.02, HYAW + Math.sin(t * 0.31) * 0.03, Math.sin(t * 0.41) * 0.015, 'YXZ');
+          wash.set(t, dt, HP.x, HP.z, 0.8, 12);
+          // the net: clear of the water with the first man aboard, then up to the door (about a metre a second)
+          const drop = lerp(HOVER + 2.56 - 1.96 - 1.1, 0.4, ease(clamp01((T - 2.5) / 11)));
+          W.set(t, drop, { yaw: -1.37, sway: 1 - 0.8 * ease(clamp01((T - 9) / 4)) });
+        }
+        H.set(t, dt, { rotor: 1 });
       } });
   }
 
@@ -174,7 +209,7 @@ export default class A11Home extends Chapter3 {
     const k = new Kit();
     { const isl = shipPiece('carrier_island', { x: 12.6, z: -26 });   // the island: bridges, funnel, tripod mast, the big 12 (Blender set)
       if (isl) g.add(isl); else { k.box(5, 12, 20, 0x7a8084, [13, 6, -26]); k.box(3, 4, 8, 0x7a8084, [13, 14, -26]); k.cyl(0.2, 0.2, 10, 6, 0x5a5e60, [13, 21, -26]); }
-      for (const [x, z, yaw] of [[-8.5, -44, 0.5], [-7.5, -62, 0.35], [5, 26, -2.6]]) { const h = shipPiece('sea_king', { x, z, yaw }); if (h) g.add(h); } }
+      for (const [x, z, yaw] of [[-8.5, -44, 0.5], [-7.5, -62, 0.35], [5, 26, -2.6]]) { const h = seaKing(); h.group.position.set(x, 0, z); h.group.rotation.y = yaw; g.add(h.group); } }   // Sea Kings spotted on deck, rotors stopped
     // a working flight deck: catwalks and whip aerials along the edges, arrestor wires, yellow deck tractors,
     // the crash crane, chocks and tie-down chains, fire carts, the deck-edge elevator, the bow's big 12
     for (const sx of [-1, 1]) { k.box(1.6, 0.1, 118, 0x4a4e52, [sx * 16.8, -0.9, -20]); for (let i = 0; i < 40; i++) { k.cyl(0.025, 0.025, 1.0, 4, 0x8a8e92, [sx * 17.55, -0.4, -78 + i * 3]); } k.box(0.04, 0.04, 118, 0x8a8e92, [sx * 17.55, 0.08, -20]); if (sx < 0) for (let i = 0; i < 9; i++) k.cyl(0.02, 0.04, 6.5, 4, 0x8a8e92, [sx * 17.2, 2.2, -70 + i * 12], [0, 0, sx * -0.5]); }
@@ -196,7 +231,7 @@ export default class A11Home extends Chapter3 {
     bunting.position.set(-4.6, 0.6, 0.35); g.add(bunting);
     // the Mobile Quarantine Facility: a silver trailer with a rounded back and a window in it
     // (hollow, so you can see the crew through the window: walls, roof and floor as separate panels)
-    // (the trailer itself is quarantineTrailer in js/era3/sets.js; the window's measures below match it)
+    // (the trailer itself is a Blender model: js/era3/mqf.js; the window's measures below match it)
     const W = 1.3, WZ0 = 1.8, WZ1 = 3.2, WY0 = 1.55, WY1 = 2.25;
     const mqf = quarantineTrailer({ env: envMap('day') }); mqf.position.set(0, 0, -9); g.add(mqf);
     const inside = new THREE.PointLight(0xfff0d8, 1.2, 4, 1.5); inside.position.set(0.3, 2.3, -6.5); g.add(inside);
@@ -206,9 +241,9 @@ export default class A11Home extends Chapter3 {
       for (const sx of [4.0]) { for (const z of [-7.6, -5.4, -3.2, -1.0]) { pk.cyl(0.025, 0.025, 0.95, 8, 0xc8a850, [sx, 0.475, z]); pk.cyl(0.13, 0.15, 0.03, 12, 0xc8a850, [sx, 0.015, z]); pk.ball(0.04, 1, 0xc8a850, [sx, 0.97, z]); } for (const z of [-6.5, -4.3, -2.1]) pk.tube([[sx, 0.9, z - 1.1], [sx, 0.72, z], [sx, 0.9, z + 1.1]], 0.018, 0x7a1a1a, 5); }
       g.add(pk.mesh(FLAT)); }
     // the crew at the window (in their flight suits), the President outside it
-    this.crewW = [['armstrong_casual', 2.5], ['aldrin_casual', 3.0], ['collins_casual', 2.0]].map(([w, z], i) => { const P = person(g, w, V(0.55 - i * 0.12, 0.24, -9 + z), Math.PI / 2); P.pose = 'wave'; return P; });
+    this.crewW = [['armstrong_casual', 2.5], ['aldrin_casual', 3.0], ['collins_casual', 2.0]].map(([w, z], i) => { const P = person(g, w, V(0.55 - i * 0.12, mqf.userData.floor ?? 0.28, -9 + z), Math.PI / 2); P.pose = i === 1 ? 'idle' : 'wave'; return P; });
     this.nixon = person(g, 'nixon', V(2.6, 0, -6.3), -Math.PI / 2 + 0.2); this.nixon.look = V(1.3, 1.9, -6.5);
-    this.navy = [['navy_officer', 3.8, -4.6, -1.2], ['sailor_us', 5.0, -8.0, -1.6], ['sailor_us', 5.6, -6.0, -1.4], ['sailor_us', 4.6, -11.0, -1.9], ['navy_officer', 3.4, -12.0, -2.2]].map(([w, x, z, yaw]) => person(g, w, V(x, 0, z), yaw));
+    this.navy = [['navy_officer', 4.6, -4.0, -1.2], ['sailor_us', 5.3, -5.4, -1.6], ['sailor_us', 6.4, -6.6, -1.4], ['sailor_us', 6.6, -11.4, -1.9], ['navy_officer', 5.6, -12.6, -2.2]].map(([w, x, z, yaw]) => person(g, w, V(x, 0, z), yaw));
     this.people.push(...this.crewW, this.nixon, ...this.navy);
     this.addScene('hornet', { group: g, bounds: 3, place: { lat: 13.3, year: 1969, sunLon: 121 }, amb: 0.5, fogFar: 4000, mist: 0.04,
       sky: () => { this.G.sky.set(100, 35); this.key.position.set(40, 70, -10); this.key.target.position.set(0, 0, -8); this.key.intensity = 2.6; },
@@ -276,7 +311,7 @@ export default class A11Home extends Chapter3 {
 
   async run(D) {
     const G = this.G, s = this.s, fast = this.fast;
-    Object.assign(s, { tei: 0, heat: 0, chutes: 0, lift: 0, nixon: 0 }); this.teiK = 0; this.hK = 0; this.dK = 0; this.splashed = false; this.spT = null;
+    Object.assign(s, { tei: 0, heat: 0, chutes: 0, lift: 0, nixon: 0, rec: 0 }); this.teiK = 0; this.hK = 0; this.dK = 0; this.splashed = false; this.spT = null; this.recT = 0;
     // 1. Behind the Moon, the burn for home
     await this.go(D, 'tei', 0, 0.1, { x: 0, z: 0 });
     s.guide = [-3, 2.6, -7];
@@ -285,12 +320,16 @@ export default class A11Home extends Chapter3 {
     s.tei = 0;
     await D.say('ch29_02');
     await D.say('ch29_03');
-    // 2. Reentry
+    // 2. Reentry: from your couch, the windows on fire...
     await this.go(D, 'reentry', 0, 0.8, { x: 0, z: 0 });
     s.guide = [0.3, 2.2, -0.9];
     s.heat = 1; whoosh(G, 10, 0.3);
     await D.say('ch29_04');
-    await D.until(() => this.hK >= 1 || fast, 10);
+    await D.until(() => this.hK >= 0.97 || fast, 6);
+    // ...then the same fall from outside: the capsule in its sheath of fire, high over the Pacific
+    await this.go(D, 'fireball', 0, 0.6, { x: 0, z: 0 });
+    s.heat = 0; s.guide = [-3, 2.2, -3]; whoosh(G, 8, 0.25); rumble(G, 8, 0.25);
+    await D.wait(fast ? 0.6 : 7);
     // 3. Parachutes (the music begins here, and plays to the end)
     await this.go(D, 'sea', yawTo(350), 0.8, { x: 0, z: 0 });
     s.guide = [-2, 3, -4];
@@ -299,10 +338,17 @@ export default class A11Home extends Chapter3 {
     await D.say('ch29_05');
     await D.until(() => this.dK >= 1 || fast, 20);
     s.guide = [2.5, 2.6, -5];
-    await D.wait(fast ? 0.5 : 3);
+    await D.wait(fast ? 0.5 : 5);
+    // the recovery, a little later and nearer: the collar on, the swimmers' rafts, Helicopter 66 lifting the first man out
+    await G.ui.fadeOut(0.8); D.check();
+    s.rec = 1; this.recT = 0; G.world.center = { x: 1.6, z: -6.4 }; G.events.emit('placePlayers', { x: 1.6, z: -6.4, yaw: yawTo(352) });
+    s.guide = [5.2, 2.2, -10.5]; rumble(G, 14, 0.12);
+    await G.ui.fadeIn(1.1); D.check();
+    this.guideTo(V(this.pick.x, 9, this.pick.z), 4, 8);
+    await D.until(() => this.recT > 15 || fast, 18);
     // 4. On Hornet
-    await this.go(D, 'hornet', yawTo(250), 0.8, { x: 6.5, z: -4.5 });
-    s.guide = [5.2, 2.4, -5.6];
+    await this.go(D, 'hornet', yawTo(232), 0.8, { x: 4.7, z: -9.3 });
+    s.guide = [2.0, 3.1, -9.6];
     await D.say('ch29_06');
     s.nixon = 1;
     await D.say('ch29_07');

@@ -316,6 +316,7 @@ export function groundPlane({ size = 3000, seg = 140, h = () => 0, color = (x, z
 //   S.userData.height(x, z)        the water's height (world y) at a world x, z right now: float things on it
 //   S.userData.splash(x, z, big)   a capsule hits the water: a column of spray, then a foam ring spreading out
 //   S.userData.wake(x, z, r)       a standing patch of foam (round a floating capsule, behind a ship); r = 0 clears
+//   S.userData.wash(x, z, r, k)    a hovering helicopter's downwash;  S.userData.dye(x, z, r, k): a capsule's green dye marker
 // (the disc of water is centred on S.position with radius size / 2, as before, so shores stay where they were)
 const SEA_WAVES = [   // direction x, z; wavelength; height; (speed follows from the wavelength, as in deep water)
   [0.86, 0.5, 46, 0.34], [0.5, 0.87, 29, 0.2], [0.98, -0.2, 17, 0.12], [0.26, 0.97, 9.5, 0.06],
@@ -326,7 +327,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
   const mat = new THREE.ShaderMaterial({
     uniforms: { t: { value: 0 }, col: { value: new THREE.Color(col) }, sky: { value: new THREE.Color(sky) }, sun: { value: sun.clone().normalize() },
       eye: { value: new THREE.Vector3() }, mid: { value: new THREE.Vector3() }, rad: { value: size / 2 }, W: { value: waves }, foamK: { value: foam },
-      ring: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, pat: { value: new THREE.Vector4(0, 0, 0, 0) } },
+      ring: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, pat: { value: new THREE.Vector4(0, 0, 0, 0) },
+      wash: { value: new THREE.Vector4(0, 0, 0, 0) }, dye: { value: new THREE.Vector4(0, 0, 0, 0) } },
     side: THREE.DoubleSide,
     vertexShader: `uniform float t; uniform vec3 eye, mid; uniform vec4 W[4]; varying vec3 vW; varying float vH, vFar;
       void main(){ vec2 p = eye.xz + position.xz; float d = length(position.xz); float k = 1.0 - smoothstep(120.0, 700.0, d);
@@ -334,7 +336,7 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
         for (int i = 0; i < 4; i++) { vec2 D = W[i].xy; float f = W[i].z, a = W[i].w * k, ph = f * dot(D, p) - sqrt(9.81 * f) * t;
           o.xz -= D * a * 0.75 * sin(ph); h += a * cos(ph); }
         o.y += h; vW = o; vH = h; vFar = d; gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.0); }`,
-    fragmentShader: `uniform float t, rad, foamK; uniform vec3 col, sky, sun, mid; uniform vec4 W[4], ring[2], pat; varying vec3 vW; varying float vH, vFar;
+    fragmentShader: `uniform float t, rad, foamK; uniform vec3 col, sky, sun, mid; uniform vec4 W[4], ring[2], pat, wash, dye; varying vec3 vW; varying float vH, vFar;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       float fbm(vec2 p){ return n2(p) * 0.55 + n2(p * 2.13 + 7.1) * 0.3 + n2(p * 4.7 + 3.3) * 0.15; }
@@ -356,6 +358,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
         vec3 deep = col * 0.55, lit = mix(col, vec3(0.16, 0.62, 0.58), 0.35);
         float day = clamp(sun.y * 3.0 + 0.25, 0.08, 1.0);
         vec3 c = mix(deep, lit, crest * 0.7 + 0.15 * max(dot(n, sun), 0.0)) * (0.55 + 0.45 * day);
+        // a capsule's dye marker: a ragged yellow-green stain drifting on the swell
+        if (dye.w > 0.0) { vec2 dq = p - dye.xy; float dd = length(dq * vec2(1.0, 1.7)) + (fbm(p * 0.35) - 0.5) * dye.z * 0.9; c = mix(c, vec3(0.42, 0.78, 0.2) * (0.55 + 0.45 * day), (1.0 - smoothstep(dye.z * 0.45, dye.z, dd)) * dye.w * (0.55 + 0.45 * fbm(p * 1.3))); }
         // the sky mirrored in it (brighter toward the horizon), and the Sun's glitter path
         vec3 r = reflect(-v, n); vec3 skyR = mix(sky, sky * 1.25 + 0.05, pow(1.0 - max(r.y, 0.0), 3.0));
         c = mix(c, skyR, clamp(fres, 0.0, 1.0) * 0.92);
@@ -371,6 +375,11 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
           float band = (1.0 - smoothstep(0.0, w, abs(d - R))) + (1.0 - smoothstep(R * 0.5, R * 0.95, d)) * 0.6;
           fo = max(fo, clamp(band * ring[i].w * (0.45 + 0.9 * fd), 0.0, 1.0)); }
         { float d = length(p - pat.xy); fo = max(fo, (1.0 - smoothstep(pat.z * 0.55, pat.z, d + (fn - 0.5) * pat.z * 0.5)) * pat.w * (0.4 + 0.8 * fd)); }
+        // under a hovering helicopter: the water beaten flat, ripples racing out from it, a ring of blown spray
+        if (wash.w > 0.0) { vec2 wq = p - wash.xy; float d = length(wq), R = wash.z; vec2 dir = wq / max(d, 0.01);
+          float rip = 0.5 + 0.5 * sin(d * 3.4 - t * 10.0 + n2(dir * 3.0 + 5.0) * 5.0), stk = n2(dir * 8.0 + vec2(d * 0.25 - t * 1.5, 0.0));
+          float band = smoothstep(R * 0.2, R * 0.6, d) * (1.0 - smoothstep(R * 0.75, R * 1.3, d));
+          fo = max(fo, clamp(band * wash.w * (0.05 + 0.5 * rip * stk * stk + 0.22 * fd * stk), 0.0, 0.8)); }
         c = mix(c, vec3(0.93, 0.96, 0.97) * (0.5 + 0.5 * day), fo);
         // haze: the far water melts into the sky at the horizon
         c = mix(c, sky, smoothstep(900.0, 3200.0, vFar) * 0.85);
@@ -413,6 +422,8 @@ export function sea({ size = 6000, col = 0x1a4a6a, sky = 0x9ac0e0, sun = new THR
     m.getWorldPosition(_wp); smat.uniforms.at.value.set(x, _wp.y, z); smat.uniforms.k.value = big; sprayT0 = tNow; spray.position.set(0, 0, 0); m.updateWorldMatrix(true, false);
   };
   m.userData.wake = (x, z, r = 3, k = 0.8) => { U.pat.value.set(x, z, r, r > 0 ? k : 0); };
+  m.userData.wash = (x, z, r = 14, k = 1) => { U.wash.value.set(x, z, r, r > 0 ? k : 0); };   // a helicopter's downwash on the water (r 0 clears)
+  m.userData.dye = (x, z, r = 6, k = 0.8) => { U.dye.value.set(x, z, r, r > 0 ? k : 0); };     // the capsule's green dye marker
   return m;
 }
 
