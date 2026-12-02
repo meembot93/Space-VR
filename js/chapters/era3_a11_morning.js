@@ -118,7 +118,7 @@ export default class A11Morning extends Chapter3 {
         this.hallLight.intensity = this.doorK * 9;
         this.lamp.intensity = s.wake ? 1.6 : 0.25;                       // the bedside lamp clicks on
         this.dekeQ.g.position.z = 2.7 - this.doorK * 0.85;
-        this.dekeQ.pose = s.door && !s.wake ? 'wave' : 'talk';
+        this.dekeQ.pose = s.door && !s.wake ? 'wave' : 'idle';
         this.neilQ.pose = 'idle';
         // Mike: asleep, then pushes the blanket down and sits up in bed, looking at Deke
         const P = this.mikeQ, B = P.rig?.bones;

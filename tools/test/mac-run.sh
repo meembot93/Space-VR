@@ -30,7 +30,7 @@ main() {
   local CHAPTERS="$*" JOBS=${JOBS:-4} EVERY=${SHOT_EVERY:-2500} TEST=${TEST:-kids-test.js}
   cd "$ROOT" || exit 1
   local OUT="$ROOT/_check/$LABEL"; mkdir -p "$OUT"
-  local ORIG STASHED= SWITCHED=
+  ORIG= STASHED= SWITCHED=   # (globals: the EXIT trap runs restore after main has returned)
   ORIG=$(git symbolic-ref -q --short HEAD || git rev-parse HEAD)
 
   restore() {

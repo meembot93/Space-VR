@@ -82,7 +82,8 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   // crew who boarded before you came up: already strapped into their couches (aboard: [[model, couch], ...])
   // (laid in exactly as a boarder ends up: on their back, hips on the couch, head toward the hatch wall, hands on the armrests)
   W.aboard = aboard.map(([m, i]) => { const P = person(g, m, V(0, 0, 0), 0); wear(P, copy(helmet), { lift: -0.05, size: 1 }); P.spot = C.crew[i]; return P; });
-  const layIn = (P) => { const fin = P.spot.pos.clone().add(V(0, 0.57, 0)); C.group.localToWorld(fin); g.worldToLocal(fin);
+  const layIn = (P) => { if (P._hip == null) { if (!P.rig) return; hipHeight(P); }   // (their hip height, measured once while still upright)
+    const fin = P.spot.pos.clone().add(V(0, 0.57, 0)); C.group.localToWorld(fin); g.worldToLocal(fin);
     P.pose = 'idle'; P.look = null; P.sitting = true; P.sitK = 1; P.seatH = 0.57; P.g.rotation.order = 'YXZ'; P.g.rotation.set(-Math.PI / 2, 0, 0); P.g.position.set(fin.x, fin.y, fin.z + 0.57);
     if (P.spot.rests && !P.ik) P.ik = { LeftHand: { to: P.spot.rests[0], k: 1, ease: 3 }, RightHand: { to: P.spot.rests[1], k: 1, ease: 3 } }; };
   ch.people.push(...W.aboard);
