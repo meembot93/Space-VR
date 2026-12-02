@@ -11,6 +11,8 @@ import { canvasTex, clamp } from '../util.js';
 import { FLAT } from '../kit.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { texGround } from '../surfaces.js';
+import { moonSurface } from './moonsurf.js';
+const OLD_MOON = new URLSearchParams(location.search).has('oldmoon');
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const _a = new THREE.Vector3();
@@ -220,7 +222,10 @@ export function moonMassif({ x = 0, z = 0, r = 240, h = 120, seed = 1, y = -3, m
 // A patch `size` m across: soft grey dust with small craters, rocks and boulders, footprints can
 // be pressed into it; it curves gently down at the edges so the horizon is close, like on the Moon.
 // opts: { size, seed, craters: [[x, z, r, depth]], flatten: [[x, z, r]] (keep flat, e.g. under the lander), boulders }
-export function moonGround({ size = 600, seg = 220, seed = 11, craters = [], flatten = [], boulders = [], rocks = 900, clear = [] } = {}) {
+export function moonGround(opts = {}) {
+  // (the ground you stand on or land on is js/era3/moonsurf.js; only the Moon seen from orbit, a patch of 2.5 km or more with no rocks, is drawn here)
+  const { size = 600, seg = 220, seed = 11, craters = [], flatten = [], boulders = [], rocks = 900, clear = [] } = opts;
+  if (!(rocks === 0 && size >= 2500) && !OLD_MOON) return moonSurface(opts);
   const N1 = noise2(seed), N2 = noise2(seed + 1), N3 = noise2(seed + 2), r = rng(seed);
   // (a patch this big with no rocks is the Moon seen from orbit: craters are kept shallow so the
   // horizon stays a clean curve, there are many more of them, and the ground wears the crater tile)
