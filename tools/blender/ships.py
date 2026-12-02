@@ -4,7 +4,7 @@
 #                   yards, the big white hull number 12, ladders, rails, life-raft canisters, floodlights
 #   deckhouse       a recovery ship's superstructure (ch15, USS Donner): two-storey house with portholes,
 #                   doors, the bridge with its windows and wings, a funnel, a mast, rails, life rings
-#   sea_king        the recovery helicopter (white top, grey belly, number 66), rotors spread
+#   sea_king        (superseded by tools/blender/recovery.py: no longer used by the game)
 #   python3 -I tools/blender/ships.py     (writes models/sets/ships.glb)
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
