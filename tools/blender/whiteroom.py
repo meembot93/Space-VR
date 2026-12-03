@@ -3,7 +3,8 @@
 #   room          the clean room itself: tiled floor, panelled walls, lit ceiling, duct, bench, lockers, tool board,
 #                 ventilator and hoses, handrails. Its south side is open to the spacecraft.
 #   apollo_bay    the Command Module's flank filling that side (white boost cover, leaning away as the cone narrows),
-#                 its hatch opening with a real rim, the boot curtains either side, the step and the grab bar
+#                 its hatch opening with a real rim, the boot curtains either side, the step, and the crew's grab bar
+#                 overhead (they take it in both hands and swing their legs in)
 #   gemini_bay    the same for Gemini: black shingled skin, two hatch openings side by side
 #   apollo_hatch / gemini_hatch   the doors, in their own frame (x across, y toward the nose, z outward; origin: centre)
 # The cabin behind the opening is the real one (tools/blender/cabins.py open -> cabins_open.glb), stood on its tail:
@@ -191,6 +192,66 @@ def hull_fn(c):
     return R, at, hole
 
 
+def hatch_trim(p, c, R, at, room_pt):
+    """each hatch opening: the tunnel through the hull's thickness, a raised rim outside with its bolts, the seal"""
+    for (ha, hz, w, h) in c['hatches']:
+        r0, k = R(hz); q = math.sqrt(1 + k * k); n = 56
+        def rim(i, grow, lift):
+            t = 2 * math.pi * i / n; cu, sv = math.cos(t), math.sin(t)
+            u = math.copysign(abs(cu) ** 0.5, cu); v = math.copysign(abs(sv) ** 0.5, sv)
+            return at(ha + math.degrees(u * w / 2 * grow / r0), hz + v * h / 2 * grow / q, lift)
+        for i in range(n):
+            j = i + 1
+            # the tunnel
+            p.gquad([rim(i, 1.0, -c['th'] - 0.02), rim(j, 1.0, -c['th'] - 0.02), rim(j, 1.0, 0.02), rim(i, 1.0, 0.02)], 'alu', rim(0, 0.0, 0))
+            # the rim's face
+            p.gquad([rim(i, 1.0, 0.02), rim(j, 1.0, 0.02), rim(j, 1.13, 0.02), rim(i, 1.13, 0.02)], 'alu', room_pt)
+            p.gquad([rim(i, 1.13, 0.02), rim(j, 1.13, 0.02), rim(j, 1.16, 0.0), rim(i, 1.16, 0.0)], 'alu', room_pt)
+            # the seal
+            p.gquad([rim(i, 0.985, 0.0), rim(j, 0.985, 0.0), rim(j, 1.0, 0.022), rim(i, 1.0, 0.022)], 'black', room_pt)
+            if i % 2 == 0:
+                b = Vector(G(*rim(i, 1.065, 0.02))); nrm = (Vector(G(*rim(i, 1.065, 0.05))) - b).normalized(); p.cyl(tuple(b), 0.011, 0.01, 'steel', segs=6, axis=tuple(nrm))
+
+
+# the Apollo crew's grab bar: over the hatch, above head height, out from the hull on two braced brackets
+# (js/era3/whiteroom.js BAR uses the same numbers: 0.5 above the opening's top, 0.45 out toward the room)
+BAR_UP, BAR_OUT, BAR_HALF = 0.5, 0.45, 0.4
+
+
+def hatch_step(p, c, R, at, gem):
+    """the step up to the sill with its hazard edge, and the grab bar over each hatch"""
+    for (ha, hz, w, h) in c['hatches']:
+        cx, cy, cz = at(ha, hz); r0, k = R(hz); q = math.sqrt(1 + k * k)
+        sill = at(ha, hz + h / 2 / q); top = at(ha, hz - h / 2 / q)
+        sw = w + 0.36
+        p.gbox((cx, 0.11, (1.05 + sill[2]) / 2 + 0.1), (sw, 0.22, sill[2] - 1.05 + 0.2), 'alu')
+        nst = 9
+        for i in range(nst): p.gbox((cx - sw / 2 + (i + 0.5) * sw / nst, 0.224, 1.1), (sw / nst + 0.002, 0.008, 0.1), 'black' if i % 2 else 'yellow')
+        for i in range(8): p.gbox((cx, 0.224, 1.22 + i * 0.07), (sw - 0.06, 0.006, 0.02), 'dark')
+        if gem:
+            bz = top[2] - 0.12; by = top[1] + 0.2
+            p.gtube([(cx - w / 2 + 0.06, by, bz + 0.16), (cx - w / 2 + 0.06, by, bz), (cx + w / 2 - 0.06, by, bz), (cx + w / 2 - 0.06, by, bz + 0.16)], 0.018, 'yellow', 8)
+            continue
+        p.gbox((cx, 0.36, sill[2] - 0.12), (sw - 0.2, 0.28, 0.3), 'alu'); p.gbox((cx, 0.504, sill[2] - 0.12), (sw - 0.24, 0.008, 0.26), 'dark')
+        by, bz = top[1] + BAR_UP, top[2] - BAR_OUT
+        # the bar itself: yellow steel tube with two black rubber grips where the hands go, end caps
+        p.gbar((cx - BAR_HALF - 0.06, by, bz), (cx + BAR_HALF + 0.06, by, bz), 0.019, 'yellow', 12)
+        for sx in (-1, 1):
+            p.gbar((cx + sx * 0.12, by, bz), (cx + sx * 0.34, by, bz), 0.024, 'black', 12)
+            p.gbar((cx + sx * (BAR_HALF + 0.06), by, bz), (cx + sx * (BAR_HALF + 0.075), by, bz), 0.026, 'steel', 12)
+            # each bracket: an arm straight back to the hull, a brace up to it, a bolted foot plate on the skin at each
+            for (dy, rr) in ((0.03, 0.016), (0.42, 0.013)):
+                zc = c['ty'] - (by + dy); rh, kh = R(zc); a = math.degrees(math.asin(max(-1, min(1, -sx * BAR_HALF / (rh + c['th'])))))
+                foot = at(a, zc, 0.0); out = at(a, zc, 0.02)
+                p.gbar((cx + sx * BAR_HALF, by, bz), out, rr, 'steel', 8)
+                fb = Vector(G(*foot)); nrm = (Vector(G(*out)) - fb).normalized()
+                p.cyl(tuple(fb), 0.045, 0.014, 'steel', segs=10, axis=tuple(nrm))
+                for j in range(4):
+                    u = nrm.orthogonal().normalized(); v = nrm.cross(u); o = fb + (u * math.cos(j * 1.5708 + 0.785) + v * math.sin(j * 1.5708 + 0.785)) * 0.032 + nrm * 0.014
+                    p.cyl(tuple(o), 0.007, 0.006, 'dark', segs=6, axis=tuple(nrm))
+            p.gbar((cx + sx * BAR_HALF, by - 0.03, bz), (cx + sx * BAR_HALF, by + 0.03, bz), 0.028, 'steel', 10)
+
+
 def bay(kind):
     c = CRAFT[kind]; p = P(kind + '_bay', kind + '_bay'); R, at, hole = hull_fn(c)
     A = c['sector']; gem = kind == 'gemini'
@@ -218,21 +279,7 @@ def bay(kind):
                 z0, z1 = c['z0'] - j * dz, c['z0'] - (j + 1) * dz
                 if hole(a, (z0 + z1) / 2, 1.2): continue
                 p.gquad([at(a - 0.5, z0, 0.004), at(a + 0.5, z0, 0.004), at(a + 0.5, z1, 0.004), at(a - 0.5, z1, 0.004)], 'seam', room_pt)
-    # each hatch opening: the tunnel through the hull's thickness, a raised rim outside with its bolts, the seal
-    for (ha, hz, w, h) in c['hatches']:
-        r0, k = R(hz); q = math.sqrt(1 + k * k); n = 56
-        def rim(i, grow, lift):
-            t = 2 * math.pi * i / n; cu, sv = math.cos(t), math.sin(t)
-            u = math.copysign(abs(cu) ** 0.5, cu); v = math.copysign(abs(sv) ** 0.5, sv)
-            return at(ha + math.degrees(u * w / 2 * grow / r0), hz + v * h / 2 * grow / q, lift)
-        for i in range(n):
-            j = i + 1
-            p.gquad([rim(i, 1.0, -c['th'] - 0.02), rim(j, 1.0, -c['th'] - 0.02), rim(j, 1.0, 0.02), rim(i, 1.0, 0.02)], 'alu', rim(0, 0.0, 0))          # the tunnel
-            p.gquad([rim(i, 1.0, 0.02), rim(j, 1.0, 0.02), rim(j, 1.13, 0.02), rim(i, 1.13, 0.02)], 'alu', room_pt)                                    # the rim's face
-            p.gquad([rim(i, 1.13, 0.02), rim(j, 1.13, 0.02), rim(j, 1.16, 0.0), rim(i, 1.16, 0.0)], 'alu', room_pt)
-            p.gquad([rim(i, 0.985, 0.0), rim(j, 0.985, 0.0), rim(j, 1.0, 0.022), rim(i, 1.0, 0.022)], 'black', room_pt)                                # the seal
-            if i % 2 == 0:
-                b = Vector(G(*rim(i, 1.065, 0.02))); nrm = (Vector(G(*rim(i, 1.065, 0.05))) - b).normalized(); p.cyl(tuple(b), 0.011, 0.01, 'steel', segs=6, axis=tuple(nrm))
+    hatch_trim(p, c, R, at, room_pt)
     # the boot: grey curtain walls from the room's south wall back past the hull, either side, pleated; and overhead
     for sx in (-1, 1):
         for i in range(12):
@@ -243,19 +290,7 @@ def bay(kind):
     p.gquad([(-1.3, 0, 3.38), (1.3, 0, 3.38), (1.3, 2.5, 3.38), (-1.3, 2.5, 3.38)], 'seam', room_pt)
     for x in (-0.9, -0.3, 0.3, 0.9): p.gbox((x, 1.25, 3.36), (0.06, 2.5, 0.05), 'steel')
     for y in (0.6, 1.5, 2.3): p.gbox((0, y, 3.365), (2.6, 0.05, 0.04), 'steel')
-    # the step up to the sill with its hazard edge, and the grab bar over each hatch
-    hy = [at(ha, hz - 0, 0)[1] for (ha, hz, w, h) in c['hatches']]
-    for (ha, hz, w, h) in c['hatches']:
-        cx, cy, cz = at(ha, hz); r0, k = R(hz); q = math.sqrt(1 + k * k)
-        sill = at(ha, hz + h / 2 / q); top = at(ha, hz - h / 2 / q)
-        sw = w + 0.36
-        p.gbox((cx, 0.11, (1.05 + sill[2]) / 2 + 0.1), (sw, 0.22, sill[2] - 1.05 + 0.2), 'alu')
-        nst = 9
-        for i in range(nst): p.gbox((cx - sw / 2 + (i + 0.5) * sw / nst, 0.224, 1.1), (sw / nst + 0.002, 0.008, 0.1), 'black' if i % 2 else 'yellow')
-        for i in range(8): p.gbox((cx, 0.224, 1.22 + i * 0.07), (sw - 0.06, 0.006, 0.02), 'dark')
-        if not gem: p.gbox((cx, 0.36, sill[2] - 0.12), (sw - 0.2, 0.28, 0.3), 'alu'); p.gbox((cx, 0.504, sill[2] - 0.12), (sw - 0.24, 0.008, 0.26), 'dark')
-        bz = top[2] - 0.12; by = top[1] + 0.2
-        p.gtube([(cx - w / 2 + 0.06, by, bz + 0.16), (cx - w / 2 + 0.06, by, bz), (cx + w / 2 - 0.06, by, bz), (cx + w / 2 - 0.06, by, bz + 0.16)], 0.018, 'yellow', 8)
+    hatch_step(p, c, R, at, gem)
     return p
 
 

@@ -7,6 +7,7 @@
 //    card is written or ticked (board.popup(G), then board.card(i) / board.tick(i)).
 //  - Mission Control in April 1970 (mcc13), the cold, dark lifeboat (coldCabin), the far side of the
 //    Moon from close by (orbitGround), the Command Module alone (cmOnly), parachutes (chute).
+import { cmSimulator } from './simulator.js';
 import * as THREE from 'three';
 import { ringsail, cmBase } from './cm.js';
 import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRack, waterCooler } from './dressing.js';
@@ -318,17 +319,8 @@ export function backRoom(ch, name, board, { amb = 0.03 } = {}) {
 export function simHall(ch, name, { year = 1970 } = {}) {
   const R = room(22, 16, 8, { floor: surfMat('lino', '#8a867a'), wall: surfMat('panelwood', '#c8c2b0'), ceil: surfMat('acoustic'), frame: 0x5a5a52 });
   const g = R.group, k = new Kit(), WH = 0xdcd8cc, GR = 0x8a8e8c;
-  // the platform and the simulator body
-  k.box(7, 1.2, 6, GR, [0, 0.6, -3.5]);
-  k.box(4.2, 3.4, 4.2, WH, [0, 2.9, -3.8]); k.box(4.3, 0.12, 4.3, 0x6a6e70, [0, 1.25, -3.8]); k.box(4.3, 0.12, 4.3, 0x6a6e70, [0, 4.6, -3.8]);
-  for (const [x, z, ry] of [[-1.1, -2.5, 0.2], [1.1, -2.5, -0.2], [0, -4.6, 0], [-1.6, -4.2, 0.9], [1.6, -4.2, -0.9]]) { k.box(1.0, 0.8, 1.2, WH, [x, 5.1, z], [0, ry, 0]); k.cyl(0.32, 0.45, 0.7, 12, 0x3a3a3c, [x, 5.65, z]); }
-  // panels and seams on the body, service doors, a red warning light on top
-  for (let i = -1; i <= 1; i++) k.box(0.03, 3.2, 0.02, 0xa8a49a, [i * 1.3, 2.9, -1.69]);
-  k.box(1.0, 1.9, 0.04, 0xc8c4b8, [1.3, 2.25, -1.68]); k.cyl(0.08, 0.08, 0.12, 10, 0xc82020, [1.8, 5.55, -2.4]);
-  // the hatch, open, with light inside; the white room walkway and the steps up to it
-  k.box(0.9, 0.9, 0.06, 0x2a2a2a, [-0.9, 2.5, -1.67]); k.box(1.6, 0.1, 1.6, GR, [-0.9, 1.85, -0.95]);
-  for (let i = 0; i < 6; i++) k.box(0.9, 0.06, 0.3, GR, [-0.9, 0.3 + i * 0.3, 0.4 - i * 0.26 + 0.9]);
-  for (const sx of [-1, 1]) { k.cyl(0.02, 0.02, 1.0, 6, 0xe8c830, [-0.9 + sx * 0.75, 2.4, -0.95]); k.cyl(0.02, 0.02, 2.6, 6, 0xe8c830, [-0.9 + sx * 0.48, 1.5, 1.0], [-0.85, 0, 0]); }
+  // the simulator itself: a Blender set with the real cabin inside its open hatch (js/era3/simulator.js)
+  const SIM = cmSimulator(g);
   // thick cable runs to the computers along the east wall
   k.box(0.3, 0.2, 9, 0x2a2a2a, [3.8, 0.1, 0]);
   for (let i = 0; i < 5; i++) { k.box(1.6, 2.2, 0.8, 0x7a8288, [10.2, 1.1, -6 + i * 2.2]); k.box(1.2, 0.5, 0.02, 0x1a1a1a, [9.39, 1.6, -6 + i * 2.2], [0, Math.PI / 2, 0]); }
@@ -353,15 +345,14 @@ export function simHall(ch, name, { year = 1970 } = {}) {
     for (const [x, z] of [[-6.5, 4.5], [-8, 5.6], [8.6, 3.4]]) { dk.box(0.8, 0.9, 0.5, 0xb02a20, [x, 0.55, z]); for (const o of [-0.3, 0.3]) dk.cyl(0.06, 0.06, 0.05, 8, 0x1a1a1a, [x + o, 0.06, z], [Math.PI / 2, 0, 0]); }
     g.add(dk.mesh(FLAT)); }
   const glowM = new THREE.MeshBasicMaterial({ color: 0xfff0d0 });
-  const inside = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), glowM); inside.position.set(-0.9, 2.5, -1.63); g.add(inside);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const s = picture(0.5, 0.36, (c, w, h) => drawData(c, w, h, 0, { title: ['SIM', 'CMP', 'EECOM', 'GNC'][i], seed: i * 3 + j }), { frame: 0x2a2a2a, px: 256, basic: true });
     s.position.set(6.93, 1.13, -4.82 + i * 2.4 + j * 0.62); s.rotation.y = -Math.PI / 2; s.rotation.x = 0; s.rotateX(-0.4); g.add(s); }
   const sign = picture(4.4, 0.5, (c, w, h) => { c.fillStyle = '#1a2a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f0e8'; c.font = `bold ${h * 0.5 | 0}px sans-serif`; c.textAlign = 'center'; c.fillText('COMMAND MODULE SIMULATOR', w / 2, h * 0.68); }, { frame: 0x1a1a1a, px: 1024 });
   sign.position.set(0, 6.6, -7.9); g.add(sign);
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.3), glowM); m.rotation.x = Math.PI / 2; m.position.set(-6 + i * 6, 7.95, -4 + j * 6); g.add(m); }
   ch.addScene(name, { group: g, bounds: 3, indoors: true, place: { lat: 29.6, year, sunLon: 15 }, amb: 0.04, fogFar: 300,
-    sky: () => { ch.G.sky.set(250, 30); ch.G.sky.hemi.intensity = 0.9; ch.lamp.position.set(0, 7, -1); ch.lamp.intensity = 6; ch.lamp.distance = 26; ch.lamp.color.setHex(0xf8f6ec); ch.lamp2.position.set(-0.9, 2.5, -1.2); ch.lamp2.intensity = 1.0; ch.lamp2.distance = 4; } });
-  return { g, hatch: V(-0.9, 1.9, -1.2), steps: V(-0.9, 0, 1.6) };
+    sky: () => { ch.G.sky.set(250, 30); ch.G.sky.hemi.intensity = 0.9; ch.lamp.position.set(0, 7, -1); ch.lamp.intensity = 6; ch.lamp.distance = 26; ch.lamp.color.setHex(0xf8f6ec); ch.lamp2.position.set(0.35, 4.3, -0.9); ch.lamp2.intensity = 1.6; ch.lamp2.distance = 5; } });
+  return { g, sim: SIM, hatch: SIM.STAND, steps: SIM.FOOT };
 }
 
 // The base for the five Apollo 13 parts: the problem board (and its pop-up) comes with every one

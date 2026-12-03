@@ -27,7 +27,8 @@ import { wallArt, hang, coatRack, filingCabinets, rackBank, extinguisher, waterC
 import { outlook } from '../era3/outlook.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3, yawTo, bearing, tvSet } from '../era3/base.js';
-import { person, makeFolk, sit } from '../era3/folk.js';
+import { person, makeFolk, sit, Crowd } from '../era3/folk.js';
+import { grandstand } from '../era3/grandstand.js';
 import { loadAll, copy, Rocket } from '../era3/craft.js';
 import { Puffs, envMap, clank } from '../era3/fx.js';
 import { groundPlane, sea } from '../era3/worlds.js';
@@ -417,14 +418,15 @@ export default class Saturn extends Chapter3 {
     // outside: the bleachers, the press, the countdown clock
     g.add(kscDressing({ pad: PAD39, you: { x: 0, z: -34 }, seed: 11, site: false }).group);
     const ok = new Kit();
-    for (let i = 0; i < 4; i++) ok.box(14, 0.4 + i * 0.4, 0.8, 0x8a8a84, [-14, 0.2 + i * 0.2, -12 - i * 0.8]);
+    // (real bleachers, a Blender set: seat boards and foot boards, rising AWAY from the pad; js/era3/grandstand.js)
+    const ST = grandstand({ roof: false }); ST.group.position.set(-14, 0, -15.6); g.add(ST.group);
     ok.box(4, 0.3, 0.3, 0x2a2a2a, [12, 6.2, -26]); for (const s of [-1, 1]) ok.box(0.3, 6, 0.3, 0x2a2a2a, [12 + s * 1.8, 3, -26]); ok.box(7, 2.4, 0.4, 0x1a1a1a, [12, 7.6, -26]);
     g.add(ok.mesh(FLAT));
     const clockTex = canvasTex(420, 140, (c, w, h) => drawClock(c, w, h, 0));
     const clock = quad(6.6, 2.2, new THREE.MeshBasicMaterial({ map: clockTex })); clock.position.set(12, 7.6, -25.78); g.add(clock); this.clockTex = clockTex;
-    this.reporters = [];
-    for (let i = 0; i < 7; i++) { const P = makeFolk({ kind: i % 3 === 2 ? 'dress' : i % 2 ? 'shirt' : 'suit', hat: i === 1 ? 'fedora' : 'none', coat: [0xe8e8e0, 0x4a4a52, 0x8a6a7a, 0xe0e4e8, 0x5a4a3a, 0x7a8aa0, 0xd8c8a8][i], seed: 780 + i }); P.g.position.set(-19 + i * 1.6, 0.4 + (i % 3) * 0.2, -12.4 - (i % 3) * 0.8); P.g.rotation.y = Math.PI; P.look = V(PAD39.x, 60, PAD39.z); g.add(P.g); this.reporters.push(P); }
-    this.people.push(...this.reporters);
+    // the press on the bleachers, seated: hips on the seat boards, feet on the foot boards
+    this.reporters = new Crowd(ST.spots({ seed: 780, fill: 0.7 }), { seed: 781, sit: true, near: 20, who: ['reporter', 'man_suit', 'woman_office', 'man_casual', 'woman_dress', 'eng_white_shirt'] }); ST.group.add(this.reporters.group);
+    this.reporters.look = V(PAD39.x - (-14), 60, PAD39.z - (-15.6));
     // Cronkite at the window, and his producer beside him
     this.cronkite = person(g, 'cronkite', V(0.5, 0, -1.0), Math.PI); this.cronkite.look = V(PAD39.x, 40, PAD39.z);
     this.producer = makeFolk({ kind: 'shirt', coat: 0xe0e4e8, tie: 0x5a2a2a, glasses: true, seed: 791 }); this.producer.g.position.set(1.55, 0, -1.05); this.producer.g.rotation.y = Math.PI; this.producer.look = V(PAD39.x, 40, PAD39.z); g.add(this.producer.g);
@@ -447,7 +449,7 @@ export default class Saturn extends Chapter3 {
         if ((this.tvAcc = (this.tvAcc || 0) + dt) > 0.1) { this.tvAcc = 0; this.clockN = s.count != null ? Math.max(0, s.count - (t - s.countT) * this.F) : 600; drawClock(this.clockTex.image.getContext('2d'), 420, 140, this.clockN); this.clockTex.needsUpdate = true; }
         const C = this.cronkite, P = this.producer;
         C.pose = s.shaking ? (s.shaking === 2 ? 'talk' : 'hold') : 'idle'; P.pose = s.shaking ? 'hold' : 'idle';
-        for (const R2 of this.reporters) R2.pose = this.a4.rising ? 'cheer' : 'idle';
+        this.reporters.update(t, dt, this.a4.rising ? 'cheer' : 'idle');
         if (s.shaking && (this.rattleT = (this.rattleT || 0) - dt) < 0) { this.rattleT = 0.12 + Math.random() * 0.2; clank(this.G, V(0.2, 1.6, -1.9), 0.05 + Math.random() * 0.05); }
       } });
   }
