@@ -38,7 +38,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quatern
 
 // Where the problem list's clipboard goes in each cabin (board.cueCard(C, scene, LM_CARD)): the way to look from your seat
 export const LM_CARD = { dir: [-0.46, -0.41, -0.79], size: 1.0 };
-export const CM_CARD = { dir: [0.03, 0.5, -0.86], size: 0.9 };
+export const CM_CARD = { dir: [0.03, 0.5, -0.86], size: 1.5 };
 
 // What each card says (short, so kids can read them)
 export const PROBLEMS = [

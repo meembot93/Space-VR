@@ -145,6 +145,8 @@ export default class A13Home extends Apollo13 {
     // Lovell at the left window and Haise at the right, each with his inside hand on his armrest; Swigert behind them
     this.lovA = C.stand(person(C.group, 'lovell', C.crew[0].pos.clone(), Math.PI), 0, { turn: 0.15 });
     this.haiA = C.stand(person(C.group, 'haise', C.crew[1].pos.clone(), Math.PI), 1, { turn: 0.25 });
+    // (Lovell a little aside, so his head never covers the window you aim through)
+    this.lovA.g.position.x -= 0.14; this.lovA.g.position.z += 0.1;
     this.swiA = person(C.group, 'swigert', V(0.15, 0.0, 0.35), Math.PI + 0.2);
     this.people.push(this.lovA, this.haiA, this.swiA);
     // the window you aim through, and its own right and up
@@ -461,7 +463,8 @@ export default class A13Home extends Apollo13 {
   call(n) {
     const G = this.G, id = n === 'ign' ? 'ch34_ign' : 'ch34_cd' + String(n).padStart(2, '0');
     const said = G.narration.blip?.(id, null);
-    if (!said) { beep(G, null, n === 0 || n === 'ign' ? 0.1 : 0.07, n === 0 ? 1320 : n === 'ign' ? 880 : n <= 3 ? 990 : 660, n === 0 ? 0.5 : 0.12); G.ui.subtitle((LINES[id] || String(n)).toUpperCase(), '', 'Swigert'); this.subT = G.t; }
+    if (!said) beep(G, null, n === 0 || n === 'ign' ? 0.1 : 0.07, n === 0 ? 1320 : n === 'ign' ? 880 : n <= 3 ? 990 : 660, n === 0 ? 0.5 : 0.12);
+    { G.ui.subtitle((LINES[id] || String(n)).toUpperCase(), '', 'Swigert'); this.subT = G.t; }
   }
 
   async run(D) {

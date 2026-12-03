@@ -80,9 +80,9 @@ export default class A13Problem extends Apollo13 {
         // the venting, out of the windows
         { const from = ventFrom, n = ventN, U = this.iceIn.userData;
           // (a thin, streaky cloud you can see the black sky through, not a white-out: s.vent is how hard it blows)
-          this.ventAcc = (this.ventAcc || 0) + dt * 26 * s.vent;
+          this.ventAcc = (this.ventAcc || 0) + dt * 16 * s.vent;
           while (this.ventAcc >= 1) { this.ventAcc -= 1; const sp = 2.5 + Math.random() * 3.5;
-            this.ventIn.emit(from.x, from.y, from.z, n.x * sp + (Math.random() - 0.5) * 1.6, n.y * sp + (Math.random() - 0.5) * 1.6, n.z * sp + (Math.random() - 0.5) * 1.6, 0.4, 1.3 + Math.random() * 2, 3.5 + Math.random() * 2, Math.random() < 0.4 ? 0xffffff : 0xdfeaf6, 0.36, 0.08, 0.5); }
+            this.ventIn.emit(from.x, from.y, from.z, n.x * sp + (Math.random() - 0.5) * 1.6, n.y * sp + (Math.random() - 0.5) * 1.6, n.z * sp + (Math.random() - 0.5) * 1.6, 0.4, 1.3 + Math.random() * 2, 3.5 + Math.random() * 2, Math.random() < 0.4 ? 0xffffff : 0xdfeaf6, 0.15, 0.08, 0.5); }
           this.ventIn.update(this.G, dt);
           this.iceIn.visible = !!s.vent;
           this.iceInP.forEach((q, i) => { q.k = (q.k + dt * 0.12 * q.sp) % 1; const d = q.k * 13, w = 0.3 + q.k * 2.6;
@@ -152,7 +152,7 @@ export default class A13Problem extends Apollo13 {
     this.vent = new Puffs(900, { floor: null }); g.add(this.vent.mesh);
     this.ice = glowPoints(520, { sizeScale: 700 }); g.add(this.ice);
     { const r = rng(8); this.iceP = Array.from({ length: 520 }, () => ({ p: V(0, -99, 0), v: V(0, 0, 0), life: 0, age: 9, ph: r() * 6.28, sp: 4 + r() * 9, sz: 0.5 + r() * r() * 2.2 })); this.iceI = 0; }
-    this.haze = [1.6, 3.4, 6].map((d, i) => { const sp = glowSprite(0xdcecff, [5, 8, 12][i], 0); g.add(sp); sp.userData.d = d; return sp; });
+    this.haze = [1.6, 3.4, 6].map((d, i) => { const sp = glowSprite(0xdcecff, [2.5, 4, 6][i], 0); g.add(sp); sp.userData.d = d; return sp; });
     this.sparks = glowSprite(0xffffff, 3.2, 0); g.add(this.sparks);
     const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _qw = new THREE.Quaternion();
     // one step of the venting (run a few seconds' worth as you arrive, so the cloud is already there)
@@ -161,11 +161,11 @@ export default class A13Problem extends Apollo13 {
       D.bay.getWorldPosition(_p); g.worldToLocal(_p); _n.set(0, 0, 1).transformDirection(D.csm.matrixWorld); _u.set(0, 1, 0).transformDirection(D.csm.matrixWorld); _w.crossVectors(_n, _u);
       if (s.vent) {
         // the jet: fast, dense and bright out of the hole. The sheet: slower gas spreading wide along the ship's side
-        const nj = Math.round(dt * 150), ns = Math.round(dt * 70);
+        const nj = Math.round(dt * 90), ns = Math.round(dt * 40);
         for (let i = 0; i < nj; i++) { const sp = 5 + Math.random() * 6, a = (Math.random() - 0.5) * 0.7, b = (Math.random() - 0.5) * 0.5, y0 = (Math.random() - 0.5) * 2.4;
-          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.4, 1.7 + Math.random() * 2.2, 2.6 + Math.random() * 1.8, Math.random() < 0.5 ? 0xffffff : 0xe6f0fa, 0.6, 0.06, 0.6); }
+          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.3, 1.0 + Math.random() * 1.3, 2.6 + Math.random() * 1.8, Math.random() < 0.5 ? 0xffffff : 0xe6f0fa, 0.3, 0.06, 0.6); }
         for (let i = 0; i < ns; i++) { const sp = 2 + Math.random() * 3, a = (Math.random() - 0.5) * 2.6, b = (Math.random() - 0.5) * 1.2, y0 = (Math.random() - 0.5) * 4.5;
-          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.8, 3.2 + Math.random() * 3, 4.5 + Math.random() * 2.5, 0xd4e2f2, 0.2, 0.04, 0.25); }
+          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.8, 3.2 + Math.random() * 3, 4.5 + Math.random() * 2.5, 0xd4e2f2, 0.09, 0.04, 0.25); }
         const ni = Math.round(dt * 70);
         for (let i = 0; i < ni; i++) { const q = this.iceP[this.iceI]; this.iceI = (this.iceI + 1) % this.iceP.length; const sp = 2 + Math.random() * 7, a = (Math.random() - 0.5) * 1.5, b = (Math.random() - 0.5) * 1.0, y0 = (Math.random() - 0.5) * 3;
           q.p.copy(_p).addScaledVector(_u, y0); q.v.set((_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp); q.age = 0; q.life = 4 + Math.random() * 4; }
@@ -188,7 +188,7 @@ export default class A13Problem extends Apollo13 {
         D.group.quaternion.copy(this.q0).multiply(_qw.setFromEuler(new THREE.Euler(Math.sin(this.outT * 0.31) * 0.035, Math.sin(this.outT * 0.23) * 0.03, Math.sin(this.outT * 0.17) * 0.025))); place();
         blow(dt, t);
         D.bay.getWorldPosition(_p); _n.set(0, 0, 1).transformDirection(D.csm.matrixWorld);
-        this.haze.forEach((sp, i) => { sp.position.copy(_p).addScaledVector(_n, sp.userData.d); g.worldToLocal(sp.position); sp.material.opacity = s.vent ? [0.5, 0.3, 0.16][i] * (0.85 + 0.15 * Math.sin(t * (7 + i * 3))) : 0; });
+        this.haze.forEach((sp, i) => { sp.position.copy(_p).addScaledVector(_n, sp.userData.d); g.worldToLocal(sp.position); sp.material.opacity = s.vent ? [0.3, 0.14, 0.07][i] * (0.85 + 0.15 * Math.sin(t * (7 + i * 3))) : 0; });
         this.sparks.position.copy(_p).addScaledVector(_n, 0.4); g.worldToLocal(this.sparks.position); this.sparks.material.opacity = s.vent ? 0.55 + 0.3 * Math.sin(t * 13) : 0;
       } });
   }
