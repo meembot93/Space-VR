@@ -56,7 +56,9 @@ const MOMENTS = {
   ch32: { line: 'ch32_07' },
   ch33: { line: 'ch33_03', hold: true },
   ch34: { line: 'ch34_15', hold: true },
-  ch35: [{ line: 'ch35_04', at: 0.45, file: 'music_ch35_launch.mp3', vol: 0.5 }, { line: 'ch35_08', hold: true }],
+  // (the finale's own track, key "ch35_finale" in sounds/music/index.json, starts with line ch35_17; `optional`: until
+  // that file exists the docking music just plays on. Its landmarks: FINALE_CUE in js/chapters/era3_handshake.js)
+  ch35: [{ line: 'ch35_04', at: 0.45, file: 'music_ch35_launch.mp3', vol: 0.5 }, { line: 'ch35_08', hold: true }, { line: 'ch35_17', key: 'ch35_finale', vol: 0.75, optional: true }],
 };
 const SCORE_SECS = 50; // how long the generated score plays at a moment (when there's no music file)
 
@@ -280,7 +282,7 @@ export class Music {
         if (typeof f === 'string') { const txt = LINES[c.id] || ''; const i = txt.indexOf(f); f = i < 0 ? 0 : i / Math.max(1, txt.length); }
         go = G.narration.progress() >= f;
       } else go = !!a.seen; // the line ended early (skipped): start now anyway
-      if (go) { this.armed = this.queue?.shift() || null; this.moment(a.name, a.vol, a.file, a.hold, a.then); if (this.armed) { const f = this.armed.file || this.files[this.armed.name]; if (f) this.preload(f); } }
+      if (go) { this.armed = this.queue?.shift() || null; const mf = a.file || (a.key ? this.files[a.key] : null); if (!a.optional || mf) this.moment(a.name, a.vol, mf, a.hold, a.then); if (this.armed) { const f = this.armed.file || this.files[this.armed.key || this.armed.name]; if (f) this.preload(f); } }
     }
     const c = this.cur; if (!c || !G.audio.ctx) return;
     const S = this.stingCur, talking = S ? S.duck : G.narration.cur ? (c.hold ? 0.35 : 0.7) : 1;

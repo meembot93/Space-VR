@@ -854,5 +854,30 @@
   "height": 1.63,
   "turn": 0,
   "hd": "era3/hd/leonov_home.glb"
+ },
+ "stafford_flight": {
+  "file": "era3/stafford_flight.glb",
+  "height": 1.83,
+  "turn": 0
+ },
+ "slayton_flight": {
+  "file": "era3/slayton_flight.glb",
+  "height": 1.78,
+  "turn": 0
+ },
+ "slayton_suit": {
+  "file": "era3/slayton_suit.glb",
+  "height": 1.78,
+  "turn": 0
+ },
+ "leonov_flight": {
+  "file": "era3/leonov_flight.glb",
+  "height": 1.72,
+  "turn": 0
+ },
+ "kubasov_flight": {
+  "file": "era3/kubasov_flight.glb",
+  "height": 1.76,
+  "turn": 0
  }
 }
