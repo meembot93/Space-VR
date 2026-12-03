@@ -8,7 +8,7 @@
 //  - Mission Control in April 1970 (mcc13), the cold, dark lifeboat (coldCabin), the far side of the
 //    Moon from close by (orbitGround), the Command Module alone (cmOnly), parachutes (chute).
 import * as THREE from 'three';
-import { ringsail } from './cm.js';
+import { ringsail, cmBase } from './cm.js';
 import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRack, waterCooler } from './dressing.js';
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
@@ -208,10 +208,12 @@ export function coldCabin(C, parent, heads) {
   const bm = new THREE.SpriteMaterial({ map: glowSprite().material.map, color: 0xe8f0ff, transparent: true, opacity: 0, depthWrite: false });
   const puffs = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(bm.clone()); parent.add(s); return { s, t: 9, life: 2.2 }; });
   let next = 0, who = 0;
-  return (dt, t, cold) => {
+  // acc: the cabin is under thrust (a Vector3, m/s2): the drops fall that way and settle; null: they float again
+  return (dt, t, cold, acc = null) => {
     fm.opacity = cold * 0.45;
     drops.visible = cold > 0.05;
-    dd.forEach((d, i) => { d.p.addScaledVector(d.v, dt); for (const ax of ['x', 'y', 'z']) { const lim = ax === 'y' ? [0.8, 2.1] : ax === 'x' ? [-0.9, 0.9] : [-0.75, 0.6]; if (d.p[ax] < lim[0] || d.p[ax] > lim[1]) d.v[ax] *= -1; }
+    dd.forEach((d, i) => { if (acc) { d.v.addScaledVector(acc, dt); d.v.multiplyScalar(Math.max(0, 1 - dt * 0.8)); d.fell = true; } else if (d.fell) { if (d.v.length() < 0.004) d.v.set((r() - 0.5) * 0.02, 0.004 + r() * 0.012, (r() - 0.5) * 0.02); if (d.p.y > 1.0 + d.s * 0.4) d.fell = false; }
+      d.p.addScaledVector(d.v, dt); for (const ax of ['x', 'y', 'z']) { const lim = ax === 'y' ? [0.8, 2.1] : ax === 'x' ? [-0.9, 0.9] : [-0.75, 0.6]; if (d.p[ax] < lim[0] || d.p[ax] > lim[1]) d.v[ax] *= -1; }
       m4.makeScale(d.s * cold, d.s * cold, d.s * cold).setPosition(d.p); drops.setMatrixAt(i, m4); });
     drops.instanceMatrix.needsUpdate = true;
     if (cold > 0.3 && (next -= dt) <= 0) {
@@ -239,6 +241,8 @@ export function orbitGround(seed, R = 3000, H = 190) {
 export function cmOnly(o) {
   const plane = new THREE.Plane(V(0, 1, 0), 0);
   o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.clippingPlanes = [plane]; } });
+  // the cut leaves the hollow model open underneath: close it with the real heat shield (js/era3/cm.js cmBase)
+  { const b = cmBase(); if (b && o.parent) { b.position.copy(o.position); b.quaternion.copy(o.quaternion); o.parent.add(b); } }
   return () => { o.updateWorldMatrix(true, false); const up = V(0, 1, 0).transformDirection(o.matrixWorld), p = o.getWorldPosition(_a); plane.setFromNormalAndCoplanarPoint(up, p.addScaledVector(up, -0.02)); };
 }
 // ...or only the Service Module (for the moment it's let go)
