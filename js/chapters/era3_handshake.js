@@ -392,7 +392,7 @@ export default class Handshake extends Chapter3 {
     const A = this.astp = astpSet(); g.add(A.group);
     // the Earth, turning past the orbital module's porthole
     const SP = this.SPh = earthSpace(this.G, { earthR: 1500 });
-    const YOU = V(0, 1.6, 0.55), out = ASTP.port.clone().sub(YOU).normalize();
+    const YOU = V(0, 1.6, -0.3), out = ASTP.port.clone().sub(YOU).normalize();
     SP.earth.position.copy(out).multiplyScalar(1500 + 240).add(YOU); SP.face(46, 4); SP.sunDir.copy(out).multiplyScalar(-1).add(V(0.5, 0.4, 0)).normalize();
     // the people, all floating with their knees drawn up, in their flight coveralls (no helmets in orbit):
     // Stafford on the left of the tunnel at the hatch, Slayton beside you on the right; beyond the hatch Leonov,
@@ -418,14 +418,14 @@ export default class Handshake extends Chapter3 {
         // drifting a little; Stafford and Leonov come to the hatch as it opens and reach through it
         const near = ease(clamp01((this.hK - 0.5) / 0.5)), reach = this.rch = lerp(this.rch || 0, s.shake ? 1 : 0, Math.min(1, dt * this.F * 2.2));
         const bob = (a, b) => Math.sin(t * a + b) * 0.012;
-        floatAt(this.sta, hip.set(-0.47 + bob(0.4, 1), 1.3 + bob(0.5, 0), lerp(-0.45, -0.8, near)), Math.PI - 0.12, lerp(0.4, 0.8, near));
+        floatAt(this.sta, hip.set(-0.47 + bob(0.4, 1), 1.3 + bob(0.5, 0), lerp(-0.7, -1.08, near)), Math.PI - 0.12, lerp(0.4, 0.8, near));
         floatAt(this.leo, hip.set(0.2 + bob(0.45, 2), 1.3 + bob(0.42, 1), lerp(-2.75, -2.2, near)), -0.06, lerp(0.25, 0.55, near));
-        floatAt(this.sla, hip.set(0.61 + bob(0.38, 3), 1.38 + bob(0.4, 2), -0.82), -Math.PI / 2 - 0.3, 0.12);
+        floatAt(this.sla, hip.set(0.61 + bob(0.38, 3), 1.34 + bob(0.4, 2), 0.12), -Math.PI / 2 - 0.75, 0.12);
         floatAt(this.kub, hip.set(-0.36 + bob(0.36, 4), 1.5 + bob(0.38, 3), -3.2), 0.14, 0.3);
         const shakeY = s.shake ? Math.sin(t * 7.5) * 0.022 * clamp01(1.6 - (this.shT = (this.shT || 0) + dt * this.F) * 0.4) : (this.shT = 0);
         hS.copy(CL).add(_t.set(-0.012, shakeY, 0.03)); hL.copy(CL).add(_t.set(0.012, shakeY, -0.03));
         this.sta.ik.RightHand = { to: hS, k: reach }; this.leo.ik.RightHand = { to: hL, k: reach };
-        this.sta.pose = s.staTalk ? 'talk' : 'idle'; this.leo.pose = s.leoTalk ? 'talk' : 'idle';
+        this.sta.pose = 'idle'; this.leo.pose = 'idle';
         this.sta.look = _t.set(0.3, 1.85, -1.85).clone(); this.leo.look = _t.set(-0.2, 1.7, 0.4).clone();
         this.kub.pose = s.gifts ? 'work' : 'idle'; this.kub.look = s.gifts ? V(-0.1, 1.5, -2.6) : V(-0.2, 1.9, -1.3);
         this.sla.pose = 'idle'; this.sla.look = s.hatch ? V(0.1, 1.7, -1.9) : V(0, 1.6, -1.5);
@@ -602,7 +602,7 @@ export default class Handshake extends Chapter3 {
     await D.say('ch35_08');
     await D.until(() => this.dK >= 1, 10);
     clank(G, null, 0.3);
-    await this.go(D, 'hatch', 0, 1.0, { x: 0, z: 0.55 });
+    await this.go(D, 'hatch', 0, 1.0, { x: 0, z: -0.3 });
     s.guide = [0.3, 2.1, -0.9];
     await D.wait(fast ? 0.3 : 1.5);
     hiss(G, null, 0.12, 1.5); s.hatch = 1;
