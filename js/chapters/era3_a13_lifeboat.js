@@ -206,7 +206,8 @@ export default class A13Lifeboat extends Apollo13 {
   flyStep(dt, t) {
     const A = this.aim, I = this.flyInput(dt), F = this.F, RATE = 0.05;
     // turning toward the Sun brings it to the middle; hands off, what is left of the venting pushes her slowly off again
-    const on = Math.abs(I.x) > 0.05 || Math.abs(I.y) > 0.05, tx = -I.x * RATE + (on ? 0 : 0.011), ty = -I.y * RATE + (on ? 0 : -0.007);
+    // (the same way it pushed her before: up and to the left, where the Sun starts)
+    const on = Math.abs(I.x) > 0.05 || Math.abs(I.y) > 0.05, tx = -I.x * RATE + (on ? 0 : -0.009), ty = -I.y * RATE + (on ? 0 : 0.007);
     A.vx += (tx - A.vx) * Math.min(1, dt * 2.2 * F); A.vy += (ty - A.vy) * Math.min(1, dt * 2.2 * F);
     A.x = Math.max(-0.27, Math.min(0.27, A.x + A.vx * dt * F)); A.y = Math.max(-0.2, Math.min(0.2, A.y + A.vy * dt * F));
     // each thruster pulse: a short hiss through the hull, a knock you can feel

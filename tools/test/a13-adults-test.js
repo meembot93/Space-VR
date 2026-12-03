@@ -41,19 +41,25 @@ const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); i
     const d0 = await off();
     check(d0 > 8, `ch32: the Sun starts well off the middle (${d0.toFixed(1)} degrees)`);
     await shot(page, '32_fly_start.jpg');
-    // steer toward the Sun for a while: it must come closer; let go: it must drift off again
-    const steer = (on) => page.evaluate((on) => { const a = G.director.chapter.aim, d = Math.hypot(a.x, a.y) || 1, k = on ? Math.min(1, 0.35 + d / 0.08) : 0; __xr.controllers.right.updateAxes('thumbstick', (a.x / d) * k, (-a.y / d) * k); }, on);
-    for (let i = 0; i < 5; i++) { await steer(true); await gw(page, 0.25); }
-    const d1 = await off();
-    check(d1 < d0 - 0.5 && d1 > 2, `ch32: steering toward the Sun brings it in (${d0.toFixed(1)} -> ${d1.toFixed(1)} degrees)`);
+    // steer toward the Sun (in the page, every frame, as a thumb does) until it is 7 degrees off: it must come in, and
+    // not in a blink; then let go: it must drift off again; then fly it all the way
+    await page.evaluate(() => { window.__stopAt = 7; window.__steer = true; const ch = G.director.chapter;
+      const step = () => { const a = ch.aim, d = Math.hypot(a.x, a.y) || 1, deg = d * 180 / Math.PI; if (window.__steer && deg < window.__stopAt) window.__steer = false;
+        const k = window.__steer ? Math.min(1, 0.35 + d / 0.08) : 0; __xr.controllers.right.updateAxes('thumbstick', (a.x / d) * k, (-a.y / d) * k); };
+      window.__stepI = setInterval(step, 30); window.__t0 = G.t; });
+    await page.waitForFunction(() => !window.__steer, null, { timeout: 300000, polling: 50 });
+    const d1 = await off(), took = await page.evaluate(() => G.t - window.__t0);
+    check(d1 < d0 - 2, `ch32: steering toward the Sun brings it in (${d0.toFixed(1)} -> ${d1.toFixed(1)} degrees in ${took.toFixed(1)} s)`);
+    check(took > 0.9, `ch32: it takes flying, not a flick (${took.toFixed(1)} s for ${(d0 - d1).toFixed(1)} degrees)`);
     check(await page.evaluate(() => G.director.chapter.mine === true), 'ch32: the game knows you are flying');
-    await steer(false); await gw(page, 3);
+    await gw(page, 4);
     const d2 = await off();
-    check(d2 > d1 + 0.15, `ch32: hands off, the Sun drifts away (${d1.toFixed(1)} -> ${d2.toFixed(1)} degrees)`);
+    check(d2 > d1 + 0.3, `ch32: hands off, the Sun drifts away (${d1.toFixed(1)} -> ${d2.toFixed(1)} degrees)`);
     await shot(page, '32_fly_mid.jpg');
     const t0 = Date.now();
-    while (Date.now() - t0 < 300000 && !(await page.evaluate(() => G.director.chapter.sunLocked))) { await steer(true); await page.waitForTimeout(60); }
-    await steer(false);
+    await page.evaluate(() => { window.__stopAt = -1; window.__steer = true; });
+    await page.waitForFunction(() => G.director.chapter.sunLocked, null, { timeout: 300000, polling: 100 }).catch(() => {});
+    await page.evaluate(() => { window.__steer = false; clearInterval(window.__stepI); __xr.controllers.right.updateAxes('thumbstick', 0, 0); });
     check(await page.evaluate(() => !!G.director.chapter.sunLocked && !G.director.chapter.auto), `ch32: flown by hand until the Sun is in the sight (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
     await shot(page, '32_fly_locked.jpg');
     check(await page.evaluate(() => !G.player.frozen), 'ch32: the sticks are yours again afterwards');
