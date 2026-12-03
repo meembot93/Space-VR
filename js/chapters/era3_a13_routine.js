@@ -240,7 +240,7 @@ export default class A13Routine extends Apollo13 {
     const tv = this.homeTV = tvSet((c, w, h, t) => drawGame(c, w, h, t), { w: 0.66, legs: true, color: true }); tv.g.position.set(0, 0, -1.9); g.add(tv.g);
     // Dad reading the paper, Mom at the game with the kids; nobody looking at the TV
     const paper = new Kit(); paper.box(0.5, 0.36, 0.01, 0xece8dc, [0, 0, 0]);
-    this.fam = [['man_casual', -0.55, 1.5, Math.PI, 1], ['woman_summer', -0.1, -0.2, Math.PI * 0.5, 0], ['boy', -0.9, -0.95, 0.3, 0], ['girl', 0.6, -0.9, -0.5, 0]].map(([who, x, z, yaw, seat]) => {
+    this.fam = [['man_casual', -0.55, 1.5, Math.PI, 1], ['woman_dress', -0.1, -0.2, Math.PI * 0.5, 0], ['boy', -0.9, -0.95, 0.3, 0], ['girl', 0.6, -0.9, -0.5, 0]].map(([who, x, z, yaw, seat]) => {
       const P = person(g, who, V(x, 0, z), yaw); if (seat) sit(P); return P; });
     holdProp(this.fam[0], paper.mesh(FLAT), 'Right', [0.05, 0.12, 0.25]);
     this.people.push(...this.fam);
