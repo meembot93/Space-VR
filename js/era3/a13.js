@@ -3,8 +3,12 @@
 //  - The problem board: a chalkboard in a Houston back room. Each problem appears on it as a card;
 //    when the fix works the card gets a chalk tick and a short chime. Ticks carry over from part to
 //    part (BEFORE), so by splashdown it holds 13. It shows two ways: as a real board on a wall
-//    (board.mesh()) and as a small copy that pops up beside your view for a few seconds whenever a
-//    card is written or ticked (board.popup(G), then board.card(i) / board.tick(i)).
+//    (board.mesh()), as a small copy that pops up beside your view for a few seconds whenever a
+//    card is written or ticked (board.popup(G), then board.card(i) / board.tick(i)), and INSIDE a spacecraft as
+//    a checklist on a clipboard on the cabin wall (board.cueCard(C, scene): the pop-up would hang outside the
+//    hull there, where you cannot see it).
+//  - The docked ships after the explosion (docked): Odyssey there is the damaged model, tools/blender/apollo_csm.py a13
+//    (the blown-out bay, js/era3/a13.js loads it itself).
 //  - Mission Control in April 1970 (mcc13), the cold, dark lifeboat (coldCabin), the far side of the
 //    Moon from close by (orbitGround), the Command Module alone (cmOnly), parachutes (chute).
 import * as THREE from 'three';
@@ -13,7 +17,8 @@ import { dressMCC, wallArt, hang, filingCabinets, rackBank, extinguisher, coatRa
 import { Kit, FLAT } from '../kit.js';
 import { Chapter3 } from './base.js';
 import { person, sit, mccChair } from './folk.js';
-import { copy } from './craft.js';
+import { copy, loadAll } from './craft.js';
+import { a13prop } from './a13props.js';
 import { eagle, seatLM } from './dock.js';
 import { envMap } from './fx.js';
 import { room, surfMat, table, chair, picture } from './sets.js';
@@ -23,9 +28,16 @@ import { canvasTex, damp } from '../util.js';
 import { rng } from '../shapes.js';
 import { LINES } from '../script.js';
 
+// Odyssey after the explosion: the Service Module's sector 4 panel gone, the bay open (tools/blender/apollo_csm.py a13)
+const A13M = await loadAll(['craft/apollo_csm_a13']);
+
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion();
+
+// Where the problem list's clipboard goes in each cabin (board.cueCard(C, scene, LM_CARD)): the way to look from your seat
+export const LM_CARD = { dir: [-0.46, -0.41, -0.79], size: 1.0 };
+export const CM_CARD = { dir: [0.03, 0.5, -0.86], size: 0.9 };
 
 // What each card says (short, so kids can read them)
 export const PROBLEMS = [
@@ -82,7 +94,9 @@ export class ProblemBoard {
   // tick card i: the chalk mark draws itself, with a chime
   tick(i, secs = 4) {
     if (this.shown <= i) { this.shown = i + 1; this.write[i] = 1; }
-    this.newest = i; this.ticks[i] = Math.min(this.ticks[i], 0.01); this.show(secs);
+    // (start the chalk stroke unless it is already drawn. This was Math.min, which left a tick that had not begun at 0
+    // for ever: no tick after the ones a part started with ever appeared, and the count stood still)
+    this.newest = i; if (this.ticks[i] < 1) this.ticks[i] = Math.max(this.ticks[i], 0.01); this.show(secs);
     setTimeout(() => this.G.audio.chime?.(null, 0.45), 350);
   }
   show(secs) { this.popT = Math.max(this.popT, secs); this.snap = !this.pop?.visible; this.dirty = true; }
@@ -92,9 +106,11 @@ export class ProblemBoard {
       if (i < this.shown && this.write[i] < 1) { this.write[i] = Math.min(1, this.write[i] + dt * 1.6); busy = true; }
       if (this.ticks[i] > 0 && this.ticks[i] < 1) { this.ticks[i] = Math.min(1, this.ticks[i] + dt * 1.4); busy = true; }
     }
-    if (busy || this.dirty) { this.draw(this.tex.image.getContext('2d')); this.tex.needsUpdate = true; this.dirty = false; }
-    if (!this.pop) return;
+    if (busy || this.dirty) { this.draw(this.tex.image.getContext('2d')); this.tex.needsUpdate = true; if (this.cardTex) { this.drawCard(this.cardTex.image.getContext('2d')); this.cardTex.needsUpdate = true; } this.dirty = false; }
     this.popT = Math.max(0, this.popT - dt);
+    // the clipboards in the cabins light up for a moment when something is written or ticked
+    if (this.cardMat) { this.cardT = (this.cardT || 0) + dt; this.cardMat.emissiveIntensity = 0.5 + (this.popT > 0 ? 0.22 + 0.16 * Math.sin(this.cardT * 7) : 0); }
+    if (!this.pop) return;
     this.popK = damp(this.popK, this.popT > 0 && !this.quiet ? 1 : 0, 5, dt); if (this.quiet) this.popK = 0;
     this.pop.visible = this.popK > 0.01;
     this.popMat.opacity = this.popK; this.popFrame.opacity = this.popK;
@@ -107,6 +123,80 @@ export class ProblemBoard {
     this.pop.lookAt(_a);
   }
   dispose() { if (this.pop) this.G.scene.remove(this.pop); }
+
+  // The list INSIDE a spacecraft: a checklist on a clipboard (tools/blender/a13_props.py `cuecard`) stuck to the
+  // cabin wall where you see it from your seat. C: the cabin(); scene: that scene's name (the pop-up copy stays
+  // away there); dir: the way to look from your seat to find it (it goes on whatever wall that line meets, turned
+  // to face you); size: 1 = a 26 cm board. Every card written and every tick shows on it, as on the wall board.
+  cueCard(C, scene, { dir = [0.5, -0.3, -1], size = 1, back = 0.02, dist = 0.7 } = {}) {
+    if (!this.cardTex) {
+      this.cardTex = canvasTex(464, 644, (c) => this.drawCard(c));
+      // (lit mostly by itself, so it reads the same in a bright cabin and a dark one, and never burns out to white)
+      this.cardMat = new THREE.MeshLambertMaterial({ map: this.cardTex, color: 0x555555, emissive: 0xffffff, emissiveMap: this.cardTex, emissiveIntensity: 0.5 });
+    }
+    const g = new THREE.Group(), clip = a13prop('cuecard', { lit: 0.25 }); if (clip) g.add(clip);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.232, 0.322), this.cardMat); sheet.position.z = 0.0052; g.add(sheet);
+    g.scale.setScalar(size);
+    C.group.updateMatrixWorld(true);
+    const eye = C.group.localToWorld(V(0, 1.6, 0)), d = V(...dir).normalize().transformDirection(C.group.matrixWorld);
+    const hit = C.shell ? new THREE.Raycaster(eye, d, 0.2, 2.5).intersectObject(C.shell, true)[0] : null;
+    const at = eye.clone().addScaledVector(d, hit ? hit.distance : dist), n = d.clone().negate();
+    // flat on the wall it meets (as Velcro holds it), its top toward the cabin's up; where the wall is turned too far
+    // from you to read a sheet lying on it, the card leans out of it toward you
+    if (hit && hit.face) { n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); if (n.dot(d) > 0) n.negate(); const lean = _a.copy(d).negate(); if (n.dot(lean) < 0.75) n.lerp(lean, 0.5).normalize(); }
+    const up = V(0, 1, 0).transformDirection(C.group.matrixWorld); if (Math.abs(up.dot(n)) > 0.9) up.copy(d);
+    const X = up.clone().cross(n).normalize(), Y = n.clone().cross(X);
+    // no corner inside the wall: lift the whole card off it by as much as the deepest corner is in
+    let lift = back;
+    if (hit) for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) {
+      const c = at.clone().addScaledVector(X, cx * 0.13 * size).addScaledVector(Y, cy * 0.185 * size).addScaledVector(n, 0.4);
+      const h = new THREE.Raycaster(c, n.clone().negate(), 0, 0.4).intersectObject(C.shell, true)[0];
+      if (h) lift = Math.max(lift, 0.4 - h.distance + back);
+    }
+    at.addScaledVector(n, Math.min(lift, 0.3));
+    C.group.add(g); g.position.copy(C.group.worldToLocal(at));
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, n)).premultiply(C.group.getWorldQuaternion(_q).invert());
+    (this.rooms ||= new Set()).add(scene);
+    return g;
+  }
+  // the clipboard's sheet: a typed checklist, each problem with its box, ticked in pen as it is solved
+  drawCard(c) {
+    const W = 464, H = 644;
+    c.fillStyle = '#f3eedc'; c.fillRect(0, 0, W, H);
+    const r = rng(31); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(120,100,60,${0.015 + r() * 0.02})`; c.beginPath(); c.ellipse(r() * W, r() * H, 20 + r() * 70, 6 + r() * 20, r() * 3, 0, 7); c.fill(); }
+    c.fillStyle = '#1c2a5e'; c.fillRect(0, 0, W, 64);
+    c.fillStyle = '#f6f2e2'; c.textAlign = 'left'; c.font = 'bold 30px sans-serif'; c.fillText('APOLLO 13', 18, 42);
+    c.textAlign = 'right'; c.font = 'bold 26px sans-serif'; c.fillText('PROBLEMS', W - 18, 41);
+    c.fillStyle = '#b3261e'; c.fillRect(0, 64, W, 4);
+    const rh = 39, y0 = 80;
+    for (let i = 0; i < 13; i++) {
+      const y = y0 + i * rh, on = i < this.shown, a = on ? this.write[i] : 0;
+      c.fillStyle = 'rgba(60,80,140,0.28)'; c.fillRect(14, y + rh - 3, W - 28, 1.5);
+      // the box at the end of the line
+      c.strokeStyle = on ? '#22242c' : 'rgba(34,36,44,0.25)'; c.lineWidth = 2; c.strokeRect(W - 48, y + 6, 26, 26);
+      if (!on) continue;
+      c.save(); c.globalAlpha = a;
+      if (i === this.newest) { c.fillStyle = 'rgba(255,224,60,0.55)'; c.fillRect(10, y + 3, W - 66, rh - 7); }
+      c.fillStyle = '#1c2a5e'; c.textAlign = 'right'; c.font = 'bold 22px sans-serif'; c.fillText(String(i + 1), 46, y + 28);
+      c.fillStyle = '#16171c'; c.textAlign = 'left'; let fs = 22; c.font = `${fs}px sans-serif`;
+      while (c.measureText(PROBLEMS[i]).width > W - 118 && fs > 13) { fs--; c.font = `${fs}px sans-serif`; }
+      c.fillText(PROBLEMS[i], 56, y + 27);
+      c.restore();
+      const k = this.ticks[i];
+      if (k > 0) {
+        const tx = W - 35, ty = y + 19;
+        c.save(); c.strokeStyle = '#147a2e'; c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
+        const p1 = Math.min(1, k / 0.35), p2 = clamp01((k - 0.35) / 0.65);
+        c.beginPath(); c.moveTo(tx - 10, ty - 1); c.lineTo(tx - 10 + 8 * p1, ty - 1 + 10 * p1);
+        if (p2 > 0) c.lineTo(tx - 2 + 20 * p2, ty + 9 - 27 * p2);
+        c.stroke(); c.restore();
+      }
+    }
+    const done = this.ticks.filter((t) => t >= 1).length;
+    c.fillStyle = '#1c2a5e'; c.fillRect(0, H - 52, W, 3);
+    c.fillStyle = '#147a2e'; c.textAlign = 'right'; c.font = 'bold 30px sans-serif'; if (done) c.fillText(`${done} fixed`, W - 20, H - 14);
+    c.fillStyle = '#5a5a5a'; c.textAlign = 'left'; c.font = '15px sans-serif'; c.fillText('AS-508  ·  ODYSSEY / AQUARIUS', 18, H - 18);
+  }
 
   draw(c) {
     const W = this.W, H = this.H;
@@ -257,29 +347,24 @@ export function chute(R = 4) {
 }
 
 // The docked ships, Odyssey (CSM) behind and Aquarius (LM) in front, nose to nose: a group whose
-// +y runs from the CSM's engine to the LM's descent stage. Returns { group, csm, csmModel, lm, smHole }.
+// +y runs from the CSM's engine to the LM's descent stage. Returns { group, csm, csmModel, lm, bay } (bay: see below;
+// the hole faces the csm group's +z, from 0.7 to 6.9 m below the heat shield).
 // LM_DECK: the ascent stage sits this high on the descent stage (as in parts 3-8 of Apollo 11).
 export function docked(M, env, { damaged = true } = {}) {
   const g = new THREE.Group();
-  const csm = new THREE.Group(); const o = copy(M.apollo_csm, env, 1.1); csm.add(o); g.add(csm);
+  const model = damaged && A13M.apollo_csm_a13 ? A13M.apollo_csm_a13 : M.apollo_csm;
+  const csm = new THREE.Group(); const o = copy(model, env, 1.1); csm.add(o); g.add(csm);
   const ex = new THREE.Box3().setFromObject(o); const nose = ex.max.y;
   // the LM hangs upside down off the CM's nose: its top hatch on the probe
   // (joined ring to drogue by js/era3/dock.js, the one place that knows how; lmTop is kept so that
   // `nose + 0.15 + lmTop` is still the docked height for chapters that move the lander away)
   const lm = seatLM(eagle(M, env, 1.0), M, { flip: 'z' }); g.add(lm);
   const lmTop = lm.position.y - nose - 0.15;
-  // the blown-out bay on the Service Module: a dark gash with torn foil and a hanging panel
-  let smHole = null;
-  if (damaged) {
-    const k = new Kit(), R = 1.98;
-    k.box(1.5, 4.2, 0.25, 0x1a1612, [0, -3.7, R - 0.05]); for (let i = 0; i < 7; i++) k.cyl(0.015, 0.015, 0.8 + (i % 3) * 0.3, 4, [0xc8a050, 0x8a3a2a, 0xd8d8d8][i % 3], [-0.5 + i * 0.16, -2.2 - (i % 4) * 0.9, R + 0.1], [0.5 * (i % 2 ? 1 : -1), 0, 0.4]);
-    k.box(0.5, 0.8, 0.3, 0x5a4a3a, [-0.3, -2.8, R - 0.1]); k.cyl(0.18, 0.18, 0.9, 10, 0x8a7a5a, [0.3, -4.1, R - 0.25]);
-    smHole = k.mesh(FLAT); csm.add(smHole);
-    const foil = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.6, 4, 4), new THREE.MeshStandardMaterial({ color: 0xc8a050, metalness: 0.8, roughness: 0.35, side: THREE.DoubleSide }));
-    { const p = foil.geometry.attributes.position, rr = rng(5); for (let i = 0; i < p.count; i++) p.setZ(i, (rr() - 0.5) * 0.25); foil.geometry.computeVertexNormals(); }
-    foil.position.set(0.8, -5.6, R + 0.45); foil.rotation.set(0.6, 0.5, 0.3); csm.add(foil); smHole.userData.foil = foil;
-  }
-  return { group: g, csm, csmModel: o, lm, lmTop, nose, smBottom: ex.min.y, smHole };
+  // the blown-out bay: after the explosion Odyssey is the damaged model (Blender: tools/blender/apollo_csm.py a13,
+  // the whole sector 4 panel gone, the tanks and fuel cells in the open bay, torn insulation, the antenna askew).
+  // bay: the middle of the hole, its +z pointing straight out of it (for the venting gas and the drifting wreckage)
+  const bay = new THREE.Object3D(); bay.position.set(0, -3.3, 1.95); csm.add(bay);
+  return { group: g, csm, csmModel: o, model, lm, lmTop, nose, smBottom: ex.min.y, smHole: null, bay };
 }
 
 // ---------- A back room in Houston: a long table under strip lights, the problem board on the wall ----------
@@ -293,8 +378,12 @@ export function backRoom(ch, name, board, { amb = 0.03 } = {}) {
   // the long table, chairs, coffee, ashtrays, rolled drawings; a filing cabinet and a clock
   table(k, 0, -0.2, 0, { w: 3.2, d: 1.1, col: 0x6a5a4a });
   for (const x of [-1.2, 0, 1.2]) { chair(k, x, -1.05, 0, { col: 0x3a3a3a, seat: 0x4a4a4a }); chair(k, x, 0.65, Math.PI, { col: 0x3a3a3a, seat: 0x4a4a4a }); }
-  for (const [x, z] of [[-1.3, -0.4], [-0.3, 0.1], [1.1, -0.5], [0.6, 0.2]]) { k.cyl(0.04, 0.035, 0.09, 10, 0xf4f0e8, [x, 0.8, z]); k.cyl(0.033, 0.033, 0.005, 10, 0x3a2414, [x, 0.84, z]); }
-  k.cyl(0.07, 0.06, 0.03, 12, 0x8a8a8a, [1.4, 0.77, 0.1]);
+  // on the table (Blender props, tools/blender/a13_props.py): coffee mugs, an ashtray, working papers with a slide rule.
+  // They keep to the table's two ends: its middle is the chapters' own (Smylie's box of parts)
+  const TOP = 0.75;
+  for (const [x, z, yaw] of [[-1.42, -0.5, 0.6], [-1.32, 0.2, 2.4], [1.45, -0.62, 4.0], [1.2, 0.2, 1.2]]) { const m = a13prop('mug', { x, y: TOP, z, yaw }); if (m) g.add(m); else { k.cyl(0.04, 0.035, 0.09, 10, 0xf4f0e8, [x, 0.8, z]); k.cyl(0.033, 0.033, 0.005, 10, 0x3a2414, [x, 0.84, z]); } }
+  { const a = a13prop('ashtray', { x: 1.48, y: TOP, z: 0.12 }); if (a) g.add(a); else k.cyl(0.07, 0.06, 0.03, 12, 0x8a8a8a, [1.4, 0.77, 0.1]); }
+  for (const [x, z, yaw] of [[-1.25, -0.2, 1.75], [1.3, -0.28, -1.4]]) { const m = a13prop('papers', { x, y: TOP, z, yaw }); if (m) g.add(m); }
   k.box(0.5, 1.3, 0.6, 0x7a8078, [3.6, 0.65, -2.4]); for (let i = 0; i < 4; i++) k.box(0.42, 0.02, 0.01, 0x3a3a3a, [3.6, 0.3 + i * 0.3, -2.09]);
   k.cyl(0.18, 0.18, 0.04, 20, 0xf4f0e8, [-2.4, 2.65, -2.95], [Math.PI / 2, 0, 0]); k.cyl(0.19, 0.19, 0.03, 20, 0x2a2a2a, [-2.4, 2.65, -2.96], [Math.PI / 2, 0, 0]);
   // strip lights in the ceiling
@@ -377,8 +466,9 @@ export class Apollo13 extends Chapter3 {
 // clipSM() } - call both clips every frame after moving things.
 export function splitSM(D, M, env) {
   const clipCM = cmOnly(D.csmModel);
-  const sm = new THREE.Group(); const o = copy(M.apollo_csm, env, 1.1); sm.add(o); D.group.add(sm);
+  // (the same model the docked ships were made from: the damaged one, so the bay is on the part that drifts away)
+  const sm = new THREE.Group(); const o = copy(D.model || M.apollo_csm, env, 1.1); sm.add(o); D.group.add(sm);
   const clipSM = smOnly(o);
-  if (D.smHole) { D.csm.remove(D.smHole); sm.add(D.smHole); const f = D.smHole.userData.foil; if (f) { D.csm.remove(f); sm.add(f); } }
+  if (D.bay) sm.add(D.bay);
   return { sm, clipCM, clipSM };
 }
