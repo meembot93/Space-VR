@@ -24,7 +24,7 @@ import { descentRig, windowFire } from '../era3/cm.js';
 import { seaKing, hoistLine, raft, afloat, rotorWash, RAFT } from '../era3/recovery.js';
 import { envMap, cabinRumble, clank, hiss, wave, beep, bang, staticBurst, heartbeat } from '../era3/fx.js';
 import { earthSpace, spaceSun, sea } from '../era3/worlds.js';
-import { Apollo13, mcc13, MCC_SPOT, simHall, backRoom, cueNth, docked, splitSM, coldCabin } from '../era3/a13.js';
+import { Apollo13, mcc13, MCC_SPOT, simHall, backRoom, cueNth, docked, splitSM, coldCabin, LM_CARD } from '../era3/a13.js';
 import { holdProp } from '../people.js';
 import { glowSprite, rumble } from '../wow/fx.js';
 import { canvasTex, lerp } from '../util.js';
@@ -172,6 +172,7 @@ export default class A13Home extends Apollo13 {
     // (3) the Service Module that drifts past the window: a second copy of the same damaged module, turning about its middle
     { const S2 = this.pass = damagedShips(envMap('space')); const hold = this.passG = new THREE.Group(); S2.SPL.sm.position.set(0, 4.3, 0); hold.add(S2.SPL.sm); hold.visible = false; g.add(hold); }
     this.e = new THREE.Vector2(3.4, 2.3); this.steer = new THREE.Vector2(); this.pin = { sx: 0, sy: 0, fire: false };
+    this.board.cueCard(C, 'aquarius', LM_CARD);
     this.addScene('aquarius', { group: g, bounds: 0.25, indoors: true, airless: true, space: SP, amb: 0, fogFar: 9000,
       enter: () => { G.sky.set(200, -40); SP.sun.intensity = 0; SP.fill.intensity = 0; },
       exit: () => { this.flameLight.color.setHex(0xff9a40); this.lamp.color.setHex(0xffe8c8); this.s.rumble = 0; this.freeze(false); this.sound?.stop(); this.sound = null; },
