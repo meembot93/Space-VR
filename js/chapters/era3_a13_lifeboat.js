@@ -196,7 +196,7 @@ export default class A13Lifeboat extends Apollo13 {
       if (x || y) { this.idleT = 0; if (!this.mine) { this.mine = true; G.audio.chime?.(null, 0.3); } } else this.idleT = (this.idleT || 0) + dt;
     } else {
       // Lovell: short firm pushes toward the Sun, easing off as it comes in
-      const d = Math.hypot(A.x, A.y) || 1e-6, want = Math.max(0.22, Math.min(0.6, d / 0.12));
+      const d = Math.hypot(A.x, A.y) || 1e-6, want = Math.max(0.3, Math.min(0.9, d / 0.1));
       x = (A.x / d) * want; y = (A.y / d) * want;
       if (d < 0.012) x = y = 0;
     }
@@ -204,7 +204,7 @@ export default class A13Lifeboat extends Apollo13 {
     return I;
   }
   flyStep(dt, t) {
-    const A = this.aim, I = this.flyInput(dt), F = this.F, RATE = 0.11;
+    const A = this.aim, I = this.flyInput(dt), F = this.F, RATE = 0.05;
     // turning toward the Sun brings it to the middle; hands off, what is left of the venting pushes her slowly off again
     const on = Math.abs(I.x) > 0.05 || Math.abs(I.y) > 0.05, tx = -I.x * RATE + (on ? 0 : 0.011), ty = -I.y * RATE + (on ? 0 : -0.007);
     A.vx += (tx - A.vx) * Math.min(1, dt * 2.2 * F); A.vy += (ty - A.vy) * Math.min(1, dt * 2.2 * F);

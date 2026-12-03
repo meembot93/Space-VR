@@ -69,7 +69,7 @@ export default class A13Problem extends Apollo13 {
     // the two windows over the panel (the side windows are hidden from the couches), right to left and upward
     const wR = C.windows.find((w) => w.name === 'rdvR').local.clone().normalize(), wL = C.windows.find((w) => w.name === 'rdvL').local.clone().normalize();
     this.wR = wR;
-    const ventN = wL.clone().sub(wR).normalize().add(V(0, 0.25, -0.2)).normalize(), ventFrom = EYE.clone().addScaledVector(wR, 7).addScaledVector(ventN, -4.5);
+    const ventN = wL.clone().sub(wR).normalize().add(V(0, 0.25, -0.2)).normalize(), ventFrom = EYE.clone().addScaledVector(wR, 7).addScaledVector(ventN, -3);
     this.ventIn = new Puffs(260, { floor: null }); g.add(this.ventIn.mesh);
     this.iceIn = glowPoints(90, { sizeScale: 420 }); g.add(this.iceIn);
     { const r = rng(12); this.iceInP = Array.from({ length: 90 }, () => ({ k: r(), a: r() * 6.28, sp: 0.5 + r(), ph: r() * 6.28, sz: 0.5 + r() })); }
@@ -79,8 +79,10 @@ export default class A13Problem extends Apollo13 {
         const s = this.s;
         // the venting, out of the windows
         { const from = ventFrom, n = ventN, U = this.iceIn.userData;
-          if (s.vent) for (let i = 0; i < 4; i++) { const sp = 2.5 + Math.random() * 3.5;
-            this.ventIn.emit(from.x, from.y, from.z, n.x * sp + (Math.random() - 0.5) * 1.6, n.y * sp + (Math.random() - 0.5) * 1.6, n.z * sp + (Math.random() - 0.5) * 1.6, 0.5, 3 + Math.random() * 3, 3.5 + Math.random() * 2, Math.random() < 0.4 ? 0xffffff : 0xdfeaf6, 0.75, 0.08, 0.5); }
+          // (a thin, streaky cloud you can see the black sky through, not a white-out: s.vent is how hard it blows)
+          this.ventAcc = (this.ventAcc || 0) + dt * 26 * s.vent;
+          while (this.ventAcc >= 1) { this.ventAcc -= 1; const sp = 2.5 + Math.random() * 3.5;
+            this.ventIn.emit(from.x, from.y, from.z, n.x * sp + (Math.random() - 0.5) * 1.6, n.y * sp + (Math.random() - 0.5) * 1.6, n.z * sp + (Math.random() - 0.5) * 1.6, 0.4, 1.3 + Math.random() * 2, 3.5 + Math.random() * 2, Math.random() < 0.4 ? 0xffffff : 0xdfeaf6, 0.36, 0.08, 0.5); }
           this.ventIn.update(this.G, dt);
           this.iceIn.visible = !!s.vent;
           this.iceInP.forEach((q, i) => { q.k = (q.k + dt * 0.12 * q.sp) % 1; const d = q.k * 13, w = 0.3 + q.k * 2.6;
@@ -269,7 +271,7 @@ export default class A13Problem extends Apollo13 {
     await l10;
     // 3. Fifteen minutes of power; the lifeboat
     await this.go(D, 'odyssey', 0, 0.6, { x: 0, z: 0 });
-    s.window = 0; s.power = 0.5;
+    s.window = 0; s.vent = 0.4; s.power = 0.5;
     const l11 = D.sayAsync('ch31_11');
     await D.cue('Problem three'); B.card(2);
     await l11;
