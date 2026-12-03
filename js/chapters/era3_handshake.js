@@ -51,7 +51,7 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
-const _t = new THREE.Vector3(), _qy = new THREE.Quaternion(), _up = V(0, 1, 0);
+const _white = new THREE.Color(1, 1, 1), _t = new THREE.Vector3(), _qy = new THREE.Quaternion(), _up = V(0, 1, 0);
 // Challenger: the descent stage's top deck; its footpads stand on the dust (as Eagle's do, era3_a11_moonwalk.js)
 const LM_DECK = 2.62, LM_Y = 0.02;
 const PAD = V(0, LM_Y + 0.2, 4.3);
@@ -420,7 +420,7 @@ export default class Handshake extends Chapter3 {
         const bob = (a, b) => Math.sin(t * a + b) * 0.012;
         floatAt(this.sta, hip.set(-0.47 + bob(0.4, 1), 1.3 + bob(0.5, 0), lerp(-0.45, -0.8, near)), Math.PI - 0.12, lerp(0.4, 0.8, near));
         floatAt(this.leo, hip.set(0.2 + bob(0.45, 2), 1.3 + bob(0.42, 1), lerp(-2.75, -2.2, near)), -0.06, lerp(0.25, 0.55, near));
-        floatAt(this.sla, hip.set(0.57 + bob(0.38, 3), 1.38 + bob(0.4, 2), -0.62), -Math.PI / 2 - 0.25, 0.12);
+        floatAt(this.sla, hip.set(0.61 + bob(0.38, 3), 1.38 + bob(0.4, 2), -0.82), -Math.PI / 2 - 0.3, 0.12);
         floatAt(this.kub, hip.set(-0.36 + bob(0.36, 4), 1.5 + bob(0.38, 3), -3.2), 0.14, 0.3);
         const shakeY = s.shake ? Math.sin(t * 7.5) * 0.022 * clamp01(1.6 - (this.shT = (this.shT || 0) + dt * this.F) * 0.4) : (this.shT = 0);
         hS.copy(CL).add(_t.set(-0.012, shakeY, 0.03)); hL.copy(CL).add(_t.set(0.012, shakeY, -0.03));
@@ -478,7 +478,7 @@ export default class Handshake extends Chapter3 {
     this.era = starText('ERA 4', 220); g.add(this.era); this.era.visible = false;
     const look = V(0, 0, 0), SD = 40;
     // where ship i is, k of the way along the great arc from the west (left) to its place in the arch
-    const shipAt = (i, k, out) => { const az = lerp(-112, -63 + i * 18, k) * D2R, el = (17 + 21 * Math.cos(az * 0.9)) * D2R; return out.set(Math.sin(az) * Math.cos(el) * SD, Math.sin(el) * SD, -Math.cos(az) * Math.cos(el) * SD); };
+    const shipAt = (i, k, out) => { const az = lerp(-112, -52.5 + i * 15, k) * D2R, el = (17 + 21 * Math.cos(az * 0.9)) * D2R; return out.set(Math.sin(az) * Math.cos(el) * SD, Math.sin(el) * SD, -Math.cos(az) * Math.cos(el) * SD); };
     this.addScene('garden', { group: g, bounds: 1.5, place: { lat: 38.8, year: 1975, sunLon: 115 }, amb: 0.15, fogFar: 2500,
       sky: () => { this.G.sky.set(300, -28); skyLevel(this.G, 1, 1); this.G.sky.hideMoon?.(); },
       exit: () => { this.lamp.color.setHex(0xffe8c8); this.lamp2.color.setHex(0xfff0dc); this.lamp2.decay = 1.4; this.lamp2.distance = 12; this.G.skyFigures?.stopAll?.(); },
@@ -506,7 +506,7 @@ export default class Handshake extends Chapter3 {
         // Korolev
         if (s.korolev && !kor.on) { kor.show(true); G.audio.chime?.(kor.P.g.position, 0.25); }
         if (!s.korolev && kor.on) kor.show(false);
-        kor.P.look = s.duo ? V(-1.5, 1.15, -2.4) : look; kor.P.pose = s.duo === 2 ? 'talk' : 'idle'; kor.update(dt, t); for (const m of kor.mats) { m.opacity = Math.min(1, kor.k * 1.05); if ('emissiveIntensity' in m) m.emissiveIntensity = 0.22; }
+        kor.P.look = s.duo ? V(-1.5, 1.15, -2.4) : look; kor.P.pose = s.duo === 2 ? 'talk' : 'idle'; kor.update(dt, t); this.lit(kor, 0.66);
         this.korLab.material.opacity = kor.k * 0.9; this.korLab.visible = kor.k > 0.02; this.wvbLab.material.opacity = kor.k * 0.9 * (s.ring ? 1 : 0); this.wvbLab.visible = this.wvbLab.material.opacity > 0.02;
         // the ring: they appear one by one, in the order of the story
         this.rgK = s.ring ? clamp01((this.rgK || 0) + dt * F / 9) : 0;
@@ -515,7 +515,7 @@ export default class Handshake extends Chapter3 {
           if (!s.ring) { E.delay = undefined; if (E.on) E.show(false); }
           E.P.look = s.jfk === 2 ? V(0, 1.5, 0) : look; E.P.pose = E.P.model && s.jfk === 1 && RING[i][0] === 'kennedy' ? 'talk' : 'idle';
           E.update(dt, t);
-          for (const m of E.mats) { m.opacity = Math.min(1, E.k * 1.05); if ('emissiveIntensity' in m) m.emissiveIntensity = 0.2 + 0.06 * Math.sin(t * 2.2 + i); }
+          this.lit(E, 0.62 + 0.08 * Math.sin(t * 2.2 + i));
           E.lab.material.opacity = E.k * 0.9; E.lab.visible = E.k > 0.02;
         });
         this.laika.g.visible = this.ringE[0].k > 0.5;
@@ -540,7 +540,7 @@ export default class Handshake extends Chapter3 {
           S.g.rotateY(t * 0.12 + i);
           const o = clamp01(k * 6); for (const m of S.mats) m.opacity = o;
           S.glow.position.copy(S.g.position); S.glow.material.opacity = 0.2 * o;
-          S.lab.position.copy(S.g.position); S.lab.position.y -= 4.6; S.lab.material.opacity = 0.9 * clamp01((k - 0.75) * 5);
+          S.lab.position.copy(S.g.position); S.lab.position.y -= i % 2 ? 6.4 : 4.4; S.lab.material.opacity = 0.9 * clamp01((k - 0.75) * 5);
         });
         // ERA 4, formed by stars gathering
         this.eK = s.era ? clamp01((this.eK || 0) + dt * F / 6) : 0;
@@ -647,6 +647,15 @@ export default class Handshake extends Chapter3 {
     await cueAt(FINALE_CUE.chord);
     await D.wait(fast ? 1 : 8);
     await cueAt(FINALE_CUE.end);
+  }
+  // an echo here is the real person, softly lit from within in their own colours (not a flat ghost): the model's own
+  // picture glows, warmed or cooled a little by the echo's tint
+  lit(E, glow) {
+    for (const m of E.mats) {
+      m.opacity = Math.min(1, E.k * 1.05); if (!('emissiveIntensity' in m)) continue;
+      if (m.map && m.emissiveMap !== m.map) { m.emissiveMap = m.map; m.emissive.copy(E.tint).lerp(_white, 0.55); m.needsUpdate = true; }
+      m.emissiveIntensity = m.emissiveMap ? glow : 0.2;
+    }
   }
   // a living constellation for the last moment: whichever of the great figures stands highest tonight
   playFigure() {
