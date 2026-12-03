@@ -151,9 +151,9 @@ export default class A13Home extends Apollo13 {
     const wl = C.windows.find((w) => w.name === 'left'), wr = C.windows.find((w) => w.name === 'right');
     const W = this.wdir = wl.local.clone().normalize(), Rt = this.wR = V(-W.z, 0, W.x).normalize(), Up = this.wU = Rt.clone().cross(W).normalize();
     this.wdirR = wr.local.clone().normalize();
-    // The real Earth (the same globe every other scene uses), two and a half hundred thousand kilometres off: three
-    // degrees across, a little under half lit, its day-night line lying level. That line is what the crew aimed by.
-    const SP = this.SPa = earthSpace(G, { earthR: 32, cities: false, air: 1.03, gain: 1.4 }); SP.low = false;
+    // The real Earth (the same globe every other scene uses), two and a half hundred thousand kilometres off: seven
+    // degrees across (larger than life, so it reads in the headset), a little under half lit, its day-night line lying level. That line is what the crew aimed by.
+    const SP = this.SPa = earthSpace(G, { earthR: 75, cities: false, air: 1.03, gain: 1.4 }); SP.low = false;
     this.sunA = spaceSun(60); SP.group.add(this.sunA);
     this.sunDirA = W.clone().multiplyScalar(Math.cos(100 * D2R) * -1).addScaledVector(Up, Math.sin(100 * D2R)).normalize();
     // the sight: far away along the window's line, 14 degrees across
