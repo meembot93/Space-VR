@@ -1,9 +1,12 @@
 // Era 3: the white room at the top of the launch tower, where every American crew boards.
 // The room, the spacecraft's flank and its hatch doors are Blender models (tools/blender/whiteroom.py); behind the
 // open hatch stands the REAL cabin (js/era3/cabin.js, its hatches open), on its tail as it is on the pad. The crew,
-// suited and helmeted, step up one at a time, take hold of the hatch rim, swing their legs in and slide down on their
-// backs into their own couches, where they stay, lying in their seats, in plain sight through the hatch. Then the
-// closeout technician swings the hatch shut.
+// suited and helmeted, step up one at a time. Apollo: each takes the grab bar over the hatch in both hands, hangs
+// from it, lifts his knees and swings his legs and then his hips in through the opening, lets himself down and
+// slides on his back into his own couch (Gemini's hatches lie open on top: there they hold the rim and sit in).
+// They stay lying in their seats, in plain sight through the hatch. Then the closeout technician swings it shut.
+// The same hull, hatch and swing serve the simulator in Building 5 (js/era3/simulator.js): hatchGeo, hatchDoor,
+// swingAboard.
 //
 //   const W = whiteRoom(chapter, { name: 'white', crew: ['borman', 'lovell', 'anders'], craft: 'apollo' | 'gemini',
 //                                  place: { lat, year, sunLon }, sunAz, sign: 'WHITE ROOM  ·  LEVEL 320', update(dt) });
@@ -38,34 +41,112 @@ const CRAFT = {
 };
 const HOMES = [[-0.2, 0.5], [0.3, -0.2], [0.95, -0.65]];
 
+// The hull's own geometry (the same as Blender's), in the white room's frame: R(z) its radius and slope, at(a, z, lift) a
+// point on the outer skin, and for each hatch its rim: middle, axes, where hands take hold of the rim either side at
+// chest height, the sill, the top, and (Apollo) the grab bar overhead (tools/blender/whiteroom.py BAR_UP, BAR_OUT).
+const GEO = {};
+export function hatchGeo(craft) {
+  if (GEO[craft]) return GEO[craft];
+  const c = CRAFT[craft], gem = craft === 'gemini';
+  const R = (z) => { const P = c.prof; for (let i = 0; i < P.length - 1; i++) { const [r0, z0] = P[i], [r1, z1] = P[i + 1]; if ((z0 - z) * (z1 - z) <= 0 && z0 !== z1) return [r0 + (r1 - r0) * (z - z0) / (z1 - z0), (r1 - r0) / (z1 - z0)]; } return [P[0][0], 0]; };
+  const at = (a, z, lift = 0) => { const [r, k] = R(z), ar = a * Math.PI / 180, q = Math.hypot(1, k); return V(-((r + c.th) * Math.sin(ar) + Math.sin(ar) / q * lift), -(z - k / q * lift) + c.ty, c.tz - (EYE + (r + c.th) * Math.cos(ar) + Math.cos(ar) / q * lift)); };
+  const rims = c.hatches.map(([ha, hz, w, h]) => {
+    const cen = at(ha, hz), Y = at(ha, hz - 0.02).sub(at(ha, hz + 0.02)).normalize(), Z = at(ha, hz, 0.1).sub(cen).normalize(), X = new THREE.Vector3().crossVectors(Y, Z).normalize();
+    Z.crossVectors(X, Y);
+    const [r0, k0] = R(hz), q0 = Math.hypot(1, k0), top = at(ha, hz - h / 2 / q0);
+    return { cen, X, Y, Z, w, h, left: at(ha + (w / 2 + 0.03) / r0 * 57.3, hz - 0.12, 0.04), right: at(ha - (w / 2 + 0.03) / r0 * 57.3, hz - 0.12, 0.04), sill: at(ha, hz + h / 2 / q0), top,
+      bar: gem ? null : V(cen.x, top.y + 0.5, top.z - 0.45) };
+  });
+  return (GEO[craft] = { c, gem, R, at, rims });
+}
+// A hatch door on its hinge (a pivot to add to the white room's frame): pivot.userData.set(k) swings it, 1 open .. 0 shut;
+// userData.grip is where a hand holds it.
+export function hatchDoor(craft, i = 0) {
+  const { c, gem, rims } = hatchGeo(craft), { cen, X, Y, Z } = rims[i];
+  // Apollo: hinged on the east side; Gemini: each on its outboard edge
+  const s = gem ? Math.sign(X.x * cen.x) || 1 : Math.sign(X.x) || 1;
+  const pivot = new THREE.Group(), qb = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  pivot.position.copy(cen).addScaledVector(X, s * c.door[0] / 2).addScaledVector(Z, 0.05);
+  const door = piece(craft + '_hatch'); if (door) { door.position.set(-s * c.door[0] / 2, 0, 0); pivot.add(door); }
+  const grip = new THREE.Object3D(); grip.position.set(-s * c.door[0] * 0.8, -c.door[1] * 0.18, 0.1); pivot.add(grip);
+  pivot.userData = { qb, s, open: c.open, k: 1, grip, set(k) { pivot.userData.k = k; pivot.quaternion.copy(qb).multiply(_q.setFromAxisAngle(_y, s * c.open * k)); } };
+  pivot.userData.set(1);
+  return pivot;
+}
+// Where a boarder stands on the step before the hatch (frame coordinates), facing it.
+export const STEP_Y = 0.22;
+export function standAt(rim, out = new THREE.Vector3()) { return rim.bar ? out.set(rim.cen.x, STEP_Y, rim.bar.z - 0.36) : out.set(rim.cen.x, STEP_Y, rim.sill.z - 0.55); }
+// (shoulder height, measured like the hips': on the model's own skeleton while it stands upright)
+const _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
+function shoulderHeight(P) {
+  if (P._sh != null || !P.rig?.bones.LeftArm || !P.inner) return;
+  const r = P.g.rotation.clone(), iy = P.inner.position.y; P.g.quaternion.identity(); P.inner.position.y = 0; P.g.updateWorldMatrix(true, true);
+  P._sh = P.rig.bones.LeftArm.getWorldPosition(_s1).y - P.g.getWorldPosition(_s2).y; P.g.rotation.copy(r); P.inner.position.y = iy;
+}
+export function measure(P) { hipHeight(P); shoulderHeight(P); }
+// From the step into the couch. P stands at standAt(rim) facing the hatch (+z of `frame`, the group P.g is a child of);
+// k runs 0.24 (standing there) .. 1 (lying in the couch `P.spot` of cabin C). They are driven by the hips.
+//  Apollo (rim.bar): both hands up onto the bar; the weight goes onto the arms, the knees come up, and the body swings
+//  under the bar like a pendulum, leaning back, legs then hips going in through the opening; then the hands come down
+//  to the rim, they let themselves down the couch on their back, and across into their own couch.
+//  Gemini: hold the rim, sit back on the sill, legs in, slide down.
+const _hip = V(0, 0, 0), _b = V(0, 0, 0), _st = V(0, 0, 0);
+export function swingAboard(P, k, { frame, C, rim = P.rim }) {
+  P.pose = 'idle'; P.look = null;
+  const hs = (P._hip ?? 0.95), stand = standAt(rim, _st);
+  const fin = _b.copy(P.spot.pos).add(_hip.set(0, 0.57, 0)); C.group.localToWorld(fin); frame.worldToLocal(fin);
+  const slide = ease(seg(k, 0.52, 0.8)), across = ease(seg(k, 0.8, 0.97)), rest = seg(k, 0.93, 1);
+  const hipC = V(rim.cen.x, fin.y + 0.04, fin.z);
+  let pitch, hip, hold, holdRim;
+  if (rim.bar) {
+    const sh = P._sh ?? hs + 0.47, T = sh - hs, bar = rim.bar, sw = ease(seg(k, 0.31, 0.52));
+    // the shoulders hang from the bar: behind it as they reach up, under it as the legs go in
+    const dy = bar.y - (stand.y + sh), dz = bar.z - stand.z, L0 = Math.hypot(dy, dz), ph0 = Math.atan2(dz, dy);
+    const L = lerp(L0, Math.min(L0, 0.56), sw), ph = lerp(ph0, -0.12, sw), th = 1.0 * sw;
+    const sy = bar.y - L * Math.cos(ph), sz = bar.z - L * Math.sin(ph);
+    hip = V(rim.cen.x, sy - T * Math.cos(th), sz + T * Math.sin(th)).lerp(hipC, slide);
+    pitch = -(th + (Math.PI / 2 - 1.0) * ease(seg(slide, 0, 0.5)));
+    // knees up to clear the sill, legs out straight as they go through, knees up again in the couch
+    const tuck = 0.85 * ease(seg(k, 0.31, 0.4));
+    P.sitK = lerp(lerp(tuck, 0.3, ease(seg(k, 0.41, 0.52))), 1, ease(seg(slide, 0.3, 1)));
+    P.sitting = k > 0.31;
+    hold = k > 0.255 && k < 0.6 ? 1 : 0; holdRim = k >= 0.6 && k < 0.72 ? 1 : 0;
+  } else {
+    const swing = ease(seg(k, 0.3, 0.52));
+    // (sat back on the sill, leaning, legs inside; then lying right back as they slide in under the rim)
+    pitch = -Math.PI / 2 * (0.55 * swing + 0.45 * ease(seg(slide, 0, 0.35))); P.sitK = ease(seg(k, 0.3, 0.46)); P.sitting = true;
+    // the hips' path: over the step → level with the opening, just outside → down the middle couch → their own couch
+    hip = stand.clone().add(V(0, hs, 0)).lerp(V(rim.cen.x, rim.sill.y + 0.2, rim.sill.z - 0.2), swing).lerp(hipC, slide);
+    hold = 0; holdRim = seg(k, 0.25, 0.3) * (1 - seg(k, 0.6, 0.7)) > 0.5 ? 1 : 0;
+  }
+  hip.y += Math.sin(slide * Math.PI) * 0.04;
+  hip.lerp(fin, across); hip.y += Math.sin(across * Math.PI) * 0.22;
+  const hl = lerp(hs, 0.57, P.sitK); P.seatH = hl; if (!P.sitting && P.inner) P.inner.position.y = 0;
+  P.g.rotation.order = 'YXZ'; P.g.rotation.set(pitch, 0, 0);
+  P.g.position.set(hip.x, hip.y - hl * Math.cos(pitch), hip.z - hl * Math.sin(pitch));
+  // hands: on the bar while they swing in, on the rim as they let themselves down, then free, then onto their own armrests
+  if (rest > 0 && P.spot.rests) { P.ik = P.ikRest || (P.ikRest = { LeftHand: { to: P.spot.rests[0], k: 1, ease: 3 }, RightHand: { to: P.spot.rests[1], k: 1, ease: 3 } }); return; }
+  const ik = P.ik = P.ikRim || (P.ikRim = { LeftHand: { to: new THREE.Vector3(), pole: null }, RightHand: { to: new THREE.Vector3(), pole: null } });
+  for (const key in ik) {
+    const left = key === 'LeftHand', T = ik[key]; T.k = hold || holdRim; T.ease = hold ? 7 : 5;
+    // (a hand that has let go keeps its last target while it eases off)
+    if (hold) { T.to.set(rim.bar.x + (left ? 0.23 : -0.23), rim.bar.y - 0.035, rim.bar.z - 0.03); frame.localToWorld(T.to); T.pole = [left ? 0.5 : -0.5, -0.5, 0.7]; }
+    else if (holdRim || !rim.bar) { T.to.copy(left ? rim.left : rim.right); frame.localToWorld(T.to); T.pole = null; }
+  }
+}
+
 export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', place, sunAz = 100, sign = 'WHITE ROOM  ·  LEVEL 320', update = null, aboard = [], seats = null } = {}) {
   const gem = craft === 'gemini', c = CRAFT[craft];
   folkReset();
   const g = new THREE.Group();
   for (const n of ['room', craft + '_bay']) { const m = piece(n); if (m) g.add(m); }
-  // the hull's own geometry (the same as Blender's): a point on the outer skin
-  const R = (z) => { const P = c.prof; for (let i = 0; i < P.length - 1; i++) { const [r0, z0] = P[i], [r1, z1] = P[i + 1]; if ((z0 - z) * (z1 - z) <= 0 && z0 !== z1) return [r0 + (r1 - r0) * (z - z0) / (z1 - z0), (r1 - r0) / (z1 - z0)]; } return [P[0][0], 0]; };
-  const at = (a, z, lift = 0) => { const [r, k] = R(z), ar = a * Math.PI / 180, q = Math.hypot(1, k); return V(-((r + c.th) * Math.sin(ar) + Math.sin(ar) / q * lift), -(z - k / q * lift) + c.ty, c.tz - (EYE + (r + c.th) * Math.cos(ar) + Math.cos(ar) / q * lift)); };
+  const { R, at, rims } = hatchGeo(craft);
   // the real cabin behind the hatch, stood on its tail, its lights on, every couch waiting
   const C = cabin(craft, { open: true, all: true, couchUp: gem ? 0 : 0.95 });
   C.group.quaternion.setFromAxisAngle(V(1, 0, 0), -Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI)); C.group.position.set(0, c.ty, c.tz);
   g.add(C.group); dressCabin(C).catch(() => {}); C.lights(true, gem ? 1.3 : 0.55);   // (soft: seen from the bright white room, a strong cabin light washes the inside out to a white blank)
   // the hatch doors, each on its hinge line along the hull
-  const hinges = [], rims = [];
-  for (const [ha, hz, w, h] of c.hatches) {
-    const cen = at(ha, hz), Y = at(ha, hz - 0.02).sub(at(ha, hz + 0.02)).normalize(), Z = at(ha, hz, 0.1).sub(cen).normalize(), X = new THREE.Vector3().crossVectors(Y, Z).normalize();
-    Z.crossVectors(X, Y);
-    const s = gem ? Math.sign(X.x * cen.x) || 1 : Math.sign(X.x) || 1;   // Apollo: hinged on the east side; Gemini: each on its outboard edge
-    const pivot = new THREE.Group(), qb = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
-    pivot.position.copy(cen).addScaledVector(X, s * c.door[0] / 2).addScaledVector(Z, 0.05);
-    const door = piece(craft + '_hatch'); if (door) { door.position.set(-s * c.door[0] / 2, 0, 0); pivot.add(door); }
-    const grip = new THREE.Object3D(); grip.position.set(-s * c.door[0] * 0.8, -c.door[1] * 0.18, 0.1); pivot.add(grip);
-    pivot.userData = { qb, s, open: c.open, k: 1, grip, set(k) { pivot.userData.k = k; pivot.quaternion.copy(qb).multiply(_q.setFromAxisAngle(_y, s * c.open * k)); } };
-    pivot.userData.set(1); g.add(pivot); hinges.push(pivot);
-    // where hands take hold of the rim, either side of the opening at chest height; the sill; the middle
-    const [r0, k0] = R(hz), q0 = Math.hypot(1, k0);
-    rims.push({ cen, X, Y, Z, w, h, left: at(ha + (w / 2 + 0.03) / r0 * 57.3, hz - 0.12, 0.04), right: at(ha - (w / 2 + 0.03) / r0 * 57.3, hz - 0.12, 0.04), sill: at(ha, hz + h / 2 / q0), top: at(ha, hz - h / 2 / q0) });
-  }
+  const hinges = rims.map((_, i) => { const h = hatchDoor(craft, i); g.add(h); return h; });
   // the view out of the east window, the signs
   outlook(g, { w: 3.4, d: 3.2 }, 'e', 'sea', { floor: 30, at: 0.2, seed: 6 });
   { const RM = { w: 3.4, d: 3.2 };
@@ -90,9 +171,9 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
   ch.people.push(W.wendt, W.tech, ...W.crew);
   // the order they board in (Apollo: the commander to the far couch, then the other side, the middle one last)
   const order = c.order.filter((i) => i < W.crew.length);
-  W.reset = () => { W.st.board = 0; W.st.hatch = 0; W.crew.forEach((P) => { P.k = 0; sit(P, false); P.sitK = 0; P.seatH = null; P.ik = null; P.g.visible = true; P.g.position.copy(P.home); P.g.rotation.set(0, P.yaw0, 0); P.pose = 'idle'; P.look = V(0.85, 1.7, 0.45); });
+  W.reset = () => { W.st.board = 0; W.st.hatch = 0; W.crew.forEach((P) => { P.k = 0; sit(P, false); P.sitK = 0; P.seatH = null; P.ik = null; if (P.inner) P.inner.position.y = 0; P.g.visible = true; P.g.position.copy(P.home); P.g.rotation.set(0, P.yaw0, 0); P.pose = 'idle'; P.look = V(0.85, 1.7, 0.45); });
     hinges.forEach((h) => h.userData.set(1)); W.tech.g.position.copy(techHome); W.tech.g.rotation.y = 1.0; W.tech.ik = null; W.tech.pose = 'idle'; };
-  const _hip = V(0, 0, 0), _a = V(0, 0, 0), _b = V(0, 0, 0);
+  const _a = V(0, 0, 0);
   W.update = (dt) => {
     const F = ch.F || 1;
     g.updateMatrixWorld(true);
@@ -100,33 +181,16 @@ export function whiteRoom(ch, { name = 'white', crew = [], craft = 'apollo', pla
     order.forEach((ci, n) => {
       const P = W.crew[ci]; if (W.st.board <= n || !P.spot) return;
       P.k = Math.min(1, P.k + dt * F / 11); P.look = null;
-      const rim = P.rim, hs = (P._hip ?? 0.95), stepY = 0.22;
-      const stand = _a.set(rim.cen.x, stepY, rim.sill.z - 0.55);                              // on the step, facing the hatch
+      const rim = P.rim, stepY = STEP_Y, stand = standAt(rim, _a);
       const k = P.k;
       if (k < 0.24) {           // walk to the step and up onto it
-        hipHeight(P);   // (their hip height, measured while they still stand upright)
+        // (their hip and shoulder height, measured while they still stand upright)
+        measure(P);
         const u = ease(k / 0.24); P.g.position.lerpVectors(P.home, stand, u); P.g.position.y = stepY * ease((u - 0.7) / 0.3);
         P.g.rotation.order = 'YXZ'; P.g.rotation.set(0, damp(P.g.rotation.y, u > 0.85 ? 0 : Math.atan2(stand.x - P.home.x, stand.z - P.home.z), 6, dt), 0); P.pose = u < 0.97 ? 'walk' : 'idle';
         return;
       }
-      // from here on they are driven by the hips: take hold of the rim, lean back and swing the legs through (knees
-      // tucked), slide down the couch on their back, and (Apollo) across into their own couch
-      P.pose = 'idle'; P.sitting = true;
-      const swing = ease(seg(k, 0.3, 0.52)), slide = ease(seg(k, 0.52, 0.8)), across = ease(seg(k, 0.8, 0.97));
-      // (sat back on the sill, leaning, legs inside; then lying right back as they slide in under the rim)
-      const pitch = -Math.PI / 2 * (0.55 * swing + 0.45 * ease(seg(slide, 0, 0.35))); P.sitK = ease(seg(k, 0.3, 0.46));
-      const hl = lerp(hs, 0.57, P.sitK); P.seatH = hl;
-      // the hips' path: over the step → level with the opening, just outside → down the middle couch → their own couch
-      const fin = _b.copy(P.spot.pos).add(_hip.set(0, 0.57, 0)); C.group.localToWorld(fin); g.worldToLocal(fin);
-      const hipA = stand.clone().add(V(0, hs, 0)), hipB = V(rim.cen.x, rim.sill.y + 0.2, rim.sill.z - 0.2), hipC = V(rim.cen.x, fin.y + 0.04, fin.z);
-      const hip = hipA.lerp(hipB, swing).lerp(hipC, slide); hip.y += Math.sin(slide * Math.PI) * 0.04;
-      hip.lerp(fin, across); hip.y += Math.sin(across * Math.PI) * 0.22;
-      P.g.rotation.order = 'YXZ'; P.g.rotation.set(pitch, 0, 0);
-      P.g.position.set(hip.x, hip.y - hl * Math.cos(pitch), hip.z - hl * Math.sin(pitch));
-      // hands: on the rim while they swing in, then free, then onto their own armrests
-      const hold = seg(k, 0.25, 0.3) * (1 - seg(k, 0.6, 0.7)), rest = seg(k, 0.93, 1);
-      if (rest > 0 && P.spot.rests) P.ik = { LeftHand: { to: P.spot.rests[0], k: 1, ease: 3 }, RightHand: { to: P.spot.rests[1], k: 1, ease: 3 } };
-      else { P.ik = P.ikRim || (P.ikRim = { LeftHand: { to: rim.left.clone() }, RightHand: { to: rim.right.clone() } }); for (const key in P.ik) { P.ik[key].k = hold > 0.5 ? 1 : 0; P.ik[key].ease = 5; g.localToWorld(P.ik[key].to.copy(key === 'LeftHand' ? rim.left : rim.right)); } }
+      swingAboard(P, k, { frame: g, C });
     });
     // the technician steps up and swings the hatch shut, a hand on it all the way
     const shut = W.st.hatch ? 1 : 0; let moving = false;

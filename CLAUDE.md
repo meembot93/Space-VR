@@ -31,6 +31,11 @@
   name it by line id, import with `tools/narration/import.py`, and make the text in `js/script.js` match the words spoken.
 - Docked Apollo ships are joined with `dockMount` (`js/era3/dock.js`, measured from the models), never by hand-set offsets. The Moon
   on foot is `js/era3/moonsurf.js` + `js/era3/moonwalkers.js`; recovery at sea is `js/era3/recovery.js`; the Oval Office `js/era3/ovaloffice.js`.
+- Apollo 13 kit (`js/era3/a13.js`): the problem list is 13 items; inside a cabin show it with `board.cueCard(C, scene, LM_CARD | CM_CARD)`.
+  The damaged Service Module is a Blender model (`apollo_csm.py a13`), the heat shield `cmBase()` in `js/era3/cm.js`. Simulator: `js/era3/simulator.js`;
+  bleachers with real seats: `js/era3/grandstand.js` (`grandstand().spots()` seats a Crowd); Apollo-Soyuz interior `js/era3/astp.js`; finale garden `js/era3/garden.js`.
+- A 0/1 story flag given to `.visible` shows the thing (three.js treats 0 as visible): write `x.visible = !!s.flag`.
+- After merging helper branches, search for leftover `<<<<<<<` before testing (one in `js/script.js` stopped the whole game loading).
 - A `//` comment in the middle of a one-line statement swallows the rest of the line (it broke the white room twice): comments go on their own line.
 - `REAL=1 node tools/test/kids-test.js <n>` plays a chapter at real speed with narration timing (what Meem sees); fast mode hides timing faults.
 - Run `tools/test` (IWER headset emulator) after changing controls or a chapter's story.

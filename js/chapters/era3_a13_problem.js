@@ -17,9 +17,10 @@ import { loadAll, copy } from '../era3/craft.js';
 import { cabin, panelLamp, dressCabin } from '../era3/cabin.js';
 import { Puffs, envMap, cabinRumble, bang, masterAlarm, click, hiss } from '../era3/fx.js';
 import { earthSpace, spaceSun } from '../era3/worlds.js';
-import { Apollo13, mcc13, MCC_SPOT, drawData, cueNth, docked } from '../era3/a13.js';
+import { Apollo13, LM_CARD, CM_CARD, mcc13, MCC_SPOT, drawData, cueNth, docked } from '../era3/a13.js';
+import { a13prop } from '../era3/a13props.js';
 import { holdProp } from '../people.js';
-import { glowSprite } from '../wow/fx.js';
+import { glowSprite, glowPoints } from '../wow/fx.js';
 import { canvasTex, lerp } from '../util.js';
 import { rng } from '../shapes.js';
 
@@ -27,13 +28,18 @@ const M = await loadAll(['craft/apollo_csm', 'craft/lm_ascent', 'craft/lm_descen
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const EYE = V(0, 1.6, 0);
+// where the problem list's clipboard hangs in Aquarius: low on the front wall, under the left window
 
 // a notepad with Lovell's columns of angles in pencil
 function notepad() {
   const tex = canvasTex(128, 160, (c, w, h) => { c.fillStyle = '#f4f0dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9ab0d0'; for (let y = 20; y < h; y += 12) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
     c.fillStyle = '#333'; c.font = '11px monospace'; const r = rng(4); for (let i = 0; i < 10; i++) c.fillText(`${(r() * 360).toFixed(1)}  ${(r() * 360).toFixed(1)}`, 8, 30 + i * 12); });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.006), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
-  return m;
+  // (the pad itself is a Blender prop, tools/blender/a13_props.py; this is the page written on it)
+  const pad = a13prop('notepad', { lit: 0.25 });
+  if (!pad) return new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.006), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+  const g = new THREE.Group(); g.add(pad);
+  const page = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.15), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 })); page.position.set(0, -0.004, 0.0006); g.add(page);
+  return g;
 }
 
 export default class A13Problem extends Apollo13 {
@@ -57,10 +63,32 @@ export default class A13Problem extends Apollo13 {
     this.master = panelLamp(0.1, 0.035, { text: 'MASTER ALARM', col: '#c02818', font: 'bold 28px sans-serif' }); C.overlay('master', this.master);
     this.uv = panelLamp(0.12, 0.035, { text: 'MAIN B UNDERVOLT', col: '#c88010', font: 'bold 22px sans-serif' }); C.overlay('master', this.uv); this.uv.position.x += 0.14;
     this.o2 = panelLamp(0.08, 0.035, { text: 'O2 PRESS', col: '#c88010', font: 'bold 26px sans-serif' }); C.overlay('master', this.o2); this.o2.position.x -= 0.12;
+    // the problem list, on a clipboard on the cabin wall
+    this.board.cueCard(C, 'odyssey', CM_CARD);
+    // the cloud Lovell sees out of the window: gas and ice streaming away from the ship's side, lit by the Sun. It crosses
+    // the two windows over the panel (the side windows are hidden from the couches), right to left and upward
+    const wR = C.windows.find((w) => w.name === 'rdvR').local.clone().normalize(), wL = C.windows.find((w) => w.name === 'rdvL').local.clone().normalize();
+    this.wR = wR;
+    const ventN = wL.clone().sub(wR).normalize().add(V(0, 0.25, -0.2)).normalize(), ventFrom = EYE.clone().addScaledVector(wR, 7).addScaledVector(ventN, -3);
+    this.ventIn = new Puffs(260, { floor: null }); g.add(this.ventIn.mesh);
+    this.iceIn = glowPoints(90, { sizeScale: 420 }); g.add(this.iceIn);
+    { const r = rng(12); this.iceInP = Array.from({ length: 90 }, () => ({ k: r(), a: r() * 6.28, sp: 0.5 + r(), ph: r() * 6.28, sz: 0.5 + r() })); }
     this.addScene('odyssey', { group: g, bounds: 0.25, indoors: true, airless: true, amb: 0, fogFar: 9000,
-      enter: () => { this.G.sky.set(200, -40); },
+      enter: () => { this.G.sky.set(200, -40); this.ventIn.clear(); },
       update: (dt, t) => {
         const s = this.s;
+        // the venting, out of the windows
+        { const from = ventFrom, n = ventN, U = this.iceIn.userData;
+          // (a thin, streaky cloud you can see the black sky through, not a white-out: s.vent is how hard it blows)
+          this.ventAcc = (this.ventAcc || 0) + dt * 16 * s.vent;
+          while (this.ventAcc >= 1) { this.ventAcc -= 1; const sp = 2.5 + Math.random() * 3.5;
+            this.ventIn.emit(from.x, from.y, from.z, n.x * sp + (Math.random() - 0.5) * 1.6, n.y * sp + (Math.random() - 0.5) * 1.6, n.z * sp + (Math.random() - 0.5) * 1.6, 0.4, 1.3 + Math.random() * 2, 3.5 + Math.random() * 2, Math.random() < 0.4 ? 0xffffff : 0xdfeaf6, 0.15, 0.08, 0.5); }
+          this.ventIn.update(this.G, dt);
+          this.iceIn.visible = !!s.vent;
+          this.iceInP.forEach((q, i) => { q.k = (q.k + dt * 0.12 * q.sp) % 1; const d = q.k * 13, w = 0.3 + q.k * 2.6;
+            U.pos.set([from.x + n.x * d + Math.cos(q.a) * w, from.y + n.y * d + Math.sin(q.a) * w, from.z + n.z * d + Math.sin(q.a * 2.3) * w], i * 3);
+            const tw = Math.pow(0.5 + 0.5 * Math.sin(t * (5 + q.sp * 6) + q.ph), 6) * (1 - q.k); U.col.set([tw, tw, tw * 1.1], i * 3); U.size[i] = q.sz * 0.03; });
+          U.commit(); }
         // the lights: steady, then a flicker after the bang, then dimming as the power goes
         const flick = s.bang && (this.t - this.bangT) < 3 ? (Math.random() < 0.3 ? 0.3 : 1) : 1;
         C.lights(s.power > 0.02, Math.max(0.02, s.power) * flick);
@@ -73,7 +101,8 @@ export default class A13Problem extends Apollo13 {
         this.swiO.look = s.bang ? V(0, 1.7, -0.8) : V(-0.4, 1.4, -0.8);
         this.swiO.pose = s.swiTalk ? 'talk' : s.bang ? 'gasp' : 'work';
         this.lovO.pose = s.lovTalk ? 'talk' : s.bang ? 'gasp' : 'idle'; this.haiO.pose = s.bang ? 'gasp' : 'idle';
-        this.lovO.look = s.window ? C.group.localToWorld(C.windows.find((w) => w.name === 'sideR').local.clone().add(EYE)) : V(0, 1.6, 0);
+        this.lovO.look = s.window ? C.group.localToWorld(C.windows.find((w) => w.name === 'rdvR').local.clone().add(EYE)) : V(0, 1.6, 0);
+        if (s.window) this.haiO.look = this.lovO.look;
       } });
   }
 
@@ -101,30 +130,66 @@ export default class A13Problem extends Apollo13 {
   }
 
   // ---------- Outside: the cloud of gas ----------
+  // You float 15 m off the Service Module's side with the blown-out bay in the middle of your view: the ships lie
+  // across you, nose to the right, and the gas sprays out of the bay up and to the left, across the black sky,
+  // lit from behind by the Sun: a dense white jet at the hole, a wide thin sheet of gas fanning out round it, and
+  // ice crystals glittering all through it.
   buildOutside() {
     const g = new THREE.Group();
     const SP = this.SPo = earthSpace(this.G, { earthR: 16 });
-    SP.earth.position.set(240, 50, -330); SP.sunDir.set(-0.5, 0.35, 0.6).normalize();
+    SP.earth.position.set(300, -40, -260); SP.sunDir.set(0.55, 0.5, 0.67).normalize();
     this.sunO = spaceSun(50); SP.group.add(this.sunO);
     const D = this.dk = docked(M, envMap('space'), { damaged: true });
-    D.group.rotation.set(0.1, -0.5, -Math.PI / 2 - 0.15); D.group.position.set(2, 0.4, -24); g.add(D.group);
-    // the vent: glittering gas and bits pouring out of the side of the Service Module
-    this.vent = new Puffs(500, { floor: null }); g.add(this.vent.mesh);
-    this.ventAt = new THREE.Object3D(); this.ventAt.position.set(0, -3.6, 2.2); D.csm.add(this.ventAt);
-    this.sparks = glowSprite(0xffffff, 3, 0); g.add(this.sparks);
+    // the ships' own axes in the world: y = toward the nose, z = straight out of the bay
+    const ay = V(0.85, -0.05, 0.5).normalize(), az = V(-0.45, 0.6, 0.66); az.addScaledVector(ay, -az.dot(ay)).normalize(); const ax = ay.clone().cross(az);
+    this.q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax, ay, az));
+    D.group.quaternion.copy(this.q0); g.add(D.group);
+    const BAY = V(0.2, 1.4, -12.5);
+    const _off = new THREE.Vector3();
+    const place = () => { D.group.position.set(0, 0, 0); D.group.updateMatrixWorld(true); D.bay.getWorldPosition(_off); D.group.position.copy(BAY).sub(_off); D.group.updateMatrixWorld(true); };
+    place();
+    // the vent: gas (soft puffs), ice (glittering points), and a glow where it leaves the bay
+    this.vent = new Puffs(900, { floor: null }); g.add(this.vent.mesh);
+    this.ice = glowPoints(520, { sizeScale: 700 }); g.add(this.ice);
+    { const r = rng(8); this.iceP = Array.from({ length: 520 }, () => ({ p: V(0, -99, 0), v: V(0, 0, 0), life: 0, age: 9, ph: r() * 6.28, sp: 4 + r() * 9, sz: 0.5 + r() * r() * 2.2 })); this.iceI = 0; }
+    this.haze = [1.6, 3.4, 6].map((d, i) => { const sp = glowSprite(0xdcecff, [2.5, 4, 6][i], 0); g.add(sp); sp.userData.d = d; return sp; });
+    this.sparks = glowSprite(0xffffff, 3.2, 0); g.add(this.sparks);
+    const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _qw = new THREE.Quaternion();
+    // one step of the venting (run a few seconds' worth as you arrive, so the cloud is already there)
+    const blow = (dt, t) => {
+      const s = this.s;
+      D.bay.getWorldPosition(_p); g.worldToLocal(_p); _n.set(0, 0, 1).transformDirection(D.csm.matrixWorld); _u.set(0, 1, 0).transformDirection(D.csm.matrixWorld); _w.crossVectors(_n, _u);
+      if (s.vent) {
+        // the jet: fast, dense and bright out of the hole. The sheet: slower gas spreading wide along the ship's side
+        const nj = Math.round(dt * 90), ns = Math.round(dt * 40);
+        for (let i = 0; i < nj; i++) { const sp = 5 + Math.random() * 6, a = (Math.random() - 0.5) * 0.7, b = (Math.random() - 0.5) * 0.5, y0 = (Math.random() - 0.5) * 2.4;
+          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.3, 1.0 + Math.random() * 1.3, 2.6 + Math.random() * 1.8, Math.random() < 0.5 ? 0xffffff : 0xe6f0fa, 0.3, 0.06, 0.6); }
+        for (let i = 0; i < ns; i++) { const sp = 2 + Math.random() * 3, a = (Math.random() - 0.5) * 2.6, b = (Math.random() - 0.5) * 1.2, y0 = (Math.random() - 0.5) * 4.5;
+          this.vent.emit(_p.x + _u.x * y0, _p.y + _u.y * y0, _p.z + _u.z * y0, (_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp, 0.8, 3.2 + Math.random() * 3, 4.5 + Math.random() * 2.5, 0xd4e2f2, 0.09, 0.04, 0.25); }
+        const ni = Math.round(dt * 70);
+        for (let i = 0; i < ni; i++) { const q = this.iceP[this.iceI]; this.iceI = (this.iceI + 1) % this.iceP.length; const sp = 2 + Math.random() * 7, a = (Math.random() - 0.5) * 1.5, b = (Math.random() - 0.5) * 1.0, y0 = (Math.random() - 0.5) * 3;
+          q.p.copy(_p).addScaledVector(_u, y0); q.v.set((_n.x + _u.x * a + _w.x * b) * sp, (_n.y + _u.y * a + _w.y * b) * sp, (_n.z + _u.z * a + _w.z * b) * sp); q.age = 0; q.life = 4 + Math.random() * 4; }
+      }
+      this.vent.update(this.G, dt);
+      const U = this.ice.userData;
+      this.iceP.forEach((q, i) => { q.age += dt; if (q.age >= q.life) { U.size[i] = 0; U.col.set([0, 0, 0], i * 3); return; } q.p.addScaledVector(q.v, dt);
+        // tumbling crystals: each one flashes as a face of it catches the Sun
+        const k = q.age / q.life, tw = Math.pow(0.5 + 0.5 * Math.sin(t * q.sp + q.ph), 8) * 1.6 + 0.12, f = Math.min(1, q.age * 4) * (1 - k * k);
+        U.pos.set([q.p.x, q.p.y, q.p.z], i * 3); U.col.set([tw * f, tw * f, tw * f * 1.08], i * 3); U.size[i] = q.sz * 0.05; });
+      U.commit();
+    };
     this.addScene('outside', { group: g, bounds: 0.4, space: SP, amb: 0, fogFar: 9000,
+      enter: () => { this.vent.clear(); for (const q of this.iceP) q.age = 9; this.outT = 0; place(); for (let i = 0; i < 70; i++) blow(0.06, i * 0.06); },
       update: (dt, t) => {
-        const s = this.s;
+        const s = this.s; this.outT += dt;
         SP.atmoU.sun.value.copy(SP.sunDir); this.sunO.position.copy(SP.sunDir).multiplyScalar(1400).add(EYE);
-        this.key.position.copy(SP.sunDir).multiplyScalar(80); this.key.target.position.copy(D.group.position); this.key.intensity = 2.4;
-        D.group.rotation.x = 0.1 + Math.sin(t * 0.3) * 0.05; D.group.rotation.y = -0.5 + t * 0.01;
-        const p = this.ventAt.getWorldPosition(new THREE.Vector3()), n = V(0, 0, 1).transformDirection(D.csm.matrixWorld);
-        if (s.vent) for (let i = 0; i < 6; i++) {
-          const sp = 3 + Math.random() * 4, jx = (Math.random() - 0.5) * 1.4, jy = (Math.random() - 0.5) * 1.4;
-          this.vent.emit(p.x, p.y, p.z, n.x * sp + jx, n.y * sp + jy, n.z * sp + (Math.random() - 0.5), 0.4, 2.5 + Math.random() * 3, 3 + Math.random() * 2, Math.random() < 0.3 ? 0xfff8e8 : 0xd8e0e8, 0.55, 0.05);
-        }
-        this.vent.update(this.G, dt, [0, 0], 0.4);
-        this.sparks.position.copy(p).addScaledVector(n, 1.5); this.sparks.material.opacity = s.vent ? 0.5 + 0.3 * Math.sin(t * 13) : 0;
+        this.key.position.copy(SP.sunDir).multiplyScalar(80); this.key.target.position.copy(BAY); this.key.intensity = 2.6;
+        // the ships: knocked into a slow wobble by the venting
+        D.group.quaternion.copy(this.q0).multiply(_qw.setFromEuler(new THREE.Euler(Math.sin(this.outT * 0.31) * 0.035, Math.sin(this.outT * 0.23) * 0.03, Math.sin(this.outT * 0.17) * 0.025))); place();
+        blow(dt, t);
+        D.bay.getWorldPosition(_p); _n.set(0, 0, 1).transformDirection(D.csm.matrixWorld);
+        this.haze.forEach((sp, i) => { sp.position.copy(_p).addScaledVector(_n, sp.userData.d); g.worldToLocal(sp.position); sp.material.opacity = s.vent ? [0.3, 0.14, 0.07][i] * (0.85 + 0.15 * Math.sin(t * (7 + i * 3))) : 0; });
+        this.sparks.position.copy(_p).addScaledVector(_n, 0.4); g.worldToLocal(this.sparks.position); this.sparks.material.opacity = s.vent ? 0.55 + 0.3 * Math.sin(t * 13) : 0;
       } });
   }
 
@@ -139,9 +204,11 @@ export default class A13Problem extends Apollo13 {
     holdProp(this.lovA, notepad(), 'Left', [0, 0.08, 0.06]);
     this.people.push(this.lovA, this.haiA, this.swiA);
     // the panels' lamps and screens: dark, then lit one patch at a time as Haise brings them up
+    // (every lamp sits ON the main panel, a little off its face: they used to be scattered over the whole front wall,
+    // so half of them hung in the windows like coloured stars)
     this.lmGlow = []; const r = rng(31);
-    C.group.traverse((o) => { if (o.isMesh && o.material?.map && o !== C.shell) { /* panels keep their paint */ } });
-    for (let i = 0; i < 22; i++) { const s = glowSprite([0xffa040, 0x80ff90, 0xffe080][i % 3], 0.05 + r() * 0.04, 0); s.position.set((r() - 0.5) * 1.9, 0.6 + r() * 1.5, -0.74 + (r() < 0.3 ? r() * 0.4 : 0)); if (Math.abs(s.position.x) > 1.05) s.position.x = Math.sign(s.position.x) * 1.08; C.group.add(s); this.lmGlow.push({ s, at: r() }); }
+    for (let i = 0; i < 20; i++) { const s = glowSprite([0xffa040, 0x80ff90, 0xffe080][i % 3], 0.022 + r() * 0.02, 0); s.position.set((r() - 0.5) * 0.62, (r() - 0.5) * 0.38, 0.012); C.panel.add(s); this.lmGlow.push({ s, at: r() }); }
+    this.board.cueCard(C, 'aquarius', LM_CARD);
     this.flash = glowSprite(0xfff0d8, 0.4, 0); C.group.add(this.flash);
     this.addScene('aquarius', { group: g, bounds: 0.25, indoors: true, airless: true, amb: 0, fogFar: 9000,
       enter: () => { this.G.sky.set(200, -40); },
@@ -184,15 +251,18 @@ export default class A13Problem extends Apollo13 {
     await l5;
     s.kranzTalk = 1; await D.say('ch31_06'); s.kranzTalk = 0;
     await this.go(D, 'odyssey', 0, 0.6, { x: 0, z: 0 });
-    s.window = 1;
+    s.window = 1; s.vent = 1;
+    // (Astra by the window where the cloud is)
+    s.guide = EYE.clone().addScaledVector(this.wR, 1.0).add(V(0.32, -0.05, 0)).toArray();
     const l7 = D.sayAsync('ch31_07');
     await D.cue('sees a cloud');
-    s.vent = 1; this.vent.clear();
+    await D.wait(fast ? 0.2 : 1.6);
     await this.go(D, 'outside', 0, 0.6, { x: 0, z: 0 });
-    s.guide = [-2, 2.4, -6]; hiss(G, null, 0.08, 4);
+    s.guide = [-3.4, 0.4, -6]; hiss(G, null, 0.1, 9);
     await l7;
     await D.say('ch31_08');
-    await D.wait(fast ? 0.3 : 2);
+    hiss(G, null, 0.07, 5);
+    await D.wait(fast ? 0.3 : 4);
     await this.go(D, 'mcc', yawTo(MCC_SPOT.bearing), 0.6, { x: MCC_SPOT.x, z: MCC_SPOT.z });
     s.guide = [3.5, 2.6, 2.6];
     s.liebTalk = 1; await D.say('ch31_09'); s.liebTalk = 0;
@@ -201,7 +271,7 @@ export default class A13Problem extends Apollo13 {
     await l10;
     // 3. Fifteen minutes of power; the lifeboat
     await this.go(D, 'odyssey', 0, 0.6, { x: 0, z: 0 });
-    s.window = 0; s.power = 0.5;
+    s.window = 0; s.vent = 0.4; s.power = 0.5;
     const l11 = D.sayAsync('ch31_11');
     await D.cue('Problem three'); B.card(2);
     await l11;

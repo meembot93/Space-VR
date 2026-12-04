@@ -1,5 +1,9 @@
 # Apollo Command and Service Module ("Columbia"), stylized, for Era 3. One mesh, one material.
 #   python3 tools/blender/apollo_csm.py [out.glb]
+#   python3 tools/blender/apollo_csm.py a13     Apollo 13's ship after the explosion (models/era3/craft/apollo_csm_a13.glb):
+#       the whole skin panel of the Service Module's sector 4 gone from the top shelf to the engine end, torn edges,
+#       the fuel cells, oxygen and hydrogen tanks on their shelves in the open bay (oxygen tank 2 burst), hanging
+#       insulation and wiring, soot round the hole, the high-gain antenna knocked askew. The bay faces -y (game +z).
 # Real sizes in metres: CM 3.9 m across, 3.2 m tall; SM 3.9 m across, 7.5 m with its engine bell.
 # Origin = the centre of the CM's heat shield (the join with the service module). +z (glTF +y) = nose.
 import math, os, sys
@@ -8,6 +12,7 @@ import bpy  # (loads mathutils)
 from mathutils import Matrix, Vector, Euler
 from kit import Kit, reset
 
+A13 = 'a13' in sys.argv
 reset()
 k = Kit({
     'silver':   ((0.80, 0.81, 0.83), 0.28, 1.0),   # CM's polished skin
@@ -26,6 +31,17 @@ k = Kit({
     'blue':     ((0.06, 0.12, 0.40), 0.6, 0.0),
     'flagwhite':((0.92, 0.92, 0.90), 0.6, 0.0),
     'gold':     ((0.85, 0.62, 0.20), 0.3, 1.0),    # foil on the antenna
+    # (Apollo 13's open bay)
+    'beam':     ((0.50, 0.52, 0.50), 0.5, 0.7),    # the bay's aluminium beams, shelves and tunnel wall (green-grey primer)
+    'tank':     ((0.74, 0.75, 0.77), 0.3, 0.9),    # oxygen tanks (polished shells)
+    'tank2':    ((0.60, 0.58, 0.55), 0.4, 0.8),    # hydrogen tanks (titanium)
+    'fcell':    ((0.80, 0.80, 0.77), 0.5, 0.3),    # fuel cells
+    'mylar':    ((0.82, 0.83, 0.85), 0.2, 0.9),    # silver insulation
+    'kapton':   ((0.80, 0.55, 0.16), 0.3, 0.8),    # gold insulation
+    'soot':     ((0.05, 0.045, 0.04), 0.9, 0.0),   # scorched
+    'wire_r':   ((0.55, 0.10, 0.08), 0.6, 0.0),
+    'wire_y':   ((0.78, 0.66, 0.20), 0.6, 0.0),
+    'wire_w':   ((0.82, 0.82, 0.80), 0.6, 0.0),
 })
 
 R = 1.95                  # body radius
@@ -96,14 +112,22 @@ k.lathe([(R, SM_TOP), (R, SM_TOP - 0.45)], SEG, 'white2')                       
 def sm_col(i, b):
     sector = i * 6 // SEG
     return 'white2' if sector in (1, 4) and b == 1 else 'white'
-k.lathe([(R, SM_TOP - 0.45), (R, -2.2), (R, -5.6), (R, SM_BOT)], SEG, colors=sm_col)
+BAY0, BAY1 = math.radians(243.75), math.radians(296.25)     # the lost panel: 7 of the 48 facets, middle at -y
+if A13:
+    def sm_col13(i, b):
+        sector = int((BAY1 + (i + 0.5) * math.radians(7.5)) % (2 * math.pi) / (math.pi / 3))
+        return 'white2' if sector in (1, 4) and b == 1 else 'white'
+    k.lathe([(R, SM_TOP - 0.45), (R, -2.2), (R, -5.6), (R, SM_BOT)], SEG - 7, colors=sm_col13, a0=BAY1, a1=BAY0 + 2 * math.pi)
+else:
+    k.lathe([(R, SM_TOP - 0.45), (R, -2.2), (R, -5.6), (R, SM_BOT)], SEG, colors=sm_col)
 # seams between the sectors and round the body
 for s in range(6):
     a = s * math.pi / 3
     k.box((R * math.cos(a), R * math.sin(a), (SM_TOP + SM_BOT) / 2), (0.05, 0.05, SM_TOP - SM_BOT - 0.4),
           'line', rot=(0, 0, a))
 for z in (SM_TOP - 0.45, -5.6):
-    k.lathe([(R + 0.012, z - 0.025), (R + 0.012, z + 0.025)], SEG, 'line')
+    if A13 and z < -1: k.lathe([(R + 0.012, z - 0.025), (R + 0.012, z + 0.025)], SEG - 7, 'line', a0=BAY1, a1=BAY0 + 2 * math.pi)
+    else: k.lathe([(R + 0.012, z - 0.025), (R + 0.012, z + 0.025)], SEG, 'line')
 # aft bulkhead and engine
 k.lathe([(R, SM_BOT), (1.75, SM_BOT - 0.18), (1.1, SM_BOT - 0.32), (0.62, SM_BOT - 0.36)], SEG, 'grey')
 bz = SM_BOT - 0.36
@@ -126,18 +150,35 @@ for q in range(4):
         z = dv.normalized(); x = rad; y = z.cross(x)
         Mn = Matrix((x, y, z)).transposed().to_4x4()
         k.tube(Matrix.Translation(base) @ Mn, 0.035, 0.14, 'dark', segs=8, cap=False, r2=0.06)
-# high-gain antenna on its boom at the aft end
-a = math.radians(-90)
+# high-gain antenna on its boom at the aft end (Apollo 13: on the aft bulkhead's rim beside the lost panel, its boom
+# kinked and the four dishes knocked askew by the panel as it flew off)
+a = math.radians(-90 + (34 if A13 else 0))
 rad = Vector((math.cos(a), math.sin(a), 0))
 root = rad * R + Vector((0, 0, SM_BOT + 0.25))
 Mb = Matrix((Vector((0, 0, 1)).cross(rad), Vector((0, 0, 1)), rad)).transposed().to_4x4()
-k.tube(Matrix.Translation(root) @ Mb, 0.05, 1.1, 'grey', segs=8)
-hub = root + rad * 1.1
-for (dx, dz) in ((-0.33, 0.33), (0.33, 0.33), (-0.33, -0.33), (0.33, -0.33)):
-    p = hub + Vector((0, 0, dz)) + Vector((0, 0, 1)).cross(rad) * dx
-    Md = Matrix.Translation(p) @ Matrix((Vector((0, 0, 1)), rad.cross(Vector((0, 0, 1))), rad)).transposed().to_4x4()
-    k.lathe([(0, 0.06), (0.15, 0.03), (0.3, 0.1)], 16, 'white', m=Md)
-    k.lathe([(0.3, 0.1), (0.15, 0.03), (0, 0.06)], 16, 'gold', m=Md @ Matrix.Translation((0, 0, -0.012)))
+if A13:
+    kink = Matrix.Rotation(-0.5, 4, 'X') @ Matrix.Rotation(0.3, 4, 'Y')
+    k.tube(Matrix.Translation(root) @ Mb, 0.05, 0.5, 'grey', segs=8)
+    elbow = root + rad * 0.5
+    k.tube(Matrix.Translation(elbow) @ Mb @ kink, 0.045, 0.66, 'grey', segs=8)
+    Mh = Matrix.Translation(elbow) @ Mb @ kink @ Matrix.Translation((0, 0, 0.66)) @ Matrix.Rotation(0.55, 4, 'X') @ Matrix.Rotation(-0.4, 4, 'Z')
+    k.box(None, (0.2, 0.2, 0.14), 'grey', m=Mh, bevel=0.02)
+    for n, (dx, dz) in enumerate(((-0.33, 0.33), (0.33, 0.33), (-0.33, -0.33), (0.33, -0.33))):
+        Md = Mh @ Matrix.Translation((dx, dz, 0.02)) @ (Matrix.Rotation(0.5, 4, 'Y') if n == 2 else Matrix())
+        k.tube(Mh @ Matrix.Translation((dx * 0.5, dz * 0.5, 0)) @ Matrix.Rotation(math.atan2(dz, dx), 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Translation((0, 0, -0.23)), 0.015, 0.46, 'grey', segs=5, cap=False)
+        k.lathe([(0, 0.06), (0.15, 0.03), (0.3, 0.1)], 16, 'white', m=Md)
+        k.lathe([(0.3, 0.1), (0.15, 0.03), (0, 0.06)], 16, 'gold', m=Md @ Matrix.Translation((0, 0, -0.012)))
+else:
+    k.tube(Matrix.Translation(root) @ Mb, 0.05, 1.1, 'grey', segs=8)
+    hub = root + rad * 1.1
+    for (dx, dz) in ((-0.33, 0.33), (0.33, 0.33), (-0.33, -0.33), (0.33, -0.33)):
+        p = hub + Vector((0, 0, dz)) + Vector((0, 0, 1)).cross(rad) * dx
+        Md = Matrix.Translation(p) @ Matrix((Vector((0, 0, 1)), rad.cross(Vector((0, 0, 1))), rad)).transposed().to_4x4()
+        k.lathe([(0, 0.06), (0.15, 0.03), (0.3, 0.1)], 16, 'white', m=Md)
+        k.lathe([(0.3, 0.1), (0.15, 0.03), (0, 0.06)], 16, 'gold', m=Md @ Matrix.Translation((0, 0, -0.012)))
+if A13:
+    from a13_bay import build_bay
+    build_bay(k, R, SM_TOP - 0.45, SM_BOT, BAY0, BAY1)
 # "UNITED STATES" and the flag, on the side facing +x
 Mt = Matrix.Rotation(math.radians(90), 4, 'Z')
 k.text('UNITED STATES', Mt @ Matrix.Translation((0, 0, -3.4)), 0.34, 'dark', depth=0.006, wrap_r=R)
@@ -147,7 +188,7 @@ for i in range(13):   # 13 stripes beside a blue canton, wrapped round the body 
     k.lathe([(R + 0.008, z - 0.042), (R + 0.008, z)], 40, a0=fa - 0.24, a1=fa + 0.24,
             colors=lambda s, b, i=i: ('blue' if (s < 16 and i < 7) else ('red' if i % 2 == 0 else 'flagwhite')))
 
-out = sys.argv[-1] if sys.argv[-1].endswith('.glb') else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models', 'era3', 'craft', 'apollo_csm.glb')
+out = sys.argv[-1] if sys.argv[-1].endswith('.glb') else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models', 'era3', 'craft', 'apollo_csm_a13.glb' if A13 else 'apollo_csm.glb')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 # painted detail (panel seams, rivets, kapton strips, scorched shield, foil): see detail.py
 from detail import export_detail
@@ -155,4 +196,6 @@ export_detail(k, out, {
     'silver': ('hull', {'rows': 0.42, 'cols': 30, 'tint': 0.3, 'rivet': 0}), 'silver2': ('hull', {'rows': 0.42, 'cols': 30, 'tint': 0.3, 'rivet': 0}),
     'white': ('hull', {'rows': 1.25, 'cols': 12, 'aligned': True}), 'white2': ('hull', {'rows': 0.14, 'cols': 36, 'aligned': True, 'rivet': 0, 'line': 0.006}),
     'heat': 'heat', 'gold': 'foil', 'grey': 'metal', 'bell': 'metal', 'bell2': 'metal', 'dark': 'plain', 'line': 'plain', 'inside': 'plain',
-    'glass': 'plain', 'red': 'plain', 'blue': 'plain', 'flagwhite': 'plain'})
+    'glass': 'plain', 'red': 'plain', 'blue': 'plain', 'flagwhite': 'plain',
+    'beam': ('plate', {'cell': 0.3}), 'tank': 'metal', 'tank2': 'metal', 'fcell': ('plate', {'cell': 0.22}), 'mylar': 'foil', 'kapton': 'foil', 'soot': 'heat',
+    'wire_r': 'plain', 'wire_y': 'plain', 'wire_w': 'plain'})

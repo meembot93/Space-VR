@@ -12,13 +12,16 @@
 //     this.addScene('fireball', { group: F.group, space: F.space, bounds: 0.4, amb: 0, fogFar: 9000, update: (dt, t) => F.update(dt, t, this) });
 //   const W = windowFire();  C.group.add(W.mesh);    the same fire from inside: plasma streaming past every cabin window
 //     W.set(t, glow 0..1, heat 0..1 (orange .. white))
+//   const b = cmBase();                              the heat shield as it is in space, before the fire (tools/blender/a13_home.py):
+//     it closes the Command Module of the CSM model once the Service Module is gone (the model is one hollow shell: cut at
+//     the joint it showed an open bottom). Put it at the model's origin (the joint), in the model's parent.
 // The capsule's origin is the middle of its widest ring (the heat shield bulges 0.5 m below, the top is 2.9 m up).
 import * as THREE from 'three';
 import { setPieces } from './cabinset.js';
 import { earthSpace } from './worlds.js';
 import { glowSprite, glowPoints } from '../wow/fx.js';
 
-const piece = await setPieces('apollo_cm'), recPiece = await setPieces('recovery');
+const piece = await setPieces('apollo_cm'), recPiece = await setPieces('recovery'), homePiece = await setPieces('a13_home');
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -27,6 +30,15 @@ let cloth = null;
 
 // any piece of the set by name (cm_new: the capsule brand new with its side hatch's opening cut through; cm_door: its hatch)
 export const cmPiece = (name) => piece(name);
+
+// R: the radius of the capsule's widest ring in the model it closes (the CSM model's is 2.0 m)
+export function cmBase(R = 2.0) {
+  const m = homePiece('cm_base'); if (!m) return null;
+  const g = new THREE.Group(); g.name = 'cm_base';
+  if (m.material && !m.material.userData.cmb) { m.material.roughness = 0.8; m.material.metalness = 0.05; m.material.color.setHex(0xffffff); m.material.userData.cmb = true; }
+  m.rotation.x = Math.PI; m.scale.setScalar(R / 1.956); g.add(m);
+  return g;
+}
 
 export function commandModule() {
   const g = new THREE.Group(), hi = piece('cm'), lo = piece('cm_far');

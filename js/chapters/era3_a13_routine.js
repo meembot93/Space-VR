@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { kscDressing } from '../era3/places.js';
 import { outlook } from '../era3/outlook.js';
 import { dressHome } from '../era3/dressing.js';
-import { whiteRoom } from '../era3/whiteroom.js';
+import { whiteRoom, swingAboard, measure } from '../era3/whiteroom.js';
+import { grandstand } from '../era3/grandstand.js';
 import { Kit, FLAT } from '../kit.js';
 import { yawTo } from '../era3/base.js';
 import { person, sit, Crowd } from '../era3/folk.js';
@@ -26,7 +27,7 @@ import { saturnStaging } from '../era3/staging.js';
 import { Apollo13, simHall, cueNth, docked } from '../era3/a13.js';
 import { holdProp } from '../people.js';
 import { glowSprite } from '../wow/fx.js';
-import { canvasTex, lerp } from '../util.js';
+import { canvasTex, lerp, damp } from '../util.js';
 import { rng, noise2 } from '../shapes.js';
 
 const M = await loadAll([...SATURN, 'craft/launch_tower', 'craft/lm_ascent', 'craft/lm_descent']);
@@ -61,18 +62,34 @@ export default class A13Routine extends Apollo13 {
   // ---------- 1. The simulator ----------
   buildSim() {
     const S = simHall(this, 'sim');
-    const g = S.g;
-    // Lovell and Haise by the steps, Mattingly with them; Swigert walks in from the side
-    this.lovS = person(g, 'lovell', V(-1.5, 0, 2.3), 0.5);
-    this.haiS = person(g, 'haise', V(-0.3, 0, 2.5), -0.4);
-    this.mattS = person(g, 'ken_mattingly', V(0.7, 0, 2.2), -1.2);
-    this.swiS = person(g, 'swigert', V(4.5, 0, 3.4), -1.6);
+    const g = S.g, SIM = this.SIM = S.sim;
+    // Lovell and Haise at the foot of the stair, Mattingly with them; Swigert walks in from the side
+    this.lovS = person(g, 'lovell', V(-1.5, 0, 3.6), 1.2);
+    this.haiS = person(g, 'haise', V(-0.3, 0, 3.9), 0.9);
+    this.mattS = person(g, 'ken_mattingly', V(-2.5, 0, 4.4), 1.4);
+    this.swiS = person(g, 'swigert', V(5.6, 0, 3.9), -1.5);
     const ck = new Kit(); ck.box(0.22, 0.3, 0.015, 0x6a4a2a, [0, 0, 0]); ck.box(0.2, 0.26, 0.004, 0xf4f0e8, [0, 0, 0.01]);
     holdProp(this.mattS, ck.mesh(FLAT), 'Left', [0, 0.06, 0.04]);
     this.crewS = [this.lovS, this.haiS, this.swiS];
     this.people.push(this.lovS, this.haiS, this.mattS, this.swiS);
-    // the path up into the simulator: the foot of the steps, the top, the hatch
-    this.path = [V(-0.9, 0, 2.0), V(-0.9, 1.9, 0.1), V(-0.9, 1.9, -1.4)];
+    this.crewS.forEach((P, i) => { P.home = P.g.position.clone(); P.yaw0 = P.g.rotation.y; P.spot = SIM.C.crew[[0, 2, 1][i]]; });
+    // The way in: over to the foot of the stair, up its ten risers (feet on the treads, a hand on the rail), across the
+    // platform to the step before the hatch, both hands on the grab bar, and in. One at a time through the hatch: the
+    // next waits on the platform until the one before is inside.
+    const X = SIM.STAIR_X + 0.14, START = V(X, 0, SIM.tread(0).z + 0.135), TOP = V(X, SIM.PLAT_Y, (SIM.tread(10).z + SIM.tread(11).z) / 2);
+    const B = V(SIM.STAND.x, SIM.PLAT_Y, SIM.STAND.z + 0.62), WAITS = [null, V(-0.5, SIM.PLAT_Y, -0.95), V(-0.85, SIM.PLAT_Y, -0.5)];
+    const HATCH = V(SIM.STAND.x, SIM.PLAT_Y + 1.2, SIM.STAND.z - 0.6), STEP_T = 0.43, PACE = 1.15;
+    // (walk a line of points at a steady pace; the last leg may climb the step. Returns true when there)
+    const along = (P, pts, d) => {
+      let i = 0; while (i < pts.length - 2 && d > pts[i].distanceTo(pts[i + 1])) { d -= pts[i].distanceTo(pts[i + 1]); i++; }
+      const a = pts[i], b = pts[i + 1], L = Math.max(1e-4, a.distanceTo(b)), u = Math.min(1, d / L);
+      P.g.position.lerpVectors(a, b, u); if (b.y !== a.y) P.g.position.y = a.y + (b.y - a.y) * ease((u - 0.45) / 0.5);
+      P.g.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), 0); P.pose = u < 1 ? 'walk' : 'idle'; P.sitting = false;
+      return u >= 1;
+    };
+    const len = (pts) => pts.slice(1).reduce((n, p, i) => n + p.distanceTo(pts[i]), 0);
+    this.simReset = () => { this.climbT = 0; this.crewS.forEach((P) => { if (P.g.parent !== g) g.add(P.g); sit(P, false); P.sitK = 0; P.seatH = null; P.ik = null; if (P.inner) P.inner.position.y = 0;
+      P.g.visible = true; P.g.position.copy(P.home); P.g.rotation.set(0, P.yaw0, 0); P.pose = 'idle'; P.kk = 0; P.go = null; P.from = P.home.clone(); }); };
     const self = this, S0 = this.scenes.sim, up = S0.update;
     S0.update = (dt, t) => {
       up?.(dt, t);
@@ -80,22 +97,39 @@ export default class A13Routine extends Apollo13 {
       // Swigert walks over to the others
       const sw = self.swiS;
       if (!s.climb) {
-        const tgt = V(0.1, 0, 2.9), d = tgt.clone().sub(sw.g.position).setY(0);
-        if (s.swi && d.length() > 0.05) { sw.g.position.addScaledVector(d.normalize(), Math.min(d.length(), dt * this.F * 1.1)); sw.g.rotation.y = Math.atan2(d.x, d.z); sw.pose = 'walk'; }
-        else { sw.pose = s.matt ? 'idle' : 'idle'; if (s.swi) sw.g.rotation.y = Math.atan2(self.mattS.g.position.x - sw.g.position.x, self.mattS.g.position.z - sw.g.position.z); }
+        const tgt = V(0.7, 0, 4.4), d = tgt.clone().sub(sw.g.position).setY(0);
+        if (s.swi && d.length() > 0.05) { sw.g.position.addScaledVector(d.normalize(), Math.min(d.length(), dt * this.F * 1.1)); sw.g.rotation.set(0, Math.atan2(d.x, d.z), 0); sw.pose = 'walk'; }
+        else { sw.pose = 'idle'; if (s.swi) sw.g.rotation.set(0, Math.atan2(self.mattS.g.position.x - sw.g.position.x, self.mattS.g.position.z - sw.g.position.z), 0); }
+        self.lovS.look = self.haiS.look = sw.g.position.clone().setY(1.6);
       }
-      self.mattS.pose = s.matt ? 'talk' : 'hold'; self.mattS.look = sw.g.position.clone().setY(1.6);
-      self.lovS.look = self.haiS.look = sw.g.position.clone().setY(1.6);
-      // up the steps, one after another, and in through the hatch
-      if (s.climb) self.crewS.forEach((P, i) => {
-        const k = clamp01((self.climbT - i * 2.2) / 5.5); if (k <= 0) { P.pose = 'idle'; return; }
-        if (k >= 1) { P.g.visible = false; return; }
-        const p = k < 0.15 ? P.from.clone().lerp(self.path[0], k / 0.15) : k < 0.7 ? self.path[0].clone().lerp(self.path[1], (k - 0.15) / 0.55) : self.path[1].clone().lerp(self.path[2], (k - 0.7) / 0.3);
-        const d = p.clone().sub(P.g.position).setY(0); if (d.lengthSq() > 1e-6) P.g.rotation.y = Math.atan2(d.x, d.z);
-        P.g.position.copy(p); P.pose = 'walk';
+      self.mattS.pose = s.matt ? 'talk' : 'hold';
+      // Mattingly watches them go: whoever is on the stair, then the hatch
+      const on = self.crewS.find((P) => P.kk < 0.3 && P.g.parent === g && P.g.position.y > 0.05) || (s.climb ? null : sw);
+      self.mattS.look = on ? on.g.position.clone().add(V(0, 1.5, 0)) : HATCH;
+      const ml = self.mattS.look, mp = self.mattS.g.position; self.mattS.g.rotation.set(0, damp(self.mattS.g.rotation.y, Math.atan2(ml.x - mp.x, ml.z - mp.z), 3, dt), 0);
+      if (!s.climb) return;
+      self.climbT += dt * this.F;
+      self.crewS.forEach((P, i) => {
+        const tau = self.climbT - i * 2.3; if (tau <= 0) return;
+        measure(P); P.look = null;
+        const prev = self.crewS[i - 1];
+        if (P.kk > 0) {           // on the step: the bar, and in
+          P.kk = Math.min(1, P.kk + dt * this.F / 9.5);
+          swingAboard(P, P.kk, { frame: SIM.frame, C: SIM.C, rim: SIM.rim });
+          return;
+        }
+        const t0 = P.from.distanceTo(START) / PACE, t1 = t0 + 11 * STEP_T;
+        if (tau < t0) { along(P, [P.from, START], tau * PACE); return; }
+        if (tau < t1) { SIM.climb(P, (tau - t0) / STEP_T, X); return; }
+        SIM.offStair(P);
+        // across the platform: straight to the step if the hatch is free, else to a waiting place first
+        const free = !prev || prev.kk > 0.6;
+        if (!P.go) P.go = free ? { pts: [TOP, V(-0.5, SIM.PLAT_Y, -0.8), B, SIM.STAND], at: t1 } : { pts: [TOP, WAITS[i]], at: t1, wait: true };
+        if (P.go.wait && free && tau - P.go.at > len(P.go.pts) / PACE) P.go = { pts: [WAITS[i], B, SIM.STAND], at: tau };
+        const there = along(P, P.go.pts, (tau - P.go.at) * PACE * 0.9);
+        if (there && P.go.wait) { P.g.rotation.set(0, Math.atan2(HATCH.x - P.g.position.x, HATCH.z - P.g.position.z), 0); P.look = HATCH; }
+        if (there && !P.go.wait) { SIM.frame.attach(P.g); P.g.rotation.set(0, 0, 0); P.ik = null; P.kk = 0.241; }
       });
-      if (s.climb) self.climbT += dt * this.F;
-      self.mattS.g.rotation.y = s.climb ? Math.atan2(-0.9 - 0.7, -0.5 - 2.2) : Math.atan2(sw.g.position.x - 0.7, sw.g.position.z - 2.2);
     };
   }
 
@@ -105,9 +139,8 @@ export default class A13Routine extends Apollo13 {
     g.add(groundPlane({ size: 5000, seg: 120, h: () => 0, color: (x, z, c) => { const m = N(x / 30, z / 30); if (z < -300 && z > -1100 && N(x / 400, z / 300) > 0.45) c.setRGB(0.2, 0.34, 0.44); else c.setRGB(0.32 + m * 0.1, 0.4 + m * 0.08, 0.2); } }));
     const S = sea({ size: 9000, col: 0x2a5a7a, sky: 0xa8c8e8, sun: V(0.9, 0.5, 0) }); S.position.set(5200, -0.6, 0); g.add(S); this.pressSea = S;
     k.box(80, 6, 70, 0x9a968c, [PAD.x, 3, PAD.z]);
-    // the press site: a grandstand roof, the big countdown clock, a flagpole, cameras on tripods
-    k.box(14, 0.2, 5, 0xe8e4d8, [-2, 3.2, 3.5]); for (let i = 0; i < 4; i++) k.cyl(0.06, 0.06, 3.2, 6, 0x8a8a8a, [-8 + i * 4, 1.6, 1.2]);
-    for (let r = 0; r < 4; r++) k.box(14, 0.08, 0.6, 0x9a8a6a, [-2, 0.3 + r * 0.4, 2.2 + r * 0.7]);
+    // the press site: the roofed grandstand (a Blender set, js/era3/grandstand.js), the big countdown clock, a flagpole, cameras on tripods
+    const ST = grandstand({ roof: true }); ST.group.position.set(-2, 0, 2.5); g.add(ST.group);
     k.cyl(0.05, 0.05, 9, 6, 0xd8d8d8, [6, 4.5, -2]);
     for (let i = 0; i < 3; i++) { const x = -8.5 + i * 1.6; for (const a of [0, 2.1, 4.2]) k.cyl(0.015, 0.015, 1.5, 4, 0x2a2a2a, [x + Math.cos(a) * 0.2, 0.72, -1.5 + Math.sin(a) * 0.2], [Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15]); k.box(0.2, 0.2, 0.4, 0x2a2a2a, [x, 1.55, -1.5]); k.cyl(0.06, 0.07, 0.25, 10, 0x111111, [x, 1.55, -1.82], [Math.PI / 2, 0, 0]); }
     g.add(k.mesh(FLAT));
@@ -120,9 +153,9 @@ export default class A13Routine extends Apollo13 {
     this.rocket = new Rocket(g, { ...saturnRocket(M), env: envMap('day'), az: 72 }); this.rocket.place(PAD.x, 6 + PAD_Y, PAD.z);
     this.puffs = new Puffs(700, { floor: 6 }); g.add(this.puffs.mesh);
     g.add(kscDressing({ pad: PAD, seed: 7 }).group);
-    // the grandstand is full: the world's press on the benches
-    { const spots = []; const rr = rng(77); for (let r = 0; r < 4; r++) for (let x = -8.6; x <= 4.6; x += 0.78) { if (rr() < 0.12) continue; spots.push({ x: x + (rr() - 0.5) * 0.15, y: 0.34 + r * 0.4 - 0.76, z: 2.3 + r * 0.7, yaw: Math.PI + (rr() - 0.5) * 0.3 }); }
-      this.standCrowd = new Crowd(spots, { seed: 3011, sit: true, near: 24, who: ['reporter', 'man_suit', 'woman_office', 'man_casual', 'woman_dress', 'eng_white_shirt'] }); g.add(this.standCrowd.group); this.standCrowd.look = V(PAD.x, 60, PAD.z); }
+    // the grandstand is full: the world's press ON the benches (hips on the seat boards, feet on the foot boards)
+    this.standCrowd = new Crowd(ST.spots({ seed: 77, fill: 0.88 }), { seed: 3011, sit: true, near: 34, who: ['reporter', 'man_suit', 'woman_office', 'man_casual', 'woman_dress', 'eng_white_shirt'] }); ST.group.add(this.standCrowd.group);
+    this.standCrowd.look = V(PAD.x - (-2), 60, PAD.z - (2.5));
     // reporters and photographers along the rail
     this.press = [['reporter', -4.2, -0.9, Math.PI + 0.1], ['man_suit', -2.6, 0.2, Math.PI - 0.1], ['woman_dress', 2.4, 0.1, Math.PI + 0.2], ['tech_white', 3.8, -1.0, Math.PI], ['man_suit', -5.6, 0.8, Math.PI + 0.3]].map(([w, x, z, yaw]) => { const P = person(g, w, V(x, 0, z), yaw); return P; });
     this.people.push(...this.press);
@@ -207,7 +240,7 @@ export default class A13Routine extends Apollo13 {
     const tv = this.homeTV = tvSet((c, w, h, t) => drawGame(c, w, h, t), { w: 0.66, legs: true, color: true }); tv.g.position.set(0, 0, -1.9); g.add(tv.g);
     // Dad reading the paper, Mom at the game with the kids; nobody looking at the TV
     const paper = new Kit(); paper.box(0.5, 0.36, 0.01, 0xece8dc, [0, 0, 0]);
-    this.fam = [['man_casual', -0.55, 1.5, Math.PI, 1], ['woman_summer', -0.1, -0.2, Math.PI * 0.5, 0], ['boy', -0.9, -0.95, 0.3, 0], ['girl', 0.6, -0.9, -0.5, 0]].map(([who, x, z, yaw, seat]) => {
+    this.fam = [['man_casual', -0.55, 1.5, Math.PI, 1], ['woman_dress', -0.1, -0.2, Math.PI * 0.5, 0], ['boy', -0.9, -0.95, 0.3, 0], ['girl', 0.6, -0.9, -0.5, 0]].map(([who, x, z, yaw, seat]) => {
       const P = person(g, who, V(x, 0, z), yaw); if (seat) sit(P); return P; });
     holdProp(this.fam[0], paper.mesh(FLAT), 'Right', [0.05, 0.12, 0.25]);
     this.people.push(...this.fam);
@@ -239,11 +272,11 @@ export default class A13Routine extends Apollo13 {
 
   async run(D) {
     const G = this.G, s = this.s, fast = this.fast, B = this.board;
-    Object.assign(s, { swi: 0, matt: 0, climb: 0, out: 0, tv: 0, signoff: 0 }); this.climbT = 0; this.outT = 0;
-    this.crewS.forEach((P) => { P.g.visible = true; P.from = P.g.position.clone(); });
+    Object.assign(s, { swi: 0, matt: 0, climb: 0, out: 0, tv: 0, signoff: 0 }); this.outT = 0;
+    this.simReset();
     // 1. Three days before launch
-    await this.go(D, 'sim', yawTo(345), 0.1, { x: 1.5, z: 6.5 });
-    s.guide = [2.4, 2.4, 4.6];
+    await this.go(D, 'sim', yawTo(336), 0.1, { x: 1.7, z: 6.2 });
+    s.guide = [3.6, 2.6, 3.0];
     const l2 = D.sayAsync('ch30_01');
     await D.wait(fast ? 0.5 : 3); s.swi = 1;
     await l2;
@@ -251,8 +284,10 @@ export default class A13Routine extends Apollo13 {
     s.matt = 1;
     await D.say('ch30_03');
     s.matt = 0;
+    // up the stair and in through the hatch: Lovell first (you watch him all the way into his couch)
     this.crewS.forEach((P) => { P.from = P.g.position.clone(); }); this.climbT = 0; s.climb = 1;
-    await D.wait(fast ? 2 : 9);
+    await D.until(() => this.lovS.kk > 0.8, fast ? 6 : 22);
+    await D.wait(fast ? 0.2 : 1);
     // 1b. Launch day, the white room: Lovell, Swigert and Haise climb aboard, and the hatch is shut
     this.W.reset();
     await this.go(D, 'white', yawTo(this.W.YAW), 0.8, this.W.YOU);

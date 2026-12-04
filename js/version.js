@@ -3,5 +3,5 @@
 //
 // EVERY change merged to main must bump VERSION by 1 and replace CHANGES with a few words on
 // what that change did (newest first, keep it to 2-4 short items).
-export const VERSION = 121;
-export const CHANGES = ['Real NASA voices, 38 more lines', 'Captions match real words'];
+export const VERSION = 122;
+export const CHANGES = ['Apollo 13 details fixed', 'Fly the burn yourself', 'New rover and handshake', 'Bigger finale with Kennedy'];

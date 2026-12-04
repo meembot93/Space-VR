@@ -489,6 +489,23 @@ export const LINES = {
   ch34_02: "Lovell keeps the edge of the Earth in the crosshair of the window. Haise steers the other way. Swigert times the burn: fourteen seconds.",
   ch34_03: "Help Lovell. Keep the edge of the Earth on the crosshair.",
   ch34_04: "Right on target. Tick.",
+  // (the 14-second burn: Swigert counts it down, one short clip per number so the count can follow the engine; played over the scene as blips)
+  ch34_ign: "Ignition!",
+  ch34_cd14: "Fourteen.",
+  ch34_cd13: "Thirteen.",
+  ch34_cd12: "Twelve.",
+  ch34_cd11: "Eleven.",
+  ch34_cd10: "Ten.",
+  ch34_cd09: "Nine.",
+  ch34_cd08: "Eight.",
+  ch34_cd07: "Seven.",
+  ch34_cd06: "Six.",
+  ch34_cd05: "Five.",
+  ch34_cd04: "Four.",
+  ch34_cd03: "Three.",
+  ch34_cd02: "Two.",
+  ch34_cd01: "One.",
+  ch34_cd00: "Shutdown!",
   ch34_05: "Problem eleven: Odyssey has to wake up to bring them home. But it's never been switched back on in space. It's freezing, and wet, and there's almost no power.",
   ch34_06: "In the simulator in Houston, Ken Mattingly, the astronaut who was left behind, works with power expert John Aaron. Step by step, they write a new start-up list that uses tiny amounts of power.",
   ch34_07: "Every switch costs power. So every switch has to earn its place. Try it again.",
@@ -520,11 +537,12 @@ export const LINES = {
   ch35_17: "Korolev and von Braun. Two chief designers who never met. Their rockets carried the first satellite, the first people, and the first footsteps on the Moon. And now their two ships fly as one.",
   ch35_18: "The race was over. Now people would have to learn something new: how to live in space.",
   ch35_19: "And that's the next part of our story.",
+  ch35_20: "We set sail on this new sea because there is new knowledge to be gained, and new rights to be won, and they must be won and used for the progress of all people.",
 };
 
 // Lines spoken by someone other than Astra (a different voice in the recording)
 export const SPEAKERS = { ch7_09: 'Aristarchus', ch9_02: 'Tycho', ch11_07: 'Galileo', ch13_06: 'Goddard', ch14_07: 'Engineer',
-  ch15_03: 'Gazenko', ch15_05: 'Korolev', ch15_11: 'von Braun', ch16_03: 'Korolev', ch16_07: 'Gagarin', ch16_09: 'Korolev', ch16_10: 'Gagarin', ch16_14: 'Gagarin', ch16_21: 'Gagarin', ch16_24: 'von Braun', ch17_04: 'Shepard', ch17_08: 'Kennedy', ch17_11: 'Glenn', ch17_16: 'Carpenter', ch17_18: 'Glenn', ch17_21: 'Glenn', ch17_24: 'Kennedy', ch17_26: 'Kennedy', ch18_04: 'Tereshkova', ch18_06: 'Tereshkova', ch18_09: 'Korolev', ch18_12: 'Leonov', ch18_15: 'Leonov', ch19_01: 'Kennedy', ch19_07: 'Ed White', ch19_13: 'Stafford', ch19_17: 'Scott', ch20_10: 'Kennedy', ch20_14: 'Cronkite', ch21_05: 'Collins', ch21_09: 'Lovell', ch21_11: 'Borman', ch21_12: 'Anders', ch21_16: 'Anders', ch21_17: 'Borman', ch21_19: 'Lovell', ch21_20: 'Kennedy', ch22_02: 'Slayton', ch22_11: 'Kennedy', ch22_13: 'Wendt', ch22_14: 'Armstrong', ch23_02: 'von Braun', ch23_04: 'Kennedy', ch23_05: 'Jack King', ch23_06: 'Jack King', ch23_07: 'Jack King', ch23_10: 'Armstrong', ch24_02: 'McCandless', ch24_05: 'Collins', ch25_03: 'Aldrin', ch25_07: 'Armstrong', ch25_09: 'Collins', ch26_03: 'Armstrong', ch26_04: 'Armstrong', ch26_06: 'Bales', ch26_07: 'Duke', ch26_11: 'Aldrin', ch26_12: 'Duke', ch26_13: 'Duke', ch26_14: 'Aldrin', ch26_15: 'Armstrong', ch26_16: 'Armstrong', ch26_17: 'Duke', ch26_18: 'Kennedy', ch27_03: 'Armstrong', ch27_04: 'Armstrong', ch27_05: 'Cronkite', ch27_07: 'Aldrin', ch27_08: 'Armstrong', ch27_09: 'Aldrin', ch27_13: 'Armstrong', ch27_15: 'Nixon', ch27_15b: 'Armstrong', ch28_03: 'Aldrin', ch28_06: 'Collins', ch29_02: 'Armstrong', ch29_07: 'Nixon', ch30_03: 'Mattingly', ch30_07: 'Lovell', ch31_03: 'Swigert', ch31_04: 'Lovell', ch31_06: 'Kranz', ch31_08: 'Lovell', ch31_09: 'Liebergot', ch32_04: 'Kranz', ch32_08: 'Lovell', ch32_12: 'Haise', ch33_04: 'Smylie', ch33_07: 'Swigert', ch34_07: 'Aaron', ch34_08: 'Mattingly', ch34_11: 'Lovell', ch34_13: 'Kerwin', ch34_15: 'Swigert', ch35_02: 'Cernan', ch35_07: 'Slayton', ch35_09: 'Stafford', ch35_10: 'Leonov', ch35_15: 'Leonov', ch35_16: 'von Braun' };
+  ch15_03: 'Gazenko', ch15_05: 'Korolev', ch15_11: 'von Braun', ch16_03: 'Korolev', ch16_07: 'Gagarin', ch16_09: 'Korolev', ch16_10: 'Gagarin', ch16_14: 'Gagarin', ch16_21: 'Gagarin', ch16_24: 'von Braun', ch17_04: 'Shepard', ch17_08: 'Kennedy', ch17_11: 'Glenn', ch17_16: 'Carpenter', ch17_18: 'Glenn', ch17_21: 'Glenn', ch17_24: 'Kennedy', ch17_26: 'Kennedy', ch18_04: 'Tereshkova', ch18_06: 'Tereshkova', ch18_09: 'Korolev', ch18_12: 'Leonov', ch18_15: 'Leonov', ch19_01: 'Kennedy', ch19_07: 'Ed White', ch19_13: 'Stafford', ch19_17: 'Scott', ch20_10: 'Kennedy', ch20_14: 'Cronkite', ch21_05: 'Collins', ch21_09: 'Lovell', ch21_11: 'Borman', ch21_12: 'Anders', ch21_16: 'Anders', ch21_17: 'Borman', ch21_19: 'Lovell', ch21_20: 'Kennedy', ch22_02: 'Slayton', ch22_11: 'Kennedy', ch22_13: 'Wendt', ch22_14: 'Armstrong', ch23_02: 'von Braun', ch23_04: 'Kennedy', ch23_05: 'Jack King', ch23_06: 'Jack King', ch23_07: 'Jack King', ch23_10: 'Armstrong', ch24_02: 'McCandless', ch24_05: 'Collins', ch25_03: 'Aldrin', ch25_07: 'Armstrong', ch25_09: 'Collins', ch26_03: 'Armstrong', ch26_04: 'Armstrong', ch26_06: 'Bales', ch26_07: 'Duke', ch26_11: 'Aldrin', ch26_12: 'Duke', ch26_13: 'Duke', ch26_14: 'Aldrin', ch26_15: 'Armstrong', ch26_16: 'Armstrong', ch26_17: 'Duke', ch26_18: 'Kennedy', ch27_03: 'Armstrong', ch27_04: 'Armstrong', ch27_05: 'Cronkite', ch27_07: 'Aldrin', ch27_08: 'Armstrong', ch27_09: 'Aldrin', ch27_13: 'Armstrong', ch27_15: 'Nixon', ch27_15b: 'Armstrong', ch28_03: 'Aldrin', ch28_06: 'Collins', ch29_02: 'Armstrong', ch29_07: 'Nixon', ch30_03: 'Mattingly', ch30_07: 'Lovell', ch31_03: 'Swigert', ch31_04: 'Lovell', ch31_06: 'Kranz', ch31_08: 'Lovell', ch31_09: 'Liebergot', ch32_04: 'Kranz', ch32_08: 'Lovell', ch32_12: 'Haise', ch33_04: 'Smylie', ch33_07: 'Swigert', ch34_ign: 'Swigert', ch34_cd14: 'Swigert', ch34_cd13: 'Swigert', ch34_cd12: 'Swigert', ch34_cd11: 'Swigert', ch34_cd10: 'Swigert', ch34_cd09: 'Swigert', ch34_cd08: 'Swigert', ch34_cd07: 'Swigert', ch34_cd06: 'Swigert', ch34_cd05: 'Swigert', ch34_cd04: 'Swigert', ch34_cd03: 'Swigert', ch34_cd02: 'Swigert', ch34_cd01: 'Swigert', ch34_cd00: 'Swigert', ch34_07: 'Aaron', ch34_08: 'Mattingly', ch34_11: 'Lovell', ch34_13: 'Kerwin', ch34_15: 'Swigert', ch35_02: 'Cernan', ch35_07: 'Slayton', ch35_09: 'Stafford', ch35_10: 'Leonov', ch35_15: 'Leonov', ch35_16: 'von Braun', ch35_20: 'Kennedy' };
 
 // Era 3 lines spoken in another language (Astra gives the meaning right after)
 export const RUSSIAN = new Set(["ch16_10", "ch18_04", "ch35_09"]);
