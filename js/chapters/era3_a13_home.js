@@ -567,7 +567,6 @@ export default class A13Home extends Apollo13 {
     await this.go(D, 'reentry', 0, 1.0, { x: 0, z: 0 });
     s.guide = [0, 2.2, -0.9]; s.heat = 1; this.hK = 0;
     const l14 = D.sayAsync('ch34_14');
-    // (the line as recorded says "Four minutes pass"; a corrected line would say "Three minutes pass")
     await cueAny(D, 'ch34_14', 'Three minutes pass', 'Four minutes pass');
     // Mission Control: the clock is just short of the three minutes at which the radio should come back
     s.los = 1; this.losT = this.losT0 = LOS_EXPECTED - 6; this.losP0 = G.narration.cur?.id === 'ch34_14' ? G.narration.progress() : null;
