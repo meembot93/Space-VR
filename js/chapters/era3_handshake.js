@@ -418,9 +418,9 @@ export default class Handshake extends Chapter3 {
         // drifting a little; Stafford and Leonov come to the hatch as it opens and reach through it
         const near = ease(clamp01((this.hK - 0.5) / 0.5)), reach = this.rch = lerp(this.rch || 0, s.shake ? 1 : 0, Math.min(1, dt * this.F * 2.2));
         const bob = (a, b) => Math.sin(t * a + b) * 0.012;
-        floatAt(this.sta, hip.set(-0.47 + bob(0.4, 1), 1.3 + bob(0.5, 0), lerp(-0.7, -1.08, near)), Math.PI - 0.12, lerp(0.4, 0.8, near));
+        floatAt(this.sta, hip.set(-0.56 + bob(0.4, 1), 1.24 + bob(0.5, 0), lerp(-0.7, -1.0, near)), Math.PI - 0.3, lerp(0.3, 0.42, near));
         floatAt(this.leo, hip.set(0.2 + bob(0.45, 2), 1.3 + bob(0.42, 1), lerp(-2.75, -2.2, near)), -0.06, lerp(0.25, 0.55, near));
-        floatAt(this.sla, hip.set(0.61 + bob(0.38, 3), 1.34 + bob(0.4, 2), 0.12), -Math.PI / 2 - 0.75, 0.12);
+        floatAt(this.sla, hip.set(0.61 + bob(0.38, 3), 1.3 + bob(0.4, 2), 0.55), -Math.PI / 2 - 0.75, 0.12);
         floatAt(this.kub, hip.set(-0.36 + bob(0.36, 4), 1.5 + bob(0.38, 3), -3.2), 0.14, 0.3);
         const shakeY = s.shake ? Math.sin(t * 7.5) * 0.022 * clamp01(1.6 - (this.shT = (this.shT || 0) + dt * this.F) * 0.4) : (this.shT = 0);
         hS.copy(CL).add(_t.set(-0.012, shakeY, 0.03)); hL.copy(CL).add(_t.set(0.012, shakeY, -0.03));
@@ -603,7 +603,7 @@ export default class Handshake extends Chapter3 {
     await D.until(() => this.dK >= 1, 10);
     clank(G, null, 0.3);
     await this.go(D, 'hatch', 0, 1.0, { x: 0, z: -0.3 });
-    s.guide = [0.3, 2.1, -0.9];
+    s.guide = [0.56, 1.5, -1.42];
     await D.wait(fast ? 0.3 : 1.5);
     hiss(G, null, 0.12, 1.5); s.hatch = 1;
     await D.until(() => this.hK >= 1, 6);
