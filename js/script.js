@@ -515,7 +515,7 @@ export const LINES = {
   ch34_11: "And there's one whole side of that spacecraft missing.",
   ch34_12: "Problem thirteen: Aquarius has to be pushed safely away. Engineers at the University of Toronto, asked by phone, work out exactly how much air pressure in the tunnel will push it clear. Tick.",
   ch34_13: "Farewell, Aquarius, and we thank you.",
-  ch34_14: "Reentry. The radio always goes silent for about four minutes while the ship blazes through the air. Four minutes pass. Then five. Then six. Mission Control is completely silent.",
+  ch34_14: "Reentry. The radio always goes silent for about three minutes while the ship blazes through the air. Three minutes pass. Then four. Mission Control is completely silent.",
   ch34_15: "Okay, Joe.",
   ch34_16: "Three parachutes. Splashdown. And in Houston, cheers, and cigars, and a chalkboard full of ticks. Thirteen problems. Thirteen fixes. Everybody came home.",
   ch35_01: "December 1972. The last Moon landing, Apollo 17. Gene Cernan bounces across a Moon valley in the lunar rover, then climbs the ladder for the very last time.",
