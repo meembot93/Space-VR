@@ -602,7 +602,7 @@ export default class Handshake extends Chapter3 {
     await D.say('ch35_08');
     await D.until(() => this.dK >= 1, 10);
     clank(G, null, 0.3);
-    await this.go(D, 'hatch', 0, 1.0, { x: 0, z: -0.3 });
+    await this.go(D, 'hatch', 6, 1.0, { x: 0.22, z: -0.3 });
     s.guide = [0.56, 1.5, -1.42];
     await D.wait(fast ? 0.3 : 1.5);
     hiss(G, null, 0.12, 1.5); s.hatch = 1;
